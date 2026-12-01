@@ -389,7 +389,7 @@ def test_click_drag_and_scroll_variation_paths(monkeypatch):
         )
     )
     monkeypatch.setattr(base_click_module, "Timing", FakeTiming)
-    monkeypatch.setattr(base_click_module, "_apply_variation", lambda *args: -1)
+    monkeypatch.setattr(base_click_module, "_apply_variation", lambda *args: 0)
 
     class ConcreteBaseClick(base_click_module._BaseClick):
         def execute(self): pass
@@ -401,7 +401,7 @@ def test_click_drag_and_scroll_variation_paths(monkeypatch):
     assert FakeTiming.waits[-1] == 0
     clicks = []
     monkeypatch.setattr(click_module, "Timing", FakeTiming)
-    monkeypatch.setattr(click_module, "_apply_variation", lambda *args: -1)
+    monkeypatch.setattr(click_module, "_apply_variation", lambda *args: 0)
     monkeypatch.setattr(
         click_module,
         "_HoldClick",
@@ -423,7 +423,7 @@ def test_click_drag_and_scroll_variation_paths(monkeypatch):
     assert FakeTiming.waits[-1] == 0
     holds = []
     monkeypatch.setattr(hold_click_module, "Timing", FakeTiming)
-    monkeypatch.setattr(hold_click_module, "_apply_variation", lambda *args: -1)
+    monkeypatch.setattr(hold_click_module, "_apply_variation", lambda *args: 0)
     monkeypatch.setattr(hold_click_module, "_mouse_down", lambda button: holds.append(button))
     hold_click_module._HoldClick(
         physics = MousePhysics(click_duration = 1, click_duration_variation = 1)
@@ -697,6 +697,9 @@ def test_wander_covers_default_stop_variation_and_insufficient_time(monkeypatch)
     non_breaking_event = SimpleNamespace(is_set = lambda: False, wait = lambda duration: False)
     monkeypatch.setattr(wander_module, "TimingInfo", lambda: FakeClock([0, 0, 0]))
     wander_module._Wander(10, region = (0, 0, 10, 10), maximum_steps = 1).execute(non_breaking_event)
+    breaking_event = SimpleNamespace(is_set = lambda: False, wait = lambda _duration: True)
+    monkeypatch.setattr(wander_module, "TimingInfo", lambda: FakeClock([0, 0]))
+    wander_module._Wander(0.1, region = (0, 0, 10, 10)).execute(breaking_event)
 
 def test_wander_until_starts_the_inner_action_and_resolves_every_exit(monkeypatch):
     recorded_runs = []

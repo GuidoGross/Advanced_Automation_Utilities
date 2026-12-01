@@ -2,7 +2,7 @@ from ._keyboard_action import _KeyboardAction
 from ._hold_key import _HoldKey
 from ._release_key import _ReleaseKey
 from .._utilities import _apply_variation
-from ..backend.windows._keyboard import _get_virtual_key_code
+from ..backend.windows.keyboard._keyboard_utilities import _get_virtual_key_code
 from ..timing import Timing
 
 class _Hotkey(_KeyboardAction):
@@ -24,12 +24,10 @@ class _Hotkey(_KeyboardAction):
                     delay = self.physics.hotkey_delay
                     if self.physics.hotkey_delay_variation > 0:
                         delay = _apply_variation(delay, self.physics.hotkey_delay_variation)
-                    delay = max(0, delay)
                     timing.wait(delay)
             duration = self.physics.press_duration
             if self.physics.press_duration_variation > 0:
                 duration = _apply_variation(duration, self.physics.press_duration_variation)
-            duration = max(0, duration)
             timing.wait(duration)
         finally:
             for key in reversed(keys_held): _ReleaseKey(key, self.physics).execute()

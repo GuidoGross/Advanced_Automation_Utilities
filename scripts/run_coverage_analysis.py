@@ -15,7 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description = "Run unit tests with line and branch coverage.")
     parser.add_argument("--hypothesis-profile", choices = HYPOTHESIS_PROFILES, default = "development")
     arguments = parser.parse_args()
-    test_files = sorted((PROJECT_ROOT / "tests").glob("test_*.py"))
+    test_files = sorted((PROJECT_ROOT / "tests").rglob("test_*.py"))
     environment = os.environ.copy()
     environment["HYPOTHESIS_PROFILE"] = arguments.hypothesis_profile
     command = [

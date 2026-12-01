@@ -8,8 +8,7 @@ class KeyboardPhysics:
 
     **Description:**
 
-    Configuration class that defines the timing characteristics
-    for keyboard actions, allowing for human-like typing speeds or instantaneous execution.
+    Configuration class that defines the timing characteristics for keyboard actions, allowing for human-like typing speeds or instantaneous execution.
 
     **Arguments:**
 
@@ -19,7 +18,11 @@ class KeyboardPhysics:
     - **`press_duration_variation` (`float`):** Must be ≥ 0.
     - **`hotkey_delay` (`float`):** Seconds. Must be ≥ 0.
     - **`hotkey_delay_variation` (`float`):** Must be ≥ 0.
+    - **`typing_special_character_delay` (`float`):** Seconds. Must be ≥ 0.
+    - **`typing_special_character_delay_variation` (`float`):** Must be ≥ 0.
     - **`typing_error_chance` (`float`):** Must be ≥ 0 and ≤ 1.
+    - **`typing_modifier_error_chance` (`float`):** Must be ≥ 0 and ≤ 1.
+    - **`typing_caps_lock_error_chance` (`float`):** Must be ≥ 0 and ≤ 1.
     - **`typing_error_correction_delay` (`float`):** Seconds. Must be ≥ 0.
     - **`typing_error_correction_delay_variation` (`float`):** Must be ≥ 0.
     - **`typing_error_delayed_realization_chance` (`float`):** Must be ≥ 0 and ≤ 1.
@@ -35,7 +38,11 @@ class KeyboardPhysics:
         press_duration_variation = 0.1,
         hotkey_delay = 0.01,
         hotkey_delay_variation = 0.5,
+        typing_special_character_delay = 0.1,
+        typing_special_character_delay_variation = 0.5,
         typing_error_chance = 0.025,
+        typing_modifier_error_chance = 0.05,
+        typing_caps_lock_error_chance = 0.01,
         typing_error_correction_delay = 0.25,
         typing_error_correction_delay_variation = 0.5,
         typing_error_delayed_realization_chance = 0.5,
@@ -50,7 +57,11 @@ class KeyboardPhysics:
     press_duration_variation: float = 0
     hotkey_delay: float = 0.01
     hotkey_delay_variation: float = 0
+    typing_special_character_delay: float = 0
+    typing_special_character_delay_variation: float = 0
     typing_error_chance: float = 0
+    typing_modifier_error_chance: float = 0
+    typing_caps_lock_error_chance: float = 0
     typing_error_correction_delay: float = 0.1
     typing_error_correction_delay_variation: float = 0
     typing_error_delayed_realization_chance: float = 0
@@ -64,10 +75,14 @@ class KeyboardPhysics:
             press_duration_variation = self.press_duration_variation,
             hotkey_delay = self.hotkey_delay,
             hotkey_delay_variation = self.hotkey_delay_variation,
+            typing_special_character_delay = self.typing_special_character_delay,
+            typing_special_character_delay_variation = self.typing_special_character_delay_variation,
             typing_error_correction_delay = self.typing_error_correction_delay,
             typing_error_correction_delay_variation = self.typing_error_correction_delay_variation,
         )
         _validate_between_range(0, 1,
             typing_error_chance = self.typing_error_chance,
+            typing_modifier_error_chance = self.typing_modifier_error_chance,
+            typing_caps_lock_error_chance = self.typing_caps_lock_error_chance,
             typing_error_delayed_realization_chance = self.typing_error_delayed_realization_chance,
         )

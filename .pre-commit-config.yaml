@@ -6,7 +6,6 @@ repos:
       - id: check-toml
       - id: check-yaml
       - id: check-illegal-windows-names
-      - id: trailing-whitespace
       - id: mixed-line-ending
         args: [--fix=no]
       - id: debug-statements
@@ -21,6 +20,12 @@ repos:
           - github.com/wasilibs/go-shellcheck/cmd/shellcheck@v0.11.1
   - repo: local
     hooks:
+      - id: delete_trailing_whitespace_and_final_blank_lines
+        name: Delete trailing whitespace and final blank lines
+        entry: python scripts/delete_trailing_whitespace_and_final_blank_lines.py
+        language: system
+        types: [text]
+        stages: [pre-commit]
       - id: synchronize_documentation
         name: Synchronize documentation
         entry: python scripts/synchronize_documentation.py

@@ -1,6 +1,6 @@
 from ._sound_action import _SoundAction
 from .._utilities import _validate_options
-from ..backend.windows._sound import _play_system_sound
+from ..backend.windows.sound._play_system_sound import _play_system_sound
 
 class _PlaySystemSound(_SoundAction):
     def __init__(self, sound_type):

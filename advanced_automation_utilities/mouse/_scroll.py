@@ -1,7 +1,7 @@
 from ._mouse_action import _MouseAction
 from .._utilities import _validate_between_range, _validate_options, _apply_variation
 from ..timing import Timing
-from ..backend.windows._mouse import _scroll
+from ..backend.windows.mouse._mouse_input import _scroll
 
 class _Scroll(_MouseAction):
     def __init__(self, amount, direction = "down", physics = None):
@@ -39,6 +39,5 @@ class _Scroll(_MouseAction):
             pause = base_pause
             if self.physics.scroll_pause_variation > 0:
                 pause = _apply_variation(pause, self.physics.scroll_pause_variation)
-                pause = max(0, pause)
             timing.wait(pause)
             remaining -= current_step

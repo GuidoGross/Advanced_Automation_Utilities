@@ -17,5 +17,4 @@ class _BaseClick(_MouseAction):
             click_delay = self.physics.click_delay
             if self.physics.click_delay_variation > 0:
                 click_delay = _apply_variation(click_delay, self.physics.click_delay_variation)
-                click_delay = max(0, click_delay)
             Timing().wait(click_delay)

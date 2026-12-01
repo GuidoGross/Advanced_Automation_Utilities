@@ -1,0 +1,903 @@
+from advanced_automation_utilities.keyboard import (
+    KeyboardPhysics, KEYBOARD_SLOW, KEYBOARD_NORMAL, KEYBOARD_FAST, _write
+)
+from advanced_automation_utilities.keyboard._block_key import _BlockKey
+from advanced_automation_utilities.keyboard._unblock_key import _UnblockKey
+from advanced_automation_utilities.keyboard._hold_key import _HoldKey
+from advanced_automation_utilities.keyboard._release_key import _ReleaseKey
+from advanced_automation_utilities.keyboard._press_key import _PressKey
+from advanced_automation_utilities.keyboard._hotkey import _Hotkey
+from advanced_automation_utilities.backend.windows.keyboard._keyboard_map import (
+    _KeyboardMap, _PhysicalKey
+)
+import advanced_automation_utilities.keyboard.keyboard as keyboard_module
+import advanced_automation_utilities.keyboard._keyboard_action as keyboard_action_module
+import advanced_automation_utilities.keyboard.keyboard_info as keyboard_info_module
+import advanced_automation_utilities.keyboard._block_key as block_key_module
+import advanced_automation_utilities.keyboard._unblock_key as unblock_key_module
+import advanced_automation_utilities.keyboard._hold_key as hold_key_module
+import advanced_automation_utilities.keyboard._release_key as release_key_module
+import advanced_automation_utilities.keyboard._hotkey as hotkey_module
+import advanced_automation_utilities.keyboard._write as write_module
+from types import SimpleNamespace
+from dataclasses import FrozenInstanceError
+from hypothesis import strategies, settings, example, given
+import pytest
+
+def test_keyboard_facade_and_info_delegation(monkeypatch):
+    recorded_calls = []
+    for action_attribute, action_name in (
+        ("_HoldKey", "hold"),
+        ("_ReleaseKey", "release"),
+        ("_PressKey", "press"),
+        ("_Hotkey", "hotkey"),
+        ("_BlockKey", "block"),
+        ("_UnblockKey", "unblock"),
+        ("_Write", "write")
+    ):
+        monkeypatch.setattr(
+            keyboard_module,
+            action_attribute,
+            lambda *arguments, action_name = action_name, **keyword_arguments: SimpleNamespace(
+                execute = lambda: recorded_calls.append(
+                    (action_name, arguments, keyword_arguments)
+                ) or action_name
+            )
+        )
+    keyboard = keyboard_module.Keyboard()
+    assert keyboard.hold_key("a") is keyboard
+    assert keyboard.release_key("a") is keyboard
+    assert keyboard.press_key("a") is keyboard
+    assert keyboard.hotkey("ctrl", "a") is keyboard
+    assert keyboard.block_key("a") is keyboard
+    assert keyboard.unblock_key("a") is keyboard
+    assert keyboard.write("hello") is keyboard
+    assert recorded_calls[-1][2]["use_unicode"] is False
+    assert keyboard.write("hello", use_unicode = True) is keyboard
+    assert recorded_calls[-1][2]["use_unicode"] is True
+    assert [name for name, _, _ in recorded_calls] == [
+        "hold", "release", "press", "hotkey", "block", "unblock", "write", "write"
+    ]
+    monkeypatch.setattr(keyboard_info_module, "_get_virtual_key_code", lambda key: key == "a")
+    monkeypatch.setattr(keyboard_info_module, "_is_pressed", lambda key: key == "a")
+    assert keyboard_info_module.KeyboardInfo().is_pressed("a") is True
+    with pytest.raises(KeyError): keyboard_info_module.KeyboardInfo().is_pressed("unsupported")
+
+def test_abstract_keyboard_action_probe():
+    class KeyboardActionProbe(keyboard_action_module._KeyboardAction):
+        def execute(self): return super().execute()
+
+    supplied_physics = KeyboardPhysics()
+    assert KeyboardActionProbe().physics is not None
+    assert KeyboardActionProbe(supplied_physics).physics is supplied_physics
+    assert KeyboardActionProbe().execute() is None
+
+def test_keyboard_physics_is_immutable():
+    physics = KeyboardPhysics(typing_error_chance = 0.05)
+    with pytest.raises(FrozenInstanceError): setattr(physics, "typing_error_chance", 1)
+
+@pytest.mark.parametrize(
+    "field_name", ("typing_modifier_error_chance", "typing_caps_lock_error_chance")
+)
+def test_keyboard_physics_rejects_out_of_range_typing_error_probabilities(field_name):
+    with pytest.raises(ValueError): KeyboardPhysics(**{field_name: -0.1})
+    with pytest.raises(ValueError): KeyboardPhysics(**{field_name: 1.1})
+
+def test_block_key_sends_the_key_to_the_backend(monkeypatch):
+    blocked = []
+    monkeypatch.setattr(block_key_module, "_block_key", lambda key: blocked.append(key))
+    _BlockKey("a").execute()
+    assert blocked == ["a"]
+
+def test_block_key_rejects_an_invalid_key():
+    with pytest.raises(KeyError): _BlockKey("not_a_real_key")
+
+def test_unblock_key_sends_the_key_to_the_backend(monkeypatch):
+    unblocked = []
+    monkeypatch.setattr(unblock_key_module, "_unblock_key", lambda key: unblocked.append(key))
+    _UnblockKey("a").execute()
+    assert unblocked == ["a"]
+
+def test_unblock_key_rejects_an_invalid_key():
+    with pytest.raises(KeyError): _UnblockKey("not_a_real_key")
+
+def test_hold_key_without_auto_repeat_sends_the_key_down_exactly_once(monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        hold_key_module, "_send_key", lambda key, key_released = False: sent.append(key)
+    )
+    monkeypatch.setattr(hold_key_module.Timing, "wait", lambda self, duration: None)
+    physics = KeyboardPhysics(auto_repeat = False, press_delay = 0, press_delay_variation = 0)
+    _HoldKey("a", physics = physics).execute()
+    assert sent == ["a"]
+
+def test_hold_key_with_auto_repeat_sends_the_key_more_than_once(monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        hold_key_module, "_send_key", lambda key, key_released = False: sent.append(key)
+    )
+    monkeypatch.setattr(hold_key_module.Timing, "wait", lambda self, duration: None)
+    physics = KeyboardPhysics(
+        auto_repeat = True,
+        press_delay = 0,
+        press_delay_variation = 0,
+        press_duration = 1.0,
+        press_duration_variation = 0
+    )
+    _HoldKey("a", physics = physics).execute()
+    assert sent.count("a") > 1
+
+def test_hold_key_variation_and_auto_repeat_paths(monkeypatch):
+    class FakeTiming:
+        waits = []
+
+        def wait(self, duration): self.waits.append(duration)
+
+    monkeypatch.setattr(hold_key_module, "_get_virtual_key_code", lambda _: (65, 0))
+    monkeypatch.setattr(hold_key_module, "Timing", FakeTiming)
+    monkeypatch.setattr(hold_key_module, "_send_key", lambda *arguments, **keyword_arguments: None)
+    monkeypatch.setattr(hold_key_module, "_apply_variation", lambda *_: 0)
+    hold_key_module._HoldKey(
+        "a",
+        KeyboardPhysics(
+            press_delay = 1,
+            press_delay_variation = 1,
+            press_duration = 1,
+            press_duration_variation = 1,
+            auto_repeat = False
+        )
+    ).execute()
+    assert FakeTiming.waits[-2:] == [0, 0]
+    FakeTiming.waits.clear()
+    sent_keys = []
+    monkeypatch.setattr(
+        hold_key_module, "_send_key", lambda key, **keyword_arguments: sent_keys.append(key)
+    )
+    hold_key_module._HoldKey(
+        "a", KeyboardPhysics(press_duration = 0.632, auto_repeat = True)
+    ).execute()
+    assert len(sent_keys) == 5
+    monkeypatch.setattr(hold_key_module, "_get_virtual_key_code", lambda _: None)
+    with pytest.raises(KeyError): hold_key_module._HoldKey("bad")
+
+def test_hold_key_auto_repeat_stops_cleanly_when_the_remaining_time_is_short(monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        hold_key_module, "_send_key", lambda key, key_released = False: sent.append(key)
+    )
+    monkeypatch.setattr(hold_key_module.Timing, "wait", lambda self, duration: None)
+    physics = KeyboardPhysics(
+        auto_repeat = True,
+        press_delay = 0,
+        press_delay_variation = 0,
+        press_duration = 0.51,
+        press_duration_variation = 0
+    )
+    _HoldKey("a", physics = physics).execute()
+    assert sent == ["a"]
+
+@given(press_delay_variation = strategies.floats(min_value = 0, max_value = 0.5, allow_nan = False))
+@settings(deadline = None)
+def test_release_key_sends_the_release_with_or_without_delay_variation(
+    press_delay_variation, monkeypatch
+):
+    sent = []
+    monkeypatch.setattr(
+        release_key_module, "_send_key", lambda key, key_released = False: sent.append(key_released)
+    )
+    monkeypatch.setattr(release_key_module.Timing, "wait", lambda self, duration: None)
+    physics = KeyboardPhysics(press_delay = 0.01, press_delay_variation = press_delay_variation)
+    _ReleaseKey("a", physics = physics).execute()
+    assert sent == [True]
+
+def test_release_key_rejects_an_invalid_key():
+    with pytest.raises(KeyError): _ReleaseKey("not_a_real_key")
+
+def test_press_key_holds_then_releases_normally(monkeypatch):
+    calls = []
+    monkeypatch.setattr(hold_key_module._HoldKey, "execute", lambda self: calls.append("HOLD"))
+    monkeypatch.setattr(
+        release_key_module, "_send_key", lambda key, key_released = False: calls.append("UP")
+    )
+    _PressKey("a").execute()
+    assert calls == ["HOLD", "UP"]
+
+def test_press_key_rejects_an_invalid_key():
+    with pytest.raises(KeyError): _PressKey("not_a_real_key")
+
+def test_press_key_still_releases_if_the_hold_itself_is_interrupted(monkeypatch):
+    calls = []
+
+    class Interrupted(Exception): pass
+
+    def hold_interrupts(self):
+        calls.append("HOLD")
+        raise Interrupted()
+
+    monkeypatch.setattr(hold_key_module._HoldKey, "execute", hold_interrupts)
+    monkeypatch.setattr(
+        release_key_module, "_send_key", lambda key, key_released = False: calls.append("UP")
+    )
+    with pytest.raises(Interrupted): _PressKey("a").execute()
+    assert calls == ["HOLD", "UP"]
+
+def test_hotkey_presses_and_releases_every_key_on_a_normal_run(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        hold_key_module._HoldKey, "execute", lambda self: calls.append(("HOLD", self.key))
+    )
+    monkeypatch.setattr(
+        release_key_module._ReleaseKey, "execute", lambda self: calls.append(("RELEASE", self.key))
+    )
+    _Hotkey("ctrl", "shift", "esc").execute()
+    assert calls == [
+        ("HOLD", "ctrl"),
+        ("HOLD", "shift"),
+        ("HOLD", "esc"),
+        ("RELEASE", "esc"),
+        ("RELEASE", "shift"),
+        ("RELEASE", "ctrl")
+    ]
+
+def test_hotkey_variation_paths(monkeypatch):
+    class FakeTiming:
+        waits = []
+
+        def wait(self, duration): self.waits.append(duration)
+
+    monkeypatch.setattr(hotkey_module, "_get_virtual_key_code", lambda _: (65, 0))
+    monkeypatch.setattr(hotkey_module, "_apply_variation", lambda *_: 0)
+    monkeypatch.setattr(hotkey_module, "Timing", FakeTiming)
+    held_keys = []
+    monkeypatch.setattr(
+        hotkey_module,
+        "_HoldKey",
+        lambda key, physics: SimpleNamespace(execute = lambda: held_keys.append(("hold", key)))
+    )
+    monkeypatch.setattr(
+        hotkey_module,
+        "_ReleaseKey",
+        lambda key, physics: SimpleNamespace(execute = lambda: held_keys.append(("release", key)))
+    )
+    hotkey_module._Hotkey(
+        "ctrl",
+        "a",
+        physics = KeyboardPhysics(
+            hotkey_delay = 1,
+            hotkey_delay_variation = 1,
+            press_duration = 1,
+            press_duration_variation = 1
+        )
+    ).execute()
+    assert held_keys == [("hold", "ctrl"), ("hold", "a"), ("release", "a"), ("release", "ctrl")]
+
+def test_hotkey_rejects_invalid_key_name_up_front():
+    with pytest.raises(KeyError): _Hotkey("ctrl", "not_a_real_key").execute()
+
+def test_hotkey_releases_only_the_keys_it_actually_held_in_reverse_order(monkeypatch):
+    calls = []
+
+    class Interrupted(Exception): pass
+
+    def hold_that_interrupts_on_third_key(self):
+        calls.append(("HOLD", self.key))
+        if self.key == "esc": raise Interrupted()
+
+    monkeypatch.setattr(hold_key_module._HoldKey, "execute", hold_that_interrupts_on_third_key)
+    monkeypatch.setattr(
+        release_key_module._ReleaseKey, "execute", lambda self: calls.append(("RELEASE", self.key))
+    )
+    with pytest.raises(Interrupted): _Hotkey("ctrl", "shift", "esc").execute()
+    held = [key for action, key in calls if action == "HOLD"]
+    released = [key for action, key in calls if action == "RELEASE"]
+    assert held == ["ctrl", "shift", "esc"]
+    assert released == ["shift", "ctrl"]
+
+@given(
+    text = strategies.text(min_size = 0, max_size = 100),
+    error_chance = strategies.floats(min_value = 0, max_value = 1, allow_nan = False),
+    delayed_chance = strategies.floats(min_value = 0, max_value = 1, allow_nan = False)
+)
+@settings(deadline = None)
+def test_write_produces_correct_text(text, error_chance, delayed_chance, fake_keyboard):
+    fake_keyboard.text = ""
+    fake_keyboard.cursor = 0
+    physics = KeyboardPhysics(
+        typing_error_chance = error_chance,
+        typing_error_delayed_realization_chance = delayed_chance,
+        press_delay = 0,
+        press_delay_variation = 0,
+        press_duration = 0,
+        press_duration_variation = 0,
+        typing_error_correction_delay = 0,
+        typing_error_correction_delay_variation = 0
+    )
+    _write._Write(text, physics = physics).execute()
+    assert fake_keyboard.text == text
+
+@pytest.mark.parametrize(
+    "modifiers, delay_variation, expected_delay, expected_events",
+    [
+        (
+            1,
+            0.5,
+            0.3,
+            [
+                ("hold", "left_shift", 0),
+                ("wait", 0.3),
+                ("press", (65, 0), 0),
+                ("release", "left_shift", 0)
+            ]
+        ),
+        (
+            6,
+            0,
+            0.2,
+            [
+                ("hold", "left_ctrl", 0),
+                ("wait", 0.2),
+                ("hold", "left_alt", 0),
+                ("wait", 0.2),
+                ("press", (65, 0), 0),
+                ("release", "left_alt", 0),
+                ("release", "left_ctrl", 0)
+            ]
+        )
+    ],
+    ids = ["shift", "control-and-alt"]
+)
+def test_write_applies_hotkey_delay_between_modifier_keys(
+    monkeypatch, modifiers, delay_variation, expected_delay, expected_events
+):
+    events = []
+    variations = []
+
+    class FakeTiming:
+        def wait(self, duration): events.append(("wait", duration))
+
+    class FakeKey:
+        def __init__(self, action, key, physics):
+            self.action = action
+            self.key = key
+            self.physics = physics
+
+        def execute(self): events.append((self.action, self.key, self.physics.press_delay))
+
+    def get_character_action(character): return ord(character.upper()), modifiers
+
+    def create_fake_key(action, key, physics): return FakeKey(action, key, physics)
+
+    monkeypatch.setattr(write_module, "Timing", FakeTiming)
+    monkeypatch.setattr(write_module, "_get_character_action", get_character_action)
+    monkeypatch.setattr(write_module, "_is_caps_lock_active", lambda: False)
+    monkeypatch.setattr(
+        write_module, "_HoldKey", lambda key, physics: create_fake_key("hold", key, physics)
+    )
+    monkeypatch.setattr(
+        write_module, "_ReleaseKey", lambda key, physics: create_fake_key("release", key, physics)
+    )
+    monkeypatch.setattr(
+        write_module, "_PressKey", lambda key, physics: create_fake_key("press", key, physics)
+    )
+
+    def apply_variation(value, variation):
+        variations.append((value, variation))
+        return expected_delay
+
+    monkeypatch.setattr(write_module, "_apply_variation", apply_variation)
+    physics = KeyboardPhysics(
+        press_delay = 0,
+        press_duration = 0,
+        hotkey_delay = 0.2,
+        hotkey_delay_variation = delay_variation
+    )
+    write_module._Write("a", physics = physics).execute()
+    assert events == expected_events
+    expected_variations = [(0.2, 0.5)] * expected_events.count(("wait", 0.3))
+    assert variations == expected_variations
+
+@pytest.mark.parametrize(
+    "delay_variation, expected_delay", [(0, 0.2), (0.5, 0.3)], ids = ["fixed", "varied"]
+)
+def test_write_delays_digits_and_symbols_but_not_letters_spaces_commas_or_periods(
+    monkeypatch, delay_variation, expected_delay
+):
+    events = []
+    variations = []
+
+    class FakeTiming:
+        def wait(self, duration): events.append(("wait", duration))
+
+    monkeypatch.setattr(write_module, "Timing", FakeTiming)
+    monkeypatch.setattr(
+        write_module, "_send_unicode_key_down", lambda character: events.append(("down", character))
+    )
+    monkeypatch.setattr(
+        write_module, "_send_unicode_key_up", lambda character: events.append(("up", character))
+    )
+
+    def apply_variation(value, variation):
+        variations.append((value, variation))
+        return expected_delay if (value, variation) == (0.2, delay_variation) else value
+
+    monkeypatch.setattr(write_module, "_apply_variation", apply_variation)
+    physics = KeyboardPhysics(
+        press_delay = 0,
+        press_duration = 0,
+        typing_special_character_delay = 0.2,
+        typing_special_character_delay_variation = delay_variation
+    )
+    text = "a1 ,.?b"
+    write_module._Write(text, physics = physics, use_unicode = True).execute()
+    assert [character for action, character in events if action == "down"] == list(text)
+    for character in ("1", "?"):
+        key_down_index = events.index(("down", character))
+        key_up_index = events.index(("up", character))
+        assert events[key_down_index - 1] == ("wait", expected_delay)
+        assert events[key_up_index + 1] == ("wait", expected_delay)
+    assert events.count(("wait", expected_delay)) == 4
+    expected_variation_calls = 4 if delay_variation > 0 else 0
+    assert variations.count((0.2, delay_variation)) == expected_variation_calls
+
+@pytest.mark.parametrize(
+    "physics", [KEYBOARD_SLOW, KEYBOARD_NORMAL, KEYBOARD_FAST], ids = ["slow", "normal", "fast"]
+)
+def test_keyboard_presets_enable_special_character_delays(physics):
+    assert physics.typing_special_character_delay > 0
+    assert physics.typing_special_character_delay_variation > 0
+
+@pytest.mark.parametrize(
+    "field", ["typing_special_character_delay", "typing_special_character_delay_variation"]
+)
+def test_keyboard_physics_rejects_negative_special_character_delays(field):
+    with pytest.raises(ValueError): KeyboardPhysics(**{field: -0.1})
+
+@example(text = "the quick brown fox jumps over a lazy dog, more than once, on purpose")
+@given(text = strategies.text(min_size = 50, max_size = 100))
+@settings(deadline = None, max_examples = 15)
+def test_write_still_correct_with_near_certain_errors_and_delayed_realization(text, fake_keyboard):
+    fake_keyboard.text = ""
+    fake_keyboard.cursor = 0
+    physics = KeyboardPhysics(
+        typing_error_chance = 0.95,
+        typing_error_delayed_realization_chance = 0.95,
+        press_delay = 0,
+        press_delay_variation = 0,
+        press_duration = 0,
+        press_duration_variation = 0,
+        typing_error_correction_delay = 0,
+        typing_error_correction_delay_variation = 0
+    )
+    _write._Write(text, physics = physics).execute()
+    assert fake_keyboard.text == text
+
+def test_write_typing_error_and_delay_variation(monkeypatch):
+    class FakeTiming:
+        waits = []
+
+        def wait(self, duration): self.waits.append(duration)
+
+    writer = write_module._Write(
+        "x",
+        KeyboardPhysics(
+            press_delay = 1,
+            press_delay_variation = 1,
+            typing_error_correction_delay = 1,
+            typing_error_correction_delay_variation = 1
+        )
+    )
+    monkeypatch.setattr(write_module, "_apply_variation", lambda *_: 0)
+    monkeypatch.setattr(write_module, "_get_active_keyboard_layout", lambda: 0)
+    monkeypatch.setattr(write_module, "_get_keyboard_layout_map", lambda _layout: None)
+    monkeypatch.setattr(write_module, "_get_character_action", lambda *_: None)
+    monkeypatch.setattr(write_module, "_send_unicode_key_down", lambda *_: None)
+    monkeypatch.setattr(write_module, "_send_unicode_key_up", lambda *_: None)
+    monkeypatch.setattr(
+        write_module,
+        "_PressKey",
+        lambda *arguments, **keyword_arguments: SimpleNamespace(execute = lambda: None)
+    )
+    writer._wait_press_delay(FakeTiming())
+    assert writer._simulate_typing_error(
+        0, "x", FakeTiming(), writer.physics, writer.physics, incorrect_text = "y"
+    ) == 1
+
+def test_write_applies_press_duration_to_unicode_input(monkeypatch):
+    events = []
+
+    class FakeTiming:
+        def wait(self, duration): events.append(("wait", duration))
+
+    monkeypatch.setattr(write_module, "Timing", FakeTiming)
+    monkeypatch.setattr(
+        write_module, "_send_unicode_key_down", lambda character: events.append(("down", character))
+    )
+    monkeypatch.setattr(
+        write_module, "_send_unicode_key_up", lambda character: events.append(("up", character))
+    )
+    monkeypatch.setattr(write_module, "_apply_variation", lambda *_arguments: 0.3)
+    physics = KeyboardPhysics(
+        press_delay = 0,
+        press_delay_variation = 0,
+        press_duration = 0.2,
+        press_duration_variation = 0.1,
+        hotkey_delay = 0
+    )
+    write_module._Write("😀", physics = physics, use_unicode = True).execute()
+    assert events == [("down", "😀"), ("wait", 0.3), ("up", "😀")]
+
+def test_write_releases_unicode_key_when_duration_wait_fails(monkeypatch):
+    events = []
+
+    class FailedTiming:
+        def wait(self, _duration): raise RuntimeError("wait failed")
+
+    monkeypatch.setattr(
+        write_module, "_send_unicode_key_down", lambda character: events.append(("down", character))
+    )
+    monkeypatch.setattr(
+        write_module, "_send_unicode_key_up", lambda character: events.append(("up", character))
+    )
+    writer = write_module._Write(
+        "a", physics = KeyboardPhysics(press_duration = 0.1), use_unicode = True
+    )
+    with pytest.raises(RuntimeError, match = "wait failed"): writer._type_character("a", FailedTiming())
+    assert events == [("down", "a"), ("up", "a")]
+
+def test_write_simulates_emulatable_keys_by_default(monkeypatch, fake_keyboard):
+    physical_keys = []
+
+    class FakePressKey:
+        def __init__(self, key, physics):
+            self.key = key
+            self.physics = physics
+
+        def execute(self):
+            physical_keys.append((self.key, self.physics))
+            fake_keyboard.send_unicode("A")
+
+    class FakeTiming:
+        def wait(self, _duration): pass
+
+    monkeypatch.setattr(write_module, "Timing", FakeTiming)
+    monkeypatch.setattr(
+        write_module,
+        "_get_character_action",
+        lambda character, _layout = None: (65, 1) if character == "A" else None
+    )
+    monkeypatch.setattr(write_module, "_PressKey", FakePressKey)
+    physics = KeyboardPhysics(
+        press_delay = 0,
+        press_delay_variation = 0,
+        press_duration = 0.2,
+        press_duration_variation = 0.1,
+        hotkey_delay = 0
+    )
+    write_module._Write("AΩ", physics = physics).execute()
+    assert len(physical_keys) == 1
+    key_code, physical_physics = physical_keys[0]
+    assert key_code == (65, 1)
+    assert physical_physics.press_duration == 0.2
+    assert physical_physics.press_duration_variation == 0.1
+    assert physical_physics.press_delay == 0
+    assert physical_physics.auto_repeat is False
+    assert fake_keyboard.text == "AΩ"
+
+def test_write_can_always_use_unicode(monkeypatch, fake_keyboard):
+    def unexpected_lookup(_character): raise AssertionError("physical lookup should not run")
+
+    monkeypatch.setattr(write_module, "_get_character_action", unexpected_lookup)
+    monkeypatch.setattr(write_module, "_send_unicode_key_down", lambda text: None)
+    monkeypatch.setattr(
+        write_module, "_send_unicode_key_up", lambda text: fake_keyboard.send_unicode(text)
+    )
+    physics = KeyboardPhysics(
+        press_delay = 0, press_delay_variation = 0, press_duration = 0, press_duration_variation = 0
+    )
+    write_module._Write("AΩ", physics = physics, use_unicode = True).execute()
+    assert fake_keyboard.text == "AΩ"
+
+@pytest.mark.parametrize("initial_caps_lock", (False, True))
+def test_write_corrects_mixed_case_after_simulated_caps_lock_error(monkeypatch, initial_caps_lock):
+    typed_text = []
+    caps_lock_active = [initial_caps_lock]
+    caps_lock_presses = []
+
+    class FakePressKey:
+        def __init__(self, key, physics): self.key = key
+
+        def execute(self):
+            match self.key:
+                case "caps_lock":
+                    caps_lock_presses.append(self.key)
+                    caps_lock_active[0] = not caps_lock_active[0]
+                case "backspace": typed_text.pop()
+                case _:
+                    virtual_key, modifiers = self.key
+                    character = chr(virtual_key).lower()
+                    if character.isalpha():
+                        shift_active = bool(modifiers & 1) ^ caps_lock_active[0]
+                        character = character.upper() if shift_active else character
+                    typed_text.append(character)
+
+    monkeypatch.setattr(write_module, "_PressKey", FakePressKey)
+    monkeypatch.setattr(write_module, "_is_caps_lock_active", lambda: caps_lock_active[0])
+    monkeypatch.setattr(
+        write_module,
+        "_get_character_action",
+        lambda character, *_: (ord(character.upper()), int(character.isupper()))
+    )
+    monkeypatch.setattr(write_module.Timing, "wait", lambda *_: None)
+    physics = KeyboardPhysics(
+        press_delay = 0,
+        press_delay_variation = 0,
+        press_duration = 0,
+        press_duration_variation = 0,
+        hotkey_delay = 0,
+        typing_caps_lock_error_chance = 1,
+        typing_error_delayed_realization_chance = 1
+    )
+    write_module._Write("By", physics = physics).execute()
+    assert typed_text == ["B", "y"]
+    assert caps_lock_active[0] is initial_caps_lock
+    assert len(caps_lock_presses) == (4 if initial_caps_lock else 0)
+
+@pytest.mark.parametrize(
+    "random_values, expected",
+    [((0.9, 0.9), None), ((0.1, 0.9), "<7"), ((0.1, 0.1), "<8"), ((0.9, 0.1), "*")]
+)
+def test_write_applies_typing_errors_independently_to_chord_keys(monkeypatch, random_values, expected):
+    shift_key = _PhysicalKey("left_shift", 42, ((0, 0, 1, 1),), "main", False)
+    number_key = _PhysicalKey("7", 8, ((1, 0, 1, 1),), "main")
+    nearby_shift_key = _PhysicalKey("less_than", 44, ((0, 1, 1, 1),), "main")
+    nearby_number_key = _PhysicalKey("8", 9, ((2, 0, 1, 1),), "main")
+    layout_characters = {8: ("7", "/"), 9: ("8", "*"), 44: ("<", ">")}
+    keyboard_map = _KeyboardMap(
+        (shift_key, number_key, nearby_shift_key, nearby_number_key), layout_characters
+    )
+    monkeypatch.setattr(
+        keyboard_map,
+        "_select_neighbor",
+        lambda scan_code, _: {42: nearby_shift_key, 8: nearby_number_key}[scan_code]
+    )
+    monkeypatch.setattr(write_module, "_get_active_keyboard_layout", lambda: 0)
+    monkeypatch.setattr(write_module, "_get_character_action", lambda *_: (0x37, 1))
+    monkeypatch.setattr(write_module, "_get_keyboard_layout_map", lambda _: keyboard_map)
+    monkeypatch.setattr(write_module, "_get_key_by_virtual_key", lambda *_: number_key)
+    monkeypatch.setattr(
+        write_module,
+        "_unicode_character_for_key_with_modifiers",
+        lambda scan_code, _, modifiers: layout_characters[scan_code][bool(modifiers & 1)]
+    )
+    random_values = iter(random_values)
+    monkeypatch.setattr(write_module.random, "random", lambda: next(random_values))
+    writer = write_module._Write(
+        "/", physics = KeyboardPhysics(typing_error_chance = 0.5)
+    )
+    assert writer._get_typing_error_text("/") == expected
+
+def test_write_can_fall_back_to_unicode_for_unavailable_physical_mappings(monkeypatch):
+    writer = write_module._Write("A", physics = KeyboardPhysics(typing_error_chance = 0.5))
+    monkeypatch.setattr(write_module, "_get_active_keyboard_layout", lambda: 0)
+    monkeypatch.setattr(write_module, "_get_character_action", lambda *_: (65, 1))
+    monkeypatch.setattr(write_module, "_get_keyboard_layout_map", lambda _: None)
+    monkeypatch.setattr(
+        writer, "_get_unicode_typing_error_text", lambda character: f"fallback:{character}"
+    )
+    assert writer._get_typing_error_text("A") == "fallback:A"
+    keyboard_map = SimpleNamespace(keys = (), layout_characters = {})
+    monkeypatch.setattr(write_module, "_get_keyboard_layout_map", lambda _: keyboard_map)
+    monkeypatch.setattr(write_module, "_get_key_by_virtual_key", lambda *_: None)
+    assert writer._get_typing_error_text("A") == "fallback:A"
+    keyboard_map.keys = (_PhysicalKey("a", 30, ((0, 0, 1, 1),), "main"),)
+    monkeypatch.setattr(write_module, "_get_key_by_virtual_key", lambda *_: keyboard_map.keys[0])
+    assert writer._get_typing_error_text("A") == "fallback:A"
+
+def test_write_uses_unicode_error_generation_when_requested(monkeypatch):
+    writer = write_module._Write(
+        "A", physics = KeyboardPhysics(typing_error_chance = 0.5), use_unicode = True
+    )
+    monkeypatch.setattr(
+        writer, "_get_unicode_typing_error_text", lambda character: f"unicode:{character}"
+    )
+    assert writer._get_typing_error_text("A") == "unicode:A"
+
+def test_write_simulates_missing_shift_modifier_error(monkeypatch):
+    shift_key = _PhysicalKey("left_shift", 42, ((0, 0, 1, 1),), "main", False)
+    source_key = _PhysicalKey("a", 30, ((1, 0, 1, 1),), "main")
+    keyboard_map = SimpleNamespace(
+        keys = (shift_key, source_key), layout_characters = {}, _select_neighbor = lambda *_: None
+    )
+    monkeypatch.setattr(write_module, "_get_active_keyboard_layout", lambda: 0)
+    monkeypatch.setattr(write_module, "_get_character_action", lambda *_: (65, 1))
+    monkeypatch.setattr(write_module, "_get_keyboard_layout_map", lambda _: keyboard_map)
+    monkeypatch.setattr(write_module, "_get_key_by_virtual_key", lambda *_: source_key)
+    monkeypatch.setattr(
+        write_module,
+        "_unicode_character_for_key_with_modifiers",
+        lambda _scan_code, _layout, modifiers: "A" if modifiers else "a"
+    )
+    monkeypatch.setattr(write_module.random, "random", lambda: 0.1)
+    writer = write_module._Write(
+        "A", physics = KeyboardPhysics(typing_error_chance = 0, typing_modifier_error_chance = 0.5)
+    )
+    assert writer._get_typing_error_text("A") == "a"
+
+def test_write_uses_unicode_fallback_when_a_modifier_key_is_missing(monkeypatch):
+    source_key = _PhysicalKey("a", 30, ((1, 0, 1, 1),), "main")
+    keyboard_map = SimpleNamespace(
+        keys = (source_key,), layout_characters = {}, _select_neighbor = lambda *_: None
+    )
+    monkeypatch.setattr(write_module, "_get_active_keyboard_layout", lambda: 0)
+    monkeypatch.setattr(write_module, "_get_character_action", lambda *_: (65, 1))
+    monkeypatch.setattr(write_module, "_get_keyboard_layout_map", lambda _: keyboard_map)
+    monkeypatch.setattr(write_module, "_get_key_by_virtual_key", lambda *_: source_key)
+    monkeypatch.setattr(write_module.random, "random", lambda: 0.9)
+    writer = write_module._Write(
+        "A", physics = KeyboardPhysics(typing_error_chance = 0, typing_modifier_error_chance = 0.5)
+    )
+    monkeypatch.setattr(writer, "_get_unicode_typing_error_text", lambda _character: "fallback")
+    assert writer._get_typing_error_text("A") == "fallback"
+
+def test_write_caps_lock_correction_handles_typing_errors_at_the_end(monkeypatch):
+    caps_lock_presses = []
+    corrections = []
+
+    class FakePressKey:
+        def __init__(self, key, physics): self.key = key
+
+        def execute(self): caps_lock_presses.append(self.key)
+
+    monkeypatch.setattr(write_module, "_PressKey", FakePressKey)
+    writer = write_module._Write("ab")
+    monkeypatch.setattr(writer, "_get_typing_error_text", lambda _character: "x")
+    monkeypatch.setattr(writer, "_simulate_typing_error", lambda index, *_arguments: len(writer.text))
+    monkeypatch.setattr(
+        writer, "_correct_with_backspace", lambda *arguments: corrections.append(arguments)
+    )
+    timing = SimpleNamespace()
+    physics = KeyboardPhysics()
+    assert writer._simulate_caps_lock_error(0, timing, physics, physics) == len(writer.text)
+    assert caps_lock_presses == ["caps_lock"]
+    assert corrections[0][0:3] == ("a", 0, 1)
+
+def test_write_applies_typing_error_to_alt_gr_as_right_alt(monkeypatch):
+    right_alt_key = _PhysicalKey("right_alt", 364, ((10, 0, 1.25, 1),), "main", False)
+    source_key = _PhysicalKey("e", 18, ((4, 3, 1, 1),), "main")
+    neighboring_key = _PhysicalKey("right_ctrl", 285, ((13.75, 0, 1.25, 1),), "main", False)
+    keyboard_map = _KeyboardMap(
+        (right_alt_key, source_key, neighboring_key), {18: ("e", "€"), 285: ("<", ">")}
+    )
+    selected_scan_codes = []
+
+    def select_neighbor(scan_code, _layout_characters):
+        selected_scan_codes.append(scan_code)
+        return neighboring_key
+
+    monkeypatch.setattr(keyboard_map, "_select_neighbor", select_neighbor)
+    monkeypatch.setattr(write_module, "_get_active_keyboard_layout", lambda: 0)
+    monkeypatch.setattr(write_module, "_get_character_action", lambda *_: (ord("E"), 6))
+    monkeypatch.setattr(write_module, "_get_keyboard_layout_map", lambda _: keyboard_map)
+    monkeypatch.setattr(write_module, "_get_key_by_virtual_key", lambda *_: source_key)
+    monkeypatch.setattr(
+        write_module,
+        "_unicode_character_for_key_with_modifiers",
+        lambda scan_code, _, modifiers: (
+            "€" if scan_code == 18 and modifiers == 6
+            else "e" if scan_code == 18
+            else "<" if scan_code == 285
+            else None
+        )
+    )
+    random_values = iter((0.1, 0.9, 0.9, 0.9))
+    monkeypatch.setattr(write_module.random, "random", lambda: next(random_values))
+    writer = write_module._Write("€", physics = KeyboardPhysics(typing_error_chance = 0.5))
+    assert writer._get_typing_error_text("€") == "<e"
+    assert selected_scan_codes == [right_alt_key.scan_code]
+
+def test_write_corrects_multi_character_physical_key_errors(monkeypatch):
+    typed_characters = []
+
+    class FakePressKey:
+        def __init__(self, key, physics): self.key = key
+
+        def execute(self):
+            if self.key == "backspace": typed_characters.pop()
+
+    class FakeTiming:
+        def wait(self, _duration): pass
+
+    writer = write_module._Write("/", physics = KeyboardPhysics(typing_error_correction_delay = 0))
+    monkeypatch.setattr(write_module, "_PressKey", FakePressKey)
+    monkeypatch.setattr(
+        writer, "_type_character", lambda character, _timing: typed_characters.append(character)
+    )
+    writer._simulate_typing_error(
+        0, "/", FakeTiming(), writer.physics, writer.physics, incorrect_text = "<8"
+    )
+    assert typed_characters == ["/"]
+
+@pytest.mark.parametrize(
+    "threshold, extra_characters_typed, expected_correction",
+    [(3, 2, "backspace"), (3, 3, "arrows"), (7, 6, "backspace"), (7, 7, "arrows")]
+)
+def test_write_randomizes_backspace_correction_threshold(
+    monkeypatch, threshold, extra_characters_typed, expected_correction
+):
+    corrections = []
+
+    class FakeTiming:
+        def wait(self, _duration): pass
+
+    def choose_threshold(minimum, maximum):
+        assert (minimum, maximum) == (3, 7)
+        return threshold
+
+    writer = write_module._Write("x", physics = KeyboardPhysics())
+    monkeypatch.setattr(write_module.random, "randint", choose_threshold)
+    monkeypatch.setattr(writer, "_type_character", lambda *_: None)
+    monkeypatch.setattr(writer, "_type_extra_characters", lambda *_: extra_characters_typed)
+    monkeypatch.setattr(writer, "_correct_with_backspace", lambda *_: corrections.append("backspace"))
+    monkeypatch.setattr(writer, "_correct_with_arrows", lambda *_: corrections.append("arrows"))
+    writer._simulate_typing_error(
+        0, "x", FakeTiming(), writer.physics, writer.physics, incorrect_text = "y"
+    )
+    assert corrections == [expected_correction]
+
+@pytest.mark.parametrize("initial_caps_lock", (False, True))
+@pytest.mark.parametrize("delayed_chance", (0, 1))
+def test_write_corrects_caps_lock_error_and_restores_state(
+    monkeypatch, initial_caps_lock, delayed_chance
+):
+    typed_text = []
+    caps_lock_active = [initial_caps_lock]
+
+    class FakePressKey:
+        def __init__(self, key, physics): self.key = key
+
+        def execute(self):
+            match self.key:
+                case "caps_lock": caps_lock_active[0] = not caps_lock_active[0]
+                case "backspace": typed_text.pop()
+
+    monkeypatch.setattr(write_module, "_PressKey", FakePressKey)
+    monkeypatch.setattr(write_module, "_is_caps_lock_active", lambda: caps_lock_active[0])
+    monkeypatch.setattr(write_module.Timing, "wait", lambda *_: None)
+
+    def type_character(self, character, _timing):
+        if caps_lock_active[0] and character.isalpha(): character = character.swapcase()
+        typed_text.append(character)
+
+    monkeypatch.setattr(write_module._Write, "_type_character", type_character)
+    physics = KeyboardPhysics(
+        typing_caps_lock_error_chance = 1,
+        typing_error_delayed_realization_chance = delayed_chance,
+        press_delay = 0,
+        press_delay_variation = 0,
+        press_duration = 0,
+        press_duration_variation = 0
+    )
+    write_module._Write("ab", physics = physics).execute()
+    assert "".join(typed_text) == "ab"
+    assert caps_lock_active[0] is initial_caps_lock
+
+def test_write_restores_caps_lock_when_caps_lock_error_handling_fails(monkeypatch):
+    caps_lock_active = [True]
+
+    class FakePressKey:
+        def __init__(self, key, physics): self.key = key
+
+        def execute(self):
+            if self.key == "caps_lock": caps_lock_active[0] = not caps_lock_active[0]
+
+    def fail_typing(self, character, timing): raise RuntimeError("typing failed")
+
+    monkeypatch.setattr(write_module, "_PressKey", FakePressKey)
+    monkeypatch.setattr(write_module, "_is_caps_lock_active", lambda: caps_lock_active[0])
+    monkeypatch.setattr(write_module._Write, "_type_character", fail_typing)
+    physics = KeyboardPhysics(
+        typing_caps_lock_error_chance = 1, press_delay = 0, press_delay_variation = 0
+    )
+    with pytest.raises(RuntimeError, match = "typing failed"):
+        write_module._Write("a", physics = physics).execute()
+    assert caps_lock_active[0] is True

@@ -1,7 +1,7 @@
 from ._keyboard_action import _KeyboardAction
 from ._hold_key import _HoldKey
 from ._release_key import _ReleaseKey
-from ..backend.windows._keyboard import _get_virtual_key_code
+from ..backend.windows.keyboard._keyboard_utilities import _get_virtual_key_code
 
 class _PressKey(_KeyboardAction):
     def __init__(self, key, physics = None):

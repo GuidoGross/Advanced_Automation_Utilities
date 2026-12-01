@@ -1,5 +1,5 @@
 from ._system_action import _SystemAction
-from ..backend.windows._system import _resize_window
+from ..backend.windows.system._window import _resize_window
 
 class _ResizeWindow(_SystemAction):
     def __init__(self, window_title, width, height):

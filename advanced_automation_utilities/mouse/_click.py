@@ -24,6 +24,5 @@ class _Click(_BaseClick):
                         click_duration = _apply_variation(
                             click_duration, self.physics.click_duration_variation
                         )
-                    click_duration = max(0, click_duration)
                     Timing().wait(click_duration)
             finally: release_click.execute()

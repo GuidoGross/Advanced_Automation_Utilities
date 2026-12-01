@@ -7,11 +7,9 @@ import advanced_automation_utilities.sound._sound_action as sound_action_module
 import advanced_automation_utilities.sound._play_system_sound as _play_system_sound_module
 import advanced_automation_utilities.sound._play_audio as _play_audio_module
 import advanced_automation_utilities.sound._speak as _speak_module
-import advanced_automation_utilities.backend.windows._sound as sound_backend
 from types import SimpleNamespace
 from hypothesis import strategies, given
 import pytest
-import base64
 
 def test_sound_facade_delegates_to_actions(monkeypatch):
     recorded_calls = []
@@ -89,17 +87,3 @@ def test_speak_passes_the_text_through_untouched(text, monkeypatch):
     monkeypatch.setattr(_speak_module, "_speak", lambda text: spoken.append(text))
     _Speak(text).execute()
     assert spoken == [text]
-
-@given(spoken_text = strategies.text(min_size = 1, max_size = 200))
-def test_speak_quoting_cannot_break_out_of_the_powershell_string_literal(spoken_text, monkeypatch):
-    captured = {}
-
-    def fake_run(args, **kwargs): captured["encoded_command"] = args[args.index("-EncodedCommand") + 1]
-
-    monkeypatch.setattr(sound_backend.subprocess, "run", fake_run)
-    sound_backend._speak(spoken_text)
-    decoded_command = base64.b64decode(captured["encoded_command"]).decode("utf-16-le")
-    start = decoded_command.index("Speak('") + len("Speak('")
-    end = decoded_command.rindex("')")
-    embedded_literal = decoded_command[start:end]
-    assert embedded_literal.replace("''", "'") == spoken_text

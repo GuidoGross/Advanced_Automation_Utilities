@@ -1,6 +1,6 @@
 from ._sound_action import _SoundAction
 from .._utilities import _validate_file_exists
-from ..backend.windows._sound import _play_audio
+from ..backend.windows.sound._play_audio import _play_audio
 
 class _PlayAudio(_SoundAction):
     def __init__(self, file_path):

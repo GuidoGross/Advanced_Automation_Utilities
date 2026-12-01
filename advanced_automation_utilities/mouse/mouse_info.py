@@ -1,5 +1,5 @@
 from advanced_automation_utilities.screen import ScreenInfo
-from ..backend.windows._mouse import _get_cursor_position
+from ..backend.windows.mouse._cursor import _get_cursor_position
 from .._typing import ColorFormat
 from typing import Optional, Union
 

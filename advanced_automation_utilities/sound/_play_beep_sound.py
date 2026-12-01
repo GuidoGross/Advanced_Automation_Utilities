@@ -1,6 +1,6 @@
 from ._sound_action import _SoundAction
 from .._utilities import _validate_between_range
-from ..backend.windows._sound import _play_beep_sound
+from ..backend.windows.sound._play_beep_sound import _play_beep_sound
 import math
 
 class _PlayBeepSound(_SoundAction):

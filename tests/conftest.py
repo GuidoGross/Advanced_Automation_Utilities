@@ -6,7 +6,7 @@ import advanced_automation_utilities.keyboard._write as _write_module
 import advanced_automation_utilities.screen.screen_info as _screen_info_module
 import advanced_automation_utilities.screen._locate_image as _locate_image_module
 import advanced_automation_utilities.screen._locate_text as _locate_text_module
-import advanced_automation_utilities.backend.windows._screen as _screen_backend
+import advanced_automation_utilities.backend.windows.screen._screen_capture as _screen_capture_backend
 import advanced_automation_utilities.sound._play_beep_sound as _play_beep_sound_module
 import advanced_automation_utilities.sound._play_system_sound as _play_system_sound_module
 import advanced_automation_utilities.sound._play_audio as _play_audio_module
@@ -71,7 +71,12 @@ class FakeKeyboard:
 @pytest.fixture
 def fake_keyboard(monkeypatch):
     keyboard = FakeKeyboard()
-    monkeypatch.setattr(_write_module, "_send_unicode", keyboard.send_unicode)
+    monkeypatch.setattr(_write_module, "_send_unicode_key_down", lambda text: None)
+    monkeypatch.setattr(_write_module, "_send_unicode_key_up", keyboard.send_unicode)
+    monkeypatch.setattr(_write_module, "_get_character_action", lambda *_: None)
+    monkeypatch.setattr(_write_module, "_get_active_keyboard_layout", lambda: 0)
+    monkeypatch.setattr(_write_module, "_get_keyboard_layout_map", lambda _layout: None)
+    monkeypatch.setattr(_write_module, "_is_caps_lock_active", lambda: False)
 
     def mock_execute(self):
         match self.key:
@@ -112,7 +117,7 @@ class FakeScreen:
 def fake_screen(monkeypatch):
     screen = FakeScreen()
     monkeypatch.setattr(_locate_text_module, "_run_ocr_on_region", screen.run_ocr_on_region)
-    monkeypatch.setattr(_screen_backend, "_take_screenshot", lambda *args, **kwargs: None)
+    monkeypatch.setattr(_screen_capture_backend, "_take_screenshot", lambda *args, **kwargs: None)
     monkeypatch.setattr(_locate_image_module, "_locate_image", screen.locate_image)
     monkeypatch.setattr(_screen_info_module, "_get_pixel_color", screen.get_pixel_color)
     return screen

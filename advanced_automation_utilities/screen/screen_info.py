@@ -1,5 +1,9 @@
 from .._utilities import _validate_options, _validate_between_range, _validate_region
-from ..backend.windows._screen import _get_screen_resolution, _get_pixel_color, _get_work_area
+from ..backend.windows.screen._screen_info import (
+    _get_pixel_color,
+    _get_screen_resolution,
+    _get_work_area
+)
 from .._typing import ColorFormat
 from typing import Union, Optional
 lazy import mss

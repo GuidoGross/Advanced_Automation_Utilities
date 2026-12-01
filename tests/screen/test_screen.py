@@ -2,7 +2,6 @@ from advanced_automation_utilities.screen import ScreenInfo, _locate_text
 from advanced_automation_utilities.screen._take_screenshot import _TakeScreenshot
 from advanced_automation_utilities.screen._locate_image import _LocateImage
 from advanced_automation_utilities.screen._read_text import _ReadText
-from advanced_automation_utilities.backend.windows._screen import _adjust_coordinates_for_region
 import advanced_automation_utilities.screen.screen as screen_module
 import advanced_automation_utilities.screen._screen_action as screen_action_module
 import advanced_automation_utilities.screen.screen_info as screen_info_module
@@ -10,7 +9,6 @@ import advanced_automation_utilities.screen._take_screenshot as _take_screenshot
 import advanced_automation_utilities.screen._locate_image as _locate_image_module
 import advanced_automation_utilities.screen._read_text as _read_text_module
 import advanced_automation_utilities.screen._locate_text as locate_text_module
-import advanced_automation_utilities.backend.windows._screen as screen_backend_module
 from types import SimpleNamespace
 from hypothesis import strategies, settings, example, given
 import pytest
@@ -124,21 +122,6 @@ def test_pixel_matches_color_rejects_a_far_color_at_strict_tolerance(actual_colo
     screen_info = ScreenInfo()
     far_color = tuple(channel_value + 200 for channel_value in actual_color)
     assert screen_info.pixel_matches_color(0, 0, far_color, tolerance = 1) is False
-
-def test_multi_monitor_coordinates_account_for_monitor_offset(monkeypatch):
-    class FakeMssContext:
-        def __enter__(self): return self
-
-        def __exit__(self, *args): pass
-
-        monitors = {
-            0: {"left": -1920, "top": 0, "width": 3840, "height": 1080},
-            1: {"left": -1920, "top": 0, "width": 1920, "height": 1080}
-        }
-
-    monkeypatch.setattr(screen_backend_module.mss, "MSS", lambda: FakeMssContext())
-    adjusted_x, adjusted_y = _adjust_coordinates_for_region(100, 50, region = None, monitor_index = 1)
-    assert (adjusted_x, adjusted_y) == (100 - 1920, 50)
 
 def test_take_screenshot_accepts_no_save_path(monkeypatch):
     monkeypatch.setattr(

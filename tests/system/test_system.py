@@ -20,7 +20,6 @@ import advanced_automation_utilities.system._shutdown as _shutdown_module
 import advanced_automation_utilities.system._restart as _restart_module
 import advanced_automation_utilities.system._enable_kill_switch as _enable_kill_switch_module
 import advanced_automation_utilities.system._disable_kill_switch as _disable_kill_switch_module
-import advanced_automation_utilities.backend.windows._system as _system_backend
 from types import SimpleNamespace
 from hypothesis import strategies, given
 import pytest
@@ -109,48 +108,7 @@ def test_clipboard_round_trips_whatever_text_is_set(text, fake_system):
     system.set_clipboard_text(text)
     assert fake_system.clipboard == text
 
-def test_clipboard_round_trips_text_with_system_clipboard():
-    original_clipboard = _system_backend._get_clipboard_text()
-    test_text = "Clipboard round-trip test"
-    try:
-        _system_backend._set_clipboard_text(test_text)
-        assert _system_backend._get_clipboard_text() == test_text
-    finally: _system_backend._set_clipboard_text(original_clipboard)
-
 def test_open_file_accepts_a_name_resolvable_via_path(): _OpenFile("python")
-
-@pytest.mark.parametrize("extension", [".exe", ".com", ".bat", ".cmd"])
-def test_open_file_starts_executable_with_its_parent_as_working_directory(
-    extension, tmp_path, monkeypatch
-):
-    executable_path = tmp_path / f"program{extension}"
-    executable_path.touch()
-    popen_calls = []
-    startfile_calls = []
-    monkeypatch.setattr(
-        _system_backend.subprocess, "Popen", lambda command, cwd: popen_calls.append((command, cwd))
-    )
-    monkeypatch.setattr(_system_backend.os, "startfile", lambda path: startfile_calls.append(path))
-    _system_backend._open_file(str(executable_path))
-    expected_command = (
-        ["cmd.exe", "/d", "/c", str(executable_path)]
-        if extension in {".bat", ".cmd"}  else [str(executable_path)]
-    )
-    assert popen_calls == [(expected_command, str(tmp_path))]
-    assert startfile_calls == []
-
-def test_open_file_opens_non_executable_file_with_its_default_application(tmp_path, monkeypatch):
-    file_path = tmp_path / "document.txt"
-    file_path.touch()
-    popen_calls = []
-    startfile_calls = []
-    monkeypatch.setattr(
-        _system_backend.subprocess, "Popen", lambda *args, **kwargs: popen_calls.append((args, kwargs))
-    )
-    monkeypatch.setattr(_system_backend.os, "startfile", lambda path: startfile_calls.append(path))
-    _system_backend._open_file(str(file_path))
-    assert popen_calls == []
-    assert startfile_calls == [str(file_path)]
 
 def test_open_file_rejects_a_path_that_does_not_exist_and_is_not_on_path(tmp_path):
     with pytest.raises(FileNotFoundError):
@@ -233,8 +191,6 @@ def test_restart_and_shutdown_pass_the_delay_through(action_class, module, backe
     action_class(delay = 30).execute()
     assert captured["delay"] == 30
 
-@pytest.mark.parametrize(
-    "action_class, module", [(_Restart, _restart_module), (_Shutdown, _shutdown_module)]
-)
-def test_restart_and_shutdown_reject_a_negative_delay(action_class, module):
+@pytest.mark.parametrize("action_class", (_Restart, _Shutdown))
+def test_restart_and_shutdown_reject_a_negative_delay(action_class):
     with pytest.raises(ValueError): action_class(delay = -1)

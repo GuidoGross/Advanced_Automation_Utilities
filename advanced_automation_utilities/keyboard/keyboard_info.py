@@ -1,4 +1,5 @@
-from ..backend.windows._keyboard import _get_virtual_key_code, _is_pressed
+from ..backend.windows.keyboard._keyboard_hook import _is_pressed
+from ..backend.windows.keyboard._keyboard_utilities import _get_virtual_key_code
 
 class KeyboardInfo:
     """

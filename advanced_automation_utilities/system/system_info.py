@@ -1,4 +1,6 @@
-from ..backend.windows._system import _get_clipboard_text, _get_active_window_title, _is_process_running
+from ..backend.windows.system._clipboard import _get_clipboard_text
+from ..backend.windows.system._process import _is_process_running
+from ..backend.windows.system._window import _get_active_window_title
 
 class SystemInfo:
     """

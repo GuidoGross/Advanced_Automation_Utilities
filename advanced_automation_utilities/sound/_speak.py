@@ -1,5 +1,5 @@
 from ._sound_action import _SoundAction
-from ..backend.windows._sound import _speak
+from ..backend.windows.sound._speak import _speak
 
 class _Speak(_SoundAction):
     def __init__(self, text):

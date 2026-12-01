@@ -1,7 +1,7 @@
 from ._mouse_action import _MouseAction
 from .mouse_info import MouseInfo
 from .._utilities import _apply_variation
-from ..backend.windows._mouse import _set_cursor_position
+from ..backend.windows.mouse._cursor import _set_cursor_position
 from ..timing import Timing
 from .._kill_switch_event import KILL_SWITCH_EVENT
 import math
@@ -77,9 +77,7 @@ class _Move(_MouseAction):
                 speed = max(1e-15, _apply_variation(speed, self.physics.speed_variation))
             base_duration = self.physics.base_duration
             if self.physics.base_duration_variation > 0:
-                base_duration = max(
-                    0, _apply_variation(base_duration, self.physics.base_duration_variation)
-                )
+                base_duration = _apply_variation(base_duration, self.physics.base_duration_variation)
             duration = base_duration + (distance / speed)
         elif duration > 0 and self.physics.duration_variation > 0:
             duration = max(1e-15, _apply_variation(duration, self.physics.duration_variation))

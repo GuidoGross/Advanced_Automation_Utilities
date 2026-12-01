@@ -14,12 +14,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 HYPOTHESIS_PROFILES = ("development", "pre_commit", "post_commit")
 TEST_FILES_BY_MODULE = {
     "asynchrony": ("tests/test_asynchrony.py",),
-    "keyboard": ("tests/test_keyboard.py",),
-    "mouse": ("tests/test_mouse.py",),
-    "screen": ("tests/test_screen.py",),
-    "sound": ("tests/test_sound.py",),
-    "system": ("tests/test_system.py",),
-    "timing": ("tests/test_timing.py",),
+    "keyboard": (
+        "tests/keyboard/test_keyboard.py",
+        "tests/keyboard/test_keyboard_windows_backend.py"
+    ),
+    "mouse": ("tests/mouse/test_mouse.py", "tests/mouse/test_mouse_windows_backend.py"),
+    "screen": ("tests/screen/test_screen.py", "tests/screen/test_screen_windows_backend.py"),
+    "sound": ("tests/sound/test_sound.py", "tests/sound/test_sound_windows_backend.py"),
+    "system": ("tests/system/test_system.py", "tests/system/test_system_windows_backend.py"),
+    "timing": ("tests/timing/test_timing.py",),
     "utilities": ("tests/test_utilities.py",),
     "windows_backend": ("tests/test_windows_backend.py",)
 }
@@ -50,7 +53,7 @@ def main():
     arguments = parser.parse_args()
     all_test_files = sorted(
         str(test_file.relative_to(PROJECT_ROOT))
-        for test_file in (PROJECT_ROOT / "tests").glob("test_*.py")
+        for test_file in (PROJECT_ROOT / "tests").rglob("test_*.py")
     )
     selected_tests, run_all_tests = _select_tests(arguments.changed_files)
     if not run_all_tests and arguments.require_full_suite_on_unpublished and not _is_version_published():
@@ -95,16 +98,16 @@ def main():
 def _select_tests(changed_files):
     all_test_files = {
         str(test_file.relative_to(PROJECT_ROOT))
-        for test_file in (PROJECT_ROOT / "tests").glob("test_*.py")
+        for test_file in (PROJECT_ROOT / "tests").rglob("test_*.py")
     }
     selected_tests = set()
     has_non_test_changes = False
     for changed_file in changed_files:
         normalized_path = changed_file.replace("\\", "/")
         while normalized_path.startswith("./"): normalized_path = normalized_path[2:]
-        test_match = re.fullmatch(r"tests/(test_[^/]+\.py)", normalized_path)
+        test_match = re.fullmatch(r"tests/(?:[^/]+/)?test_[^/]+\.py", normalized_path)
         if test_match:
-            test_path = f"tests/{test_match.group(1)}"
+            test_path = normalized_path
             if (PROJECT_ROOT / test_path).is_file():
                 selected_tests.add(test_path)
                 continue
@@ -126,8 +129,8 @@ def _select_tests(changed_files):
             if module_name == "timing": _add_module_tests(selected_tests, QUEUEABLE_TEST_MODULES)
             elif module_name == "screen": _add_module_tests(selected_tests, ("mouse",))
             continue
-        backend_match = re.fullmatch(
-            r"advanced_automation_utilities/backend/windows/_(keyboard|mouse|screen|sound|system)\.py",
+        backend_match = re.match(
+            r"advanced_automation_utilities/backend/windows/(keyboard|mouse|screen|sound|system)/",
             normalized_path
         )
         if backend_match:

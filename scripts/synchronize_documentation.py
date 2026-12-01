@@ -37,6 +37,26 @@ DATACLASS_SOURCE_FILES = {
     "advanced_automation_utilities/mouse/mouse_physics.py",
     "advanced_automation_utilities/keyboard/keyboard_physics.py",
 }
+PRESET_SOURCE_TO_WIKI = {
+    "advanced_automation_utilities/mouse/presets.py": {
+        "wiki": "wiki/Physics.md",
+        "prefix": "MOUSE_",
+        "heading": "Mouse presets",
+        "package_exports": [
+            "advanced_automation_utilities/mouse/__init__.py",
+            "advanced_automation_utilities/__init__.py"
+        ]
+    },
+    "advanced_automation_utilities/keyboard/presets.py": {
+        "wiki": "wiki/Physics.md",
+        "prefix": "KEYBOARD_",
+        "heading": "Keyboard presets",
+        "package_exports": [
+            "advanced_automation_utilities/keyboard/__init__.py",
+            "advanced_automation_utilities/__init__.py"
+        ]
+    }
+}
 FUNCTION_TO_WIKI = {"measure_time": ("wiki/Timing.md", "@measure_time")}
 WIKI_EXCLUDED_ENTITIES = {
     "wiki/Asynchrony.md": {"asynchronous()"},
@@ -49,9 +69,11 @@ SOURCE_FILES = [
     "advanced_automation_utilities/mouse/mouse.py",
     "advanced_automation_utilities/mouse/mouse_info.py",
     "advanced_automation_utilities/mouse/mouse_physics.py",
+    "advanced_automation_utilities/mouse/presets.py",
     "advanced_automation_utilities/keyboard/keyboard.py",
     "advanced_automation_utilities/keyboard/keyboard_info.py",
     "advanced_automation_utilities/keyboard/keyboard_physics.py",
+    "advanced_automation_utilities/keyboard/presets.py",
     "advanced_automation_utilities/screen/screen.py",
     "advanced_automation_utilities/screen/screen_info.py",
     "advanced_automation_utilities/sound/sound.py",
@@ -93,10 +115,13 @@ def main():
     )
     parsed_arguments = parser.parse_args()
     changed_files_paths = _sync_all(check_mode = parsed_arguments.check)
+    changed_file_count = len(changed_files_paths)
+    file_word = "file" if changed_file_count == 1 else "files"
     if parsed_arguments.check:
         if changed_files_paths:
+            verb = "needs" if changed_file_count == 1 else "need"
             print(
-                f"{len(changed_files_paths)} files need synchronization:",
+                f"{changed_file_count} {file_word} {verb} synchronization:",
                 color = "#ff0000",
                 bold = True
             )
@@ -112,7 +137,7 @@ def main():
                 bold = True
             )
             return 0
-        print(f"Synchronized {len(changed_files_paths)} files:", bold = True)
+        print(f"Synchronized {changed_file_count} {file_word}:", bold = True)
         _print_changed_files(changed_files_paths)
     duration = (time.perf_counter() - start_time) * 1000
     print([
@@ -121,9 +146,47 @@ def main():
     ], color = "#00ff00")
     return 0
 
+def _preset_definitions(syntax_tree, prefix, source_relative_path):
+    definitions = []
+    for node_index, node in enumerate(syntax_tree.body):
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+            value = node.value
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+            value = node.value
+        else: continue
+        if not isinstance(value, ast.Call): continue
+        for target in targets:
+            if not isinstance(target, ast.Name) or not target.id.startswith(prefix): continue
+            docstring_node = (
+                syntax_tree.body[node_index + 1] if node_index + 1 < len(syntax_tree.body) else None
+            )
+            if not isinstance(docstring_node, ast.Expr) or not isinstance(docstring_node.value, ast.Constant) or not isinstance(docstring_node.value.value, str):
+                raise ValueError(f"No docstring follows preset {target.id} in {source_relative_path}")
+            docstring = docstring_node.value.value
+            title, summary, preamble, sections = _parse_docstring(docstring)
+            original_name = title
+            if title != target.id and title is not None and title.startswith(prefix):
+                docstring = re.sub(rf"\b{re.escape(title)}\b", target.id, docstring)
+                title, summary, preamble, sections = _parse_docstring(docstring)
+            section_names = [section_name for section_name, _ in sections]
+            if title != target.id or not summary or preamble or section_names != ["Description", "Example"] or any(not section_lines for _, section_lines in sections):
+                raise ValueError(f"Invalid preset docstring for {target.id} in {source_relative_path}")
+            definitions.append({
+                "name": target.id,
+                "original_name": original_name,
+                "docstring": docstring,
+                "original_docstring": docstring_node.value.value,
+                "docstring_node": docstring_node
+            })
+    return definitions
+
 def _sync_all(check_mode = False, repository_root = Path.cwd()):
     changed_files = {}
     wiki_entities = {}
+    preset_groups_by_wiki = {}
+    preset_renames_by_file = {}
     source_updates = []
     for source_relative_path in SOURCE_FILES:
         source_path = repository_root / source_relative_path
@@ -132,6 +195,32 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
         syntax_tree = ast.parse(source)
         line_offsets = _line_offsets(source)
         source_edits = []
+        preset_configuration = PRESET_SOURCE_TO_WIKI.get(source_relative_path)
+        if preset_configuration is not None:
+            preset_definitions = _preset_definitions(
+                syntax_tree, preset_configuration["prefix"], source_relative_path
+            )
+            if not preset_definitions:
+                raise ValueError(f"No presets found in {source_relative_path}")
+            for preset in preset_definitions:
+                if preset["original_name"] != preset["name"]:
+                    for export_path in preset_configuration["package_exports"]:
+                        preset_renames_by_file.setdefault(export_path, {})[
+                            preset["original_name"]
+                        ] = preset["name"]
+                if preset["docstring"] == preset["original_docstring"]: continue
+                source_edits.append(
+                    _docstring_literal_edit(
+                        preset["docstring_node"].value, preset["docstring"], line_offsets, source
+                    )
+                )
+            preset_groups_by_wiki.setdefault(preset_configuration["wiki"], []).append({
+                "heading": preset_configuration["heading"],
+                "presets": [
+                    {"name": preset["name"], "docstring": preset["docstring"]}
+                    for preset in preset_definitions
+                ]
+            })
         for node in syntax_tree.body:
             if isinstance(node, ast.ClassDef):
                 class_name = node.name
@@ -219,6 +308,18 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
                 relative_path = source_path.relative_to(repository_root)
                 changed_files[str(relative_path)] = _changed_line_numbers(source, updated_source)
                 source_updates.append((source_path, updated_source))
+    for export_relative_path, preset_renames in preset_renames_by_file.items():
+        export_path = repository_root / export_relative_path
+        export_source = export_path.read_text(encoding = "utf-8")
+        updated_export_source = _rename_identifiers(export_source, preset_renames)
+        if updated_export_source == export_source: continue
+        relative_path = export_path.relative_to(repository_root)
+        changed_files[str(relative_path)] = _changed_line_numbers(export_source, updated_export_source)
+        source_updates.append((export_path, updated_export_source))
+    for wiki_relative_path, preset_groups in preset_groups_by_wiki.items():
+        wiki_entities.setdefault(wiki_relative_path, []).append({
+            "kind": "presets", "groups": preset_groups
+        })
     for wiki_relative_path, entities in wiki_entities.items():
         wiki_path = repository_root / wiki_relative_path
         if not wiki_path.exists(): continue
@@ -236,6 +337,11 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
             source_path.write_text(updated_source, encoding = "utf-8")
     _sync_project_documentation(repository_root, check_mode, changed_files)
     return dict(sorted(changed_files.items()))
+
+def _rename_identifiers(source, renames):
+    alternatives = "|".join(re.escape(name) for name in sorted(renames, key = len, reverse = True))
+    pattern = re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)")
+    return pattern.sub(lambda match: renames[match.group()], source)
 
 def _sync_project_documentation(repository_root, check_mode, changed_files):
     profiles, default_profile, pre_commit_profile, post_commit_profile = (
@@ -498,6 +604,9 @@ def _sync_wiki_file(content, wiki_relative_path, entities):
         if entity["kind"] == "class":
             updated_lines = _sync_dataclass_section(updated_lines, entity)
             continue
+        if entity["kind"] == "presets":
+            updated_lines = _sync_preset_sections(updated_lines, entity["groups"])
+            continue
         matching_sections = _find_entity_sections(sections, entity)
         if not matching_sections:
             missing_entities.append(entity)
@@ -524,6 +633,31 @@ def _sync_wiki_file(content, wiki_relative_path, entities):
     updated_lines = _collapse_blank_lines(updated_lines)
     while updated_lines and not updated_lines[-1].strip(): updated_lines.pop()
     return "\n".join(updated_lines) + ("\n" if content.endswith("\n") else "")
+
+def _sync_preset_sections(lines, groups):
+    headings = {f"## **{group['heading']}**" for group in groups} | {"## **Presets**"}
+    replacement = []
+    for group_index, group in enumerate(groups):
+        if group_index: replacement.extend(["", "---", ""])
+        replacement.append(f"## **{group['heading']}**")
+        for preset in group["presets"]:
+            rendered_docstring = _render_docstring(preset["docstring"])
+            replacement.extend([
+                "", f"### **`{preset['name']}`**", "", *rendered_docstring.splitlines()
+            ])
+    existing_index = next((index for index, line in enumerate(lines) if line in headings), None)
+    if existing_index is None:
+        if lines and lines[-1].strip(): lines.extend(["", "---", ""])
+        lines.extend(replacement)
+        return lines
+    end_index = len(lines)
+    for index in range(existing_index + 1, len(lines)):
+        if lines[index].startswith("## ") and lines[index] not in headings:
+            end_index = index
+            break
+    if end_index < len(lines): replacement.extend(["", "---", ""])
+    lines[existing_index:end_index] = replacement
+    return lines
 
 def _wiki_sections(lines):
     sections = []
@@ -1031,8 +1165,9 @@ def _remove_markdown_section(content, heading):
     return "\n".join(lines) + ("\n" if content.endswith("\n") else "")
 
 def _docstring_edit(node, updated_docstring, line_offsets, source):
-    expression = node.body[0]
-    literal_node = expression.value
+    return _docstring_literal_edit(node.body[0].value, updated_docstring, line_offsets, source)
+
+def _docstring_literal_edit(literal_node, updated_docstring, line_offsets, source):
     start_offset = line_offsets[literal_node.lineno - 1] + literal_node.col_offset
     end_offset = line_offsets[literal_node.end_lineno - 1] + literal_node.end_col_offset
     literal = source[start_offset:end_offset]

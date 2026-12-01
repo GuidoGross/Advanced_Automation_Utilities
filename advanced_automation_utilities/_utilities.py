@@ -3,8 +3,9 @@ import math
 import os
 
 def _apply_variation(base_value, variation):
-    if variation <= 0: return base_value
-    return base_value + random.uniform(-base_value * variation, base_value * variation)
+    if variation <= 0: varied_value = base_value
+    else: varied_value = base_value + random.uniform(-base_value * variation, base_value * variation)
+    return max(0, varied_value)
 
 def _validate_between_range(minimum = 0, maximum = math.inf, **kwargs):
     for name, value in kwargs.items():

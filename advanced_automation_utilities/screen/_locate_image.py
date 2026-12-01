@@ -1,6 +1,6 @@
 from ._screen_action import _ScreenAction
 from .._utilities import _validate_region, _validate_file_exists, _validate_between_range
-from ..backend.windows._screen import _locate_image
+from ..backend.windows.screen._image_search import _locate_image
 
 class _LocateImage(_ScreenAction):
     def __init__(self, image_path, confidence = 0.9, limit = 0, region = None, monitor_index = 0):

@@ -1,6 +1,7 @@
 from ._screen_action import _ScreenAction
 from .._utilities import _validate_region, _validate_between_range
-from ..backend.windows._screen import _run_ocr_on_region, _adjust_coordinates_for_region
+from ..backend.windows.screen._screen_capture import _adjust_coordinates_for_region
+from ..backend.windows.screen._text_recognition import _run_ocr_on_region
 import math
 
 class _LocateText(_ScreenAction):

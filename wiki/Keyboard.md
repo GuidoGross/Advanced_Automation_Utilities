@@ -162,15 +162,16 @@ Keyboard().unblock_key(key = "esc")
 
 ### **`Keyboard().write()`**
 
-Types a string character by character with advanced, human-like typing error simulations and delays, based on the configured physics.
+Types text with configurable timing and typing-error simulations.
 
 **Description:**
 
-Rather than instantly pasting text, this method allows the user to simulate a human typing on a keyboard. It can even make random typos, realize the mistake a few characters later, hit backspace to fix it, and resume typing.
+Simulates typing with configurable errors and timing, using layout-mapped keys by default and Unicode input for unsupported characters or when requested.
 
 **Arguments:**
 
 - **`text` (`str`)**
+- **`use_unicode` (`bool`)**
 
 **Returns:**
 
@@ -179,7 +180,7 @@ Rather than instantly pasting text, this method allows the user to simulate a hu
 **Example:**
 
 ```python
-Keyboard().write(text = "Hello, world!")
+Keyboard().write(text = "Hello, world!", use_unicode = False)
 ```
 
 ---

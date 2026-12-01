@@ -90,4 +90,9 @@ def test_validate_file_exists_error_mentions_the_given_name(name):
     with pytest.raises(FileNotFoundError, match = re.escape(name)):
         _validate_file_exists(os.path.join("does", "not", "exist.txt"), name)
 
-def test_apply_variation_zero_variation(): assert _apply_variation(7, 0) == 7
+def test_apply_variation_returns_original_value_when_variation_is_zero():
+    assert _apply_variation(7, 0) == 7
+
+def test_apply_variation_clamps_negative_result_to_zero(monkeypatch):
+    monkeypatch.setattr("advanced_automation_utilities._utilities.random.uniform", lambda *_: -1)
+    assert _apply_variation(1, 1) == 0

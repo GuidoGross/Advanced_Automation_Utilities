@@ -1,5 +1,5 @@
 from ._system_action import _SystemAction
-from ..backend.windows._system import _open_file
+from ..backend.windows.system._file import _open_file
 import os
 lazy import shutil
 

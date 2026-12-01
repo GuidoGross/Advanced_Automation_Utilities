@@ -52,7 +52,6 @@ class _Wander(_MouseAction):
                     distance_ratio, self.physics.wander_distance_ratio_variation
                 )
             distance = distance_ratio * screen_size
-            distance = max(0, distance)
             move_duration = 0
             if self.physics.duration > 0:
                 move_duration = self.physics.duration * (1 + self.physics.duration_variation)
@@ -69,7 +68,6 @@ class _Wander(_MouseAction):
                 delay = self.physics.wander_delay
                 if self.physics.wander_delay_variation > 0:
                     delay = _apply_variation(delay, self.physics.wander_delay_variation)
-                delay = max(0, delay)
             if move_duration + delay > remaining:
                 if stop_event is not None: stop_event.wait(remaining)
                 else: timing.wait(remaining)

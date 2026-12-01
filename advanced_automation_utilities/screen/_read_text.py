@@ -1,6 +1,6 @@
 from ._screen_action import _ScreenAction
 from .._utilities import _validate_region, _validate_between_range
-from ..backend.windows._screen import _run_ocr_on_region
+from ..backend.windows.screen._text_recognition import _run_ocr_on_region
 
 class _ReadText(_ScreenAction):
     def __init__(self, region = None, monitor_index = 0):

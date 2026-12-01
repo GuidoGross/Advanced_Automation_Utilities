@@ -1,5 +1,5 @@
 from ._system_action import _SystemAction
-from ..backend.windows._system import _move_window
+from ..backend.windows.system._window import _move_window
 
 class _MoveWindow(_SystemAction):
     def __init__(self, window_title, x, y):

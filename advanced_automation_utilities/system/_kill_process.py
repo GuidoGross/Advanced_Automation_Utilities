@@ -1,5 +1,5 @@
 from ._system_action import _SystemAction
-from ..backend.windows._system import _kill_process
+from ..backend.windows.system._process import _kill_process
 
 class _KillProcess(_SystemAction):
     def __init__(self, process, force = True):
