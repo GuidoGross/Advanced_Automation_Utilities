@@ -131,7 +131,7 @@ def test_write_overlaps_distinct_physical_keys_by_the_configured_duration(monkey
         ("down", (ord("a"), 0)), ("down", (ord("b"), 0)), ("up", (ord("a"), 0)), ("up", (ord("b"), 0))
     ]
     assert [event[1] for event in events if event[0] == "wait" and event[1] > 0] == pytest.approx(
-        [0.01, 0.02, 0.02, 0.03]
+        [0.03, 0.02, 0.03]
     )
 
 def test_write_does_not_overlap_consecutive_presses_of_the_same_physical_key(monkeypatch):
@@ -246,7 +246,7 @@ def test_write_releases_overlapping_keys_if_typing_raises(monkeypatch):
     class FakeTiming:
         def wait(self, _duration): pass
 
-    def fail_after_key_down(self, _character, timing):
+    def fail_after_key_down(self, _character, timing, **_keyword_arguments):
         self._press_key("a", timing, self._physical_key_physics)
         raise RuntimeError("typing failed")
 
@@ -342,6 +342,65 @@ def test_write_press_key_falls_back_when_key_has_no_virtual_key_code(monkeypatch
     writer._press_key("unsupported", None, physics)
     assert pressed_keys == ["unsupported"]
 
+def test_write_ignores_an_overlap_plan_for_a_different_key(monkeypatch):
+    events = []
+
+    class FakeTiming:
+        def wait(self, duration): events.append(("wait", duration))
+
+    monkeypatch.setattr(
+        write_module,
+        "_send_key",
+        lambda key, key_released = False: events.append(("up" if key_released else "down", key))
+    )
+    monkeypatch.setattr(write_module, "_get_virtual_key_code", lambda key: (ord(key), 0))
+    monkeypatch.setattr(write_module.random, "random", lambda: 1)
+    physics = KeyboardPhysics(
+        press_delay = 0.01,
+        press_duration = 0.05,
+        typing_key_overlap_chance = 0.5,
+        typing_key_overlap_duration = 0.02
+    )
+    writer = write_module._Write("", physics = physics)
+    previous_key_press = {"key": "a", "virtual_key": ord("a"), "release_time": 0.1}
+    writer._active_key_presses.append(previous_key_press)
+    writer._last_key_press = previous_key_press
+    writer._planned_key_press = {"virtual_key": ord("x"), "overlap": True}
+    writer._press_key("b", FakeTiming(), physics)
+    assert writer._planned_key_press is None
+    assert events.index(("up", "a")) < events.index(("down", "b"))
+
+def test_write_falls_back_when_overlap_start_time_has_passed(monkeypatch):
+    events = []
+
+    class FakeTiming:
+        def wait(self, duration): events.append(("wait", duration))
+
+    monkeypatch.setattr(
+        write_module,
+        "_send_key",
+        lambda key, key_released = False: events.append(("up" if key_released else "down", key))
+    )
+    monkeypatch.setattr(write_module, "_get_virtual_key_code", lambda key: (ord(key), 0))
+    monkeypatch.setattr(write_module.random, "random", lambda: 0)
+    physics = KeyboardPhysics(
+        press_delay = 0.01,
+        press_duration = 0.1,
+        typing_key_overlap_chance = 1,
+        typing_key_overlap_duration = 0.05
+    )
+    writer = write_module._Write("", physics = physics)
+    previous_key_press = {"key": "a", "virtual_key": ord("a"), "release_time": 0.05}
+    writer._active_key_presses.append(previous_key_press)
+    writer._last_key_press = previous_key_press
+    writer._write_elapsed = 0.04
+
+    writer._press_key("b", FakeTiming(), physics)
+
+    assert events.index(("up", "a")) < events.index(("down", "b"))
+    assert events[0][0] == "wait"
+    assert events[0][1] == pytest.approx(0.01)
+
 def test_write_skips_overlap_when_random_chance_does_not_match(monkeypatch):
     events = []
 
@@ -365,6 +424,61 @@ def test_write_skips_overlap_when_random_chance_does_not_match(monkeypatch):
     )
     write_module._Write("ab", physics = physics).execute()
     assert events.index(("up", (ord("a"), 0))) < events.index(("down", (ord("b"), 0)))
+
+@pytest.mark.parametrize(
+    "overlap_chance, random_values, expected_overlaps",
+    [(0.25, [0, 1, 1, 1] * 5, 5), (0.5, [0, 1] * 10, 10)]
+)
+def test_write_applies_overlap_probability_to_eligible_transitions(
+    monkeypatch, overlap_chance, random_values, expected_overlaps
+):
+    events = []
+    random_values = iter(random_values)
+
+    class FakeTiming:
+        def __init__(self): self.now = 0
+
+        def wait(self, duration):
+            events.append(("wait", self.now, duration))
+            self.now += duration
+
+    timing = FakeTiming()
+    monkeypatch.setattr(write_module, "Timing", lambda: timing)
+    monkeypatch.setattr(write_module, "_is_caps_lock_active", lambda: False)
+    monkeypatch.setattr(write_module, "_get_character_action", lambda character: (ord(character), 0))
+    monkeypatch.setattr(
+        write_module,
+        "_send_key",
+        lambda key, key_released = False: events.append(
+            ("up" if key_released else "down", timing.now, key)
+        )
+    )
+    monkeypatch.setattr(write_module.random, "random", lambda: next(random_values))
+    physics = KeyboardPhysics(
+        press_delay = 0.01,
+        press_duration = 0.05,
+        typing_key_overlap_chance = overlap_chance,
+        typing_key_overlap_duration = 0.02,
+        typing_error_chance = 0,
+        typing_modifier_error_chance = 0
+    )
+    write_module._Write("ab" * 10 + "a", physics = physics).execute()
+    key_presses = []
+    active_key_presses = {}
+    for event_type, event_time, key in events:
+        match event_type:
+            case "down":
+                key_press = {"key": key, "press_time": event_time}
+                active_key_presses[key] = key_press
+                key_presses.append(key_press)
+            case "up": active_key_presses.pop(key)["release_time"] = event_time
+    overlap_durations = [
+        previous["release_time"] - current["press_time"]
+        for previous, current in zip(key_presses, key_presses[1:])
+        if previous["release_time"] > current["press_time"]
+    ]
+    assert len(overlap_durations) == expected_overlaps
+    assert overlap_durations == pytest.approx([0.02] * expected_overlaps)
 
 def test_write_applies_variations_to_overlapping_key_timing(monkeypatch):
     events = []
@@ -407,30 +521,96 @@ def test_write_applies_variations_to_overlapping_key_timing(monkeypatch):
         (0.01, 0.5), (0.1, 0.2), (0.02, 0.5)
     }
 
-def test_write_starts_at_current_time_when_overlap_reaches_available_limit(monkeypatch):
+def test_write_wait_press_delay_handles_the_same_next_key_and_variation(monkeypatch):
+    waits = []
+
+    class FakeTiming:
+        def wait(self, duration): waits.append(duration)
+
+    monkeypatch.setattr(write_module, "_get_character_action", lambda _character: (65, 0))
+    monkeypatch.setattr(write_module, "_apply_variation", lambda _value, _variation: 0.015)
+    physics = KeyboardPhysics(
+        press_delay = 0.01,
+        press_delay_variation = 0.5,
+        press_duration = 0.1,
+        typing_key_overlap_chance = 0.5,
+        typing_key_overlap_duration = 0.02
+    )
+    writer = write_module._Write("", physics = physics)
+    previous_key_press = {"key": "a", "virtual_key": 65, "release_time": 0.1}
+    writer._active_key_presses.append(previous_key_press)
+    writer._last_key_press = previous_key_press
+    writer._wait_press_delay(FakeTiming(), next_character = "a", has_next_character = True)
+    assert writer._planned_key_press == {"virtual_key": 65, "overlap": False}
+    assert waits == [0.015]
+
+def test_write_wait_press_delay_falls_back_for_an_elapsed_overlap_target(monkeypatch):
+    waits = []
+
+    class FakeTiming:
+        def wait(self, duration): waits.append(duration)
+
+    monkeypatch.setattr(write_module, "_get_character_action", lambda _character: (66, 0))
+    monkeypatch.setattr(write_module, "_apply_variation", lambda _value, _variation: 0.11)
+    monkeypatch.setattr(write_module.random, "random", lambda: 0)
+    physics = KeyboardPhysics(
+        press_delay = 0.01,
+        press_duration = 0.1,
+        typing_key_overlap_chance = 1,
+        typing_key_overlap_duration = 0.02,
+        typing_key_overlap_duration_variation = 0.5
+    )
+    writer = write_module._Write("", physics = physics)
+    previous_key_press = {"key": "a", "virtual_key": 65, "release_time": 0.1}
+    writer._active_key_presses.append(previous_key_press)
+    writer._last_key_press = previous_key_press
+    writer._wait_press_delay(FakeTiming(), next_character = "b", has_next_character = True)
+    assert writer._planned_key_press == {"virtual_key": 66, "overlap": False}
+    assert waits == [0.01]
+
+def test_write_discards_a_planned_press_for_an_ineligible_character(monkeypatch):
+    monkeypatch.setattr(write_module, "_get_character_action", lambda _character: (66, 0))
+    writer = write_module._Write("")
+    writer._planned_key_press = {"virtual_key": 65, "overlap": True, "start_time": 0.1}
+    writer._discard_planned_key_press_if_ineligible("b")
+    assert writer._planned_key_press is None
+
+def test_write_schedules_overlap_before_intercharacter_wait(monkeypatch):
     events = []
 
     class FakeTiming:
-        def wait(self, duration): events.append(("wait", duration))
+        def __init__(self): self.now = 0
 
-    monkeypatch.setattr(write_module, "Timing", FakeTiming)
+        def wait(self, duration):
+            events.append(("wait", self.now, duration))
+            self.now += duration
+
+    timing = FakeTiming()
+    monkeypatch.setattr(write_module, "Timing", lambda: timing)
     monkeypatch.setattr(write_module, "_is_caps_lock_active", lambda: False)
     monkeypatch.setattr(write_module, "_get_character_action", lambda character: (ord(character), 0))
     monkeypatch.setattr(
         write_module,
         "_send_key",
-        lambda key, key_released = False: events.append(("up" if key_released else "down", key))
+        lambda key, key_released = False: events.append(
+            ("up" if key_released else "down", timing.now, key)
+        )
     )
     monkeypatch.setattr(write_module.random, "random", lambda: 0)
     physics = KeyboardPhysics(
         press_delay = 0.01,
         press_duration = 0.05,
-        typing_special_character_delay = 0.01,
+        typing_special_character_delay = 0.1,
         typing_key_overlap_chance = 1,
         typing_key_overlap_duration = 0.04
     )
     write_module._Write("!a", physics = physics).execute()
-    assert events.index(("down", (ord("a"), 0))) < events.index(("up", (ord("!"), 0)))
+    first_press = next(event for event in events if event[0] == "down")
+    second_press = next(event for event in events if event[0] == "down" and event[2] == (ord("a"), 0))
+    first_release = next(event for event in events if event[0] == "up" and event[2] == (ord("!"), 0))
+    assert second_press[1] < first_release[1]
+    assert first_release[1] - second_press[1] == pytest.approx(0.04)
+    assert second_press[1] - first_press[1] == pytest.approx(0.01)
 
 def test_write_waits_for_remaining_active_keys_when_last_press_is_stale(monkeypatch):
     events = []
@@ -1156,7 +1336,11 @@ def test_write_caps_lock_correction_handles_typing_errors_at_the_end(monkeypatch
     monkeypatch.setattr(write_module, "_PressKey", FakePressKey)
     writer = write_module._Write("ab")
     monkeypatch.setattr(writer, "_get_typing_error_text", lambda _character: "x")
-    monkeypatch.setattr(writer, "_simulate_typing_error", lambda index, *_arguments: len(writer.text))
+    monkeypatch.setattr(
+        writer,
+        "_simulate_typing_error",
+        lambda index, *_arguments, **_keyword_arguments: len(writer.text)
+    )
     monkeypatch.setattr(
         writer, "_correct_with_backspace", lambda *arguments: corrections.append(arguments)
     )
@@ -1269,7 +1453,7 @@ def test_write_corrects_caps_lock_error_and_restores_state(
     monkeypatch.setattr(write_module, "_is_caps_lock_active", lambda: caps_lock_active[0])
     monkeypatch.setattr(write_module.Timing, "wait", lambda *_: None)
 
-    def type_character(self, character, _timing):
+    def type_character(self, character, _timing, **_keyword_arguments):
         if caps_lock_active[0] and character.isalpha(): character = character.swapcase()
         typed_text.append(character)
 
