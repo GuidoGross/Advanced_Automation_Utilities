@@ -26,7 +26,7 @@ def main():
             ], color = "#ff0000")
             return 1
         if not _is_text_content(original_content): continue
-        cleaned_content, changed_lines, removed_lines = _clean_content(original_content)
+        cleaned_content, changed_lines, removed_lines = _clear_content(original_content)
         if cleaned_content == original_content: continue
         try: file_path.write_bytes(cleaned_content)
         except OSError as error:
@@ -89,7 +89,7 @@ def _strip_line_ending(line):
     if line.endswith((b"\r", b"\n")): return line[:-1]
     return line
 
-def _clean_content(content):
+def _clear_content(content):
     lines = content.splitlines(keepends = True)
     cleaned_lines = []
     changed_line_numbers = []

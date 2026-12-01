@@ -1,7 +1,8 @@
-name: Smoke test
+name: Smoke Test
 
 on:
   push:
+    branches: ['**']
     paths:
       - "advanced_automation_utilities/**"
       - "pyproject.toml"

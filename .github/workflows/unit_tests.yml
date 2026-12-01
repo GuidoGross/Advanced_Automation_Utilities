@@ -1,7 +1,8 @@
-name: Unit tests
+name: Unit Tests
 
 on:
   push:
+    branches: ['**']
     paths:
       - "advanced_automation_utilities/**"
       - "pyproject.toml"

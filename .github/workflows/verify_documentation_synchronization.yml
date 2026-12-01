@@ -1,7 +1,8 @@
-name: Verify documentation synchronization
+name: Verify Documentation Synchronization
 
 on:
   push:
+    branches: ['**']
     paths:
       - "advanced_automation_utilities/**"
       - "pyproject.toml"
