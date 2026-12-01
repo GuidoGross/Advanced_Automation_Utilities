@@ -36,9 +36,6 @@ def test_abstract_timing_action_probe():
 
     assert TimingActionProbe().execute() is None
 
-def test_wait_rejects_negative_duration():
-    with pytest.raises(ValueError, match = "Duration cannot be negative."): Timing().wait(-0.01)
-
 def test_wait_executes_sub_margin_duration(): assert Timing().wait(0.001) is None
 
 def test_wait_stops_when_the_kill_switch_is_already_set():
@@ -67,6 +64,9 @@ def test_wait_is_interrupted_promptly_by_the_kill_switch_instead_of_running_the_
     elapsed = time.perf_counter() - start_time
     KILL_SWITCH_EVENT.clear()
     assert elapsed < 1
+
+def test_wait_rejects_negative_duration():
+    with pytest.raises(ValueError, match = "Duration cannot be negative."): Timing().wait(-0.01)
 
 def test_wait_until_returns_true_as_soon_as_the_condition_becomes_true():
     calls = {"count": 0}

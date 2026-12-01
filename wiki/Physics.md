@@ -95,6 +95,9 @@ Configuration class that defines the timing characteristics for keyboard actions
 - **`hotkey_delay_variation` (`float`):** Must be ≥ 0.
 - **`typing_special_character_delay` (`float`):** Seconds. Must be ≥ 0.
 - **`typing_special_character_delay_variation` (`float`):** Must be ≥ 0.
+- **`typing_key_overlap_chance` (`float`):** Must be ≥ 0 and ≤ 1.
+- **`typing_key_overlap_duration` (`float`):** Seconds. Must be ≥ 0 and ≤ the minimum press duration minus the minimum press interval (including variation).
+- **`typing_key_overlap_duration_variation` (`float`):** Must be ≥ 0.
 - **`typing_error_chance` (`float`):** Must be ≥ 0 and ≤ 1.
 - **`typing_modifier_error_chance` (`float`):** Must be ≥ 0 and ≤ 1.
 - **`typing_caps_lock_error_chance` (`float`):** Must be ≥ 0 and ≤ 1.
@@ -107,17 +110,20 @@ Configuration class that defines the timing characteristics for keyboard actions
 
 ```python
 keyboard_physics = KeyboardPhysics(
-    press_delay = 0.15,
+    press_delay = 0.1,
     press_delay_variation = 0.5,
-    press_duration = 0.05,
+    press_duration = 0.1,
     press_duration_variation = 0.1,
-    hotkey_delay = 0.01,
+    hotkey_delay = 0.1,
     hotkey_delay_variation = 0.5,
     typing_special_character_delay = 0.1,
     typing_special_character_delay_variation = 0.5,
+    typing_key_overlap_chance = 0.25,
+    typing_key_overlap_duration = 0.025,
+    typing_key_overlap_duration_variation = 0.1,
     typing_error_chance = 0.025,
-    typing_modifier_error_chance = 0.05,
-    typing_caps_lock_error_chance = 0.01,
+    typing_modifier_error_chance = 0.025,
+    typing_caps_lock_error_chance = 0.5,
     typing_error_correction_delay = 0.25,
     typing_error_correction_delay_variation = 0.5,
     typing_error_delayed_realization_chance = 0.5,

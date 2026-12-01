@@ -235,6 +235,32 @@ def test_move_helper_paths_and_time_limited_phase_execution(fake_mouse, monkeypa
     assert tremor_move._calculate_tremor(0, 0, 1, 0, 1) != (0, 0)
     assert tremor_move._calculate_tremor(0, 0, 0, 0, 1) == (0, 0)
 
+@pytest.mark.parametrize(
+    "duration, speed, expected_steps",
+    [(1, 1, 1000), (0.05, 1, 90)],
+    ids = ["configured-steps", "minimum-steps"]
+)
+def test_move_uses_configured_steps_and_minimum_steps(duration, speed, expected_steps, monkeypatch):
+    generated_steps = []
+    moved_positions = []
+    action = move_module._Move(1, 0, MousePhysics())
+
+    def generate_path(_initial_x, _initial_y, _final_x, _final_y, steps, _speed):
+        generated_steps.append(steps)
+        return [(1, 0)] * steps
+
+    monkeypatch.setattr(action, "_generate_human_path", generate_path)
+    monkeypatch.setattr(
+        move_module, "_set_cursor_position", lambda x, y: moved_positions.append((x, y))
+    )
+    monkeypatch.setattr(move_module.random, "uniform", lambda *_arguments: 0)
+    monkeypatch.setattr(move_module.random, "random", lambda: 1)
+    monkeypatch.setattr(move_module.time, "perf_counter", lambda: 0)
+    monkeypatch.setattr(move_module.Timing, "wait", lambda *_arguments: None)
+    action._execute_movement_phase(0, 0, duration * speed, 0, duration, speed)
+    assert generated_steps == [expected_steps]
+    assert len(moved_positions) == expected_steps
+
 def test_move_reaches_the_defensive_nan_readjustment_branch(fake_mouse, monkeypatch):
     physics = SimpleNamespace(
         target_radius = 0,
@@ -332,20 +358,6 @@ def test_hold_click_then_release_click_facades(monkeypatch, fake_mouse):
     mouse.release_click(button = "left")
     assert recorded_calls == [("DOWN", "left"), ("UP", "left")]
 
-@given(clicks = strategies.integers(min_value = -10, max_value = -1))
-def test_click_rejects_a_negative_click_count(clicks):
-    with pytest.raises(ValueError):
-        _Click(0, 0, button = "left", clicks = clicks, physics = MousePhysics())
-
-def test_zero_clicks_do_nothing(monkeypatch):
-    def fail_if_called(self):
-        pytest.fail("A zero-click action should not perform any mouse operations.")
-
-    monkeypatch.setattr(_Click, "_move_if_needed", fail_if_called)
-    monkeypatch.setattr(hold_click_module._HoldClick, "execute", fail_if_called)
-    monkeypatch.setattr(release_click_module._ReleaseClick, "execute", fail_if_called)
-    _Click(0, 0, button = "left", clicks = 0, physics = MousePhysics()).execute()
-
 def test_click_always_releases_even_if_interrupted_mid_sequence(monkeypatch):
     calls = []
 
@@ -360,6 +372,20 @@ def test_click_always_releases_even_if_interrupted_mid_sequence(monkeypatch):
     with pytest.raises(Interrupted):
         _Click(button = "left", clicks = 1, physics = MousePhysics()).execute()
     assert ("UP", "left") in calls
+
+def test_zero_clicks_do_nothing(monkeypatch):
+    def fail_if_called(self):
+        pytest.fail("A zero-click action should not perform any mouse operations.")
+
+    monkeypatch.setattr(_Click, "_move_if_needed", fail_if_called)
+    monkeypatch.setattr(hold_click_module._HoldClick, "execute", fail_if_called)
+    monkeypatch.setattr(release_click_module._ReleaseClick, "execute", fail_if_called)
+    _Click(0, 0, button = "left", clicks = 0, physics = MousePhysics()).execute()
+
+@given(clicks = strategies.integers(min_value = -10, max_value = -1))
+def test_click_rejects_a_negative_click_count(clicks):
+    with pytest.raises(ValueError):
+        _Click(0, 0, button = "left", clicks = clicks, physics = MousePhysics())
 
 def test_drag_and_drop_always_releases_even_if_interrupted_mid_drag(monkeypatch):
     calls = []
@@ -513,21 +539,6 @@ def test_scroll_zero_amount_never_calls_the_backend(monkeypatch):
     )
     _Scroll(amount = 0, direction = "down", physics = MousePhysics()).execute()
 
-def test_scroll_until_result_is_retrievable_through_the_facade(monkeypatch):
-    monkeypatch.setattr(scroll_module, "_scroll", lambda amount, direction: None)
-    mouse = Mouse()
-    returned = mouse.scroll_until(condition_function = lambda: True, timeout = 1, poll_interval = 0.01)
-    assert returned is mouse
-    assert mouse.last_result is True
-
-def test_asynchronous_scroll_until_result_is_on_the_task(monkeypatch):
-    monkeypatch.setattr(scroll_module, "_scroll", lambda amount, direction: None)
-    mouse = Mouse()
-    with mouse.asynchronous() as task:
-        mouse.scroll_until(condition_function = lambda: True, timeout = 1, poll_interval = 0.01)
-    task.wait()
-    assert task.last_result is True
-
 def test_scroll_until_runs_and_cleans_up_for_all_exit_conditions(monkeypatch):
     created_threads = []
     recorded_scrolls = []
@@ -591,6 +602,21 @@ def test_scroll_until_runs_and_cleans_up_for_all_exit_conditions(monkeypatch):
     monkeypatch.setattr(scroll_until_module.threading, "Thread", WaitingThread)
     monkeypatch.setattr(scroll_until_module, "TimingInfo", lambda: FakeClock([0, 2]))
     assert scroll_until_module._ScrollUntil(lambda: False, amount = 1, timeout = 1).execute() is False
+
+def test_scroll_until_result_is_retrievable_through_the_facade(monkeypatch):
+    monkeypatch.setattr(scroll_module, "_scroll", lambda amount, direction: None)
+    mouse = Mouse()
+    returned = mouse.scroll_until(condition_function = lambda: True, timeout = 1, poll_interval = 0.01)
+    assert returned is mouse
+    assert mouse.last_result is True
+
+def test_asynchronous_scroll_until_result_is_on_the_task(monkeypatch):
+    monkeypatch.setattr(scroll_module, "_scroll", lambda amount, direction: None)
+    mouse = Mouse()
+    with mouse.asynchronous() as task:
+        mouse.scroll_until(condition_function = lambda: True, timeout = 1, poll_interval = 0.01)
+    task.wait()
+    assert task.last_result is True
 
 def test_scroll_until_stops_its_background_thread_if_interrupted(monkeypatch):
     scroll_calls = []

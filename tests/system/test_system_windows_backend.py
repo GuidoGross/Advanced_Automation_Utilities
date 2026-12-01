@@ -129,26 +129,6 @@ def _install_fake_system_apis(monkeypatch):
     monkeypatch.setattr(power_backend, "_user32", user32)
     return user32, kernel32
 
-def test_system_backend_retries_opening_a_busy_clipboard(monkeypatch):
-    user32, kernel32 = _install_fake_system_apis(monkeypatch)
-    user32.open_clipboard_results = [False, True]
-    user32.clipboard_handle = kernel32.store_text("available")
-    monkeypatch.setattr(clipboard_backend.time, "sleep", lambda duration: None)
-    assert system_backend._get_clipboard_text() == "available"
-    assert [call[0] for call in user32.calls].count("open_clipboard") == 2
-
-def test_system_backend_returns_empty_text_when_clipboard_has_no_unicode_data(monkeypatch):
-    user32, _ = _install_fake_system_apis(monkeypatch)
-    assert system_backend._get_clipboard_text() == ""
-    assert user32.clipboard_open is False
-
-def test_system_backend_clipboard_read_error_closes_clipboard(monkeypatch):
-    user32, kernel32 = _install_fake_system_apis(monkeypatch)
-    user32.clipboard_handle = kernel32.store_text("unreadable")
-    kernel32.fail_lock = True
-    with pytest.raises(OSError, match = "read text"): system_backend._get_clipboard_text()
-    assert user32.clipboard_open is False
-
 def test_system_backend_reads_and_writes_unicode_clipboard_text(monkeypatch):
     user32, kernel32 = _install_fake_system_apis(monkeypatch)
     user32.clipboard_handle = kernel32.store_text("initial 日本語")
@@ -169,6 +149,26 @@ def test_system_backend_round_trips_text_with_the_system_clipboard():
         system_backend._set_clipboard_text(test_text)
         assert system_backend._get_clipboard_text() == test_text
     finally: system_backend._set_clipboard_text(original_clipboard)
+
+def test_system_backend_retries_opening_a_busy_clipboard(monkeypatch):
+    user32, kernel32 = _install_fake_system_apis(monkeypatch)
+    user32.open_clipboard_results = [False, True]
+    user32.clipboard_handle = kernel32.store_text("available")
+    monkeypatch.setattr(clipboard_backend.time, "sleep", lambda duration: None)
+    assert system_backend._get_clipboard_text() == "available"
+    assert [call[0] for call in user32.calls].count("open_clipboard") == 2
+
+def test_system_backend_returns_empty_text_when_clipboard_has_no_unicode_data(monkeypatch):
+    user32, _ = _install_fake_system_apis(monkeypatch)
+    assert system_backend._get_clipboard_text() == ""
+    assert user32.clipboard_open is False
+
+def test_system_backend_clipboard_read_error_closes_clipboard(monkeypatch):
+    user32, kernel32 = _install_fake_system_apis(monkeypatch)
+    user32.clipboard_handle = kernel32.store_text("unreadable")
+    kernel32.fail_lock = True
+    with pytest.raises(OSError, match = "read text"): system_backend._get_clipboard_text()
+    assert user32.clipboard_open is False
 
 @pytest.mark.parametrize(
     "failure, message",
@@ -200,15 +200,6 @@ def test_system_backend_clipboard_write_errors_release_owned_resources(monkeypat
     )
     if failure in {"lock", "set_data"}: assert len(kernel32.freed_handles) == 1
 
-def test_system_window_operations_call_ensure_dpi_aware(monkeypatch):
-    dpi_calls = []
-    monkeypatch.setattr(window_backend, "_ensure_dpi_aware", lambda: dpi_calls.append("dpi"))
-    monkeypatch.setattr(window_backend, "_find_window", lambda title: 1234)
-    monkeypatch.setattr(window_backend._user32, "SetWindowPos", lambda *args: 1)
-    system_backend._resize_window("title", 800, 600)
-    system_backend._move_window("title", 100, 200)
-    assert dpi_calls == ["dpi", "dpi"]
-
 def test_system_backend_finds_and_operates_on_exact_visible_window_titles(monkeypatch):
     user32, _ = _install_fake_system_apis(monkeypatch)
     assert system_backend._get_active_window_title() == "wanted"
@@ -224,6 +215,15 @@ def test_system_backend_finds_and_operates_on_exact_visible_window_titles(monkey
         ("set_window_position", 2, -3, 4, 0, 0, window_backend._SWP_NOSIZE),
         ("post_message", 2, window_backend._WM_CLOSE, 0, 0)
     ]
+
+def test_system_window_operations_call_ensure_dpi_aware(monkeypatch):
+    dpi_calls = []
+    monkeypatch.setattr(window_backend, "_ensure_dpi_aware", lambda: dpi_calls.append("dpi"))
+    monkeypatch.setattr(window_backend, "_find_window", lambda title: 1234)
+    monkeypatch.setattr(window_backend._user32, "SetWindowPos", lambda *args: 1)
+    system_backend._resize_window("title", 800, 600)
+    system_backend._move_window("title", 100, 200)
+    assert dpi_calls == ["dpi", "dpi"]
 
 def test_system_backend_reports_missing_or_unavailable_windows(monkeypatch):
     user32, _ = _install_fake_system_apis(monkeypatch)
