@@ -1,13 +1,12 @@
 [project]
 name = "advanced_automation_utilities"
-version = "1.4.0"
+version = "1.4.1"
 description = "A powerful, native Python library for Windows automation."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 keywords = [
     "asynchrony",
     "automation",
-    "bot",
     "clipboard",
     "file",
     "keyboard",
@@ -23,9 +22,8 @@ keywords = [
     "screen",
     "sound",
     "timing",
-    "utilities",
     "utility-library",
-    "window",
+    "window-manager",
     "windows"
 ]
 authors = [{name = "Guido Iván Gross", email = "grossguidoivan@gmail.com"}]
