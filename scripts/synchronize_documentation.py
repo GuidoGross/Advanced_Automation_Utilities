@@ -10,32 +10,37 @@ import difflib
 
 CLASS_SOURCE_TO_WIKI = {
     "advanced_automation_utilities/mouse/mouse.py": "wiki/Mouse.md",
-    "advanced_automation_utilities/mouse/mouse_info.py": "wiki/Mouse.md",
     "advanced_automation_utilities/mouse/mouse_physics.py": "wiki/Physics.md",
     "advanced_automation_utilities/keyboard/keyboard.py": "wiki/Keyboard.md",
-    "advanced_automation_utilities/keyboard/keyboard_info.py": "wiki/Keyboard.md",
     "advanced_automation_utilities/keyboard/keyboard_physics.py": "wiki/Physics.md",
     "advanced_automation_utilities/screen/screen.py": "wiki/Screen.md",
-    "advanced_automation_utilities/screen/screen_info.py": "wiki/Screen.md",
-    "advanced_automation_utilities/sound/sound.py": "wiki/Sound.md",
-    "advanced_automation_utilities/system/system.py": "wiki/System.md",
-    "advanced_automation_utilities/system/system_info.py": "wiki/System.md",
     "advanced_automation_utilities/timing/timing.py": "wiki/Timing.md",
-    "advanced_automation_utilities/timing/timing_info.py": "wiki/Timing.md",
-    "advanced_automation_utilities/_task.py": "wiki/Asynchrony.md",
+    "advanced_automation_utilities/sound/sound.py": "wiki/Sound.md",
+    "advanced_automation_utilities/clipboard/clipboard.py": "wiki/Clipboard.md",
+    "advanced_automation_utilities/process/process.py": "wiki/Process.md",
+    "advanced_automation_utilities/file/file.py": "wiki/File.md",
+    "advanced_automation_utilities/window/window.py": "wiki/Window.md",
+    "advanced_automation_utilities/power/power.py": "wiki/Power.md",
+    "advanced_automation_utilities/kill_switch/kill_switch.py": "wiki/KillSwitch.md",
     "advanced_automation_utilities/_queueable_controller.py": "wiki/Asynchrony.md",
+    "advanced_automation_utilities/_task.py": "wiki/Asynchrony.md"
 }
 PRIMARY_CLASS_SOURCE_BY_WIKI = {
     "wiki/Mouse.md": "advanced_automation_utilities/mouse/mouse.py",
     "wiki/Keyboard.md": "advanced_automation_utilities/keyboard/keyboard.py",
     "wiki/Screen.md": "advanced_automation_utilities/screen/screen.py",
-    "wiki/Sound.md": "advanced_automation_utilities/sound/sound.py",
-    "wiki/System.md": "advanced_automation_utilities/system/system.py",
     "wiki/Timing.md": "advanced_automation_utilities/timing/timing.py",
+    "wiki/Sound.md": "advanced_automation_utilities/sound/sound.py",
+    "wiki/Clipboard.md": "advanced_automation_utilities/clipboard/clipboard.py",
+    "wiki/Process.md": "advanced_automation_utilities/process/process.py",
+    "wiki/File.md": "advanced_automation_utilities/file/file.py",
+    "wiki/Window.md": "advanced_automation_utilities/window/window.py",
+    "wiki/Power.md": "advanced_automation_utilities/power/power.py",
+    "wiki/KillSwitch.md": "advanced_automation_utilities/kill_switch/kill_switch.py"
 }
 DATACLASS_SOURCE_FILES = {
     "advanced_automation_utilities/mouse/mouse_physics.py",
-    "advanced_automation_utilities/keyboard/keyboard_physics.py",
+    "advanced_automation_utilities/keyboard/keyboard_physics.py"
 }
 PRESET_SOURCE_TO_WIKI = {
     "advanced_automation_utilities/mouse/presets.py": {
@@ -59,31 +64,61 @@ PRESET_SOURCE_TO_WIKI = {
 }
 FUNCTION_TO_WIKI = {"measure_time": ("wiki/Timing.md", "@measure_time")}
 WIKI_EXCLUDED_ENTITIES = {
-    "wiki/Asynchrony.md": {"asynchronous()"},
-    "wiki/Mouse.md": {"Keyboard Utilities (keyboard)"},
-    "wiki/Keyboard.md": {"Screen Utilities (screen)"},
-    "wiki/Screen.md": {"Timing Utilities (timing)"},
-    "wiki/Sound.md": {"System Utilities (system)"}
+    "wiki/Mouse.md": {
+        "Keyboard Utilities (keyboard)",
+        "MouseInfo().coordinates",
+        "MouseInfo().x",
+        "MouseInfo().y",
+        "MouseInfo().pixel_color()",
+        "MouseInfo().pixel_matches_color()",
+        "MouseInfo().on_screen()"
+    },
+    "wiki/Keyboard.md": {"Screen Utilities (screen)", "KeyboardInfo().is_pressed()"},
+    "wiki/Screen.md": {
+        "Timing Utilities (timing)",
+        "ScreenInfo().resolution",
+        "ScreenInfo().width",
+        "ScreenInfo().height",
+        "ScreenInfo().pixel_color()",
+        "ScreenInfo().pixel_matches_color()",
+        "ScreenInfo().on_screen()",
+        "ScreenInfo().work_area"
+    },
+    "wiki/Timing.md": {"TimingInfo().time"},
+    "wiki/Clipboard.md": {
+        "ClipboardInfo().content()",
+        "ClipboardInfo().formats",
+        "ClipboardInfo().snapshot"
+    },
+    "wiki/Process.md": {"ProcessInfo().is_running()", "ProcessInfo().id()"},
+    "wiki/Window.md": {"WindowInfo().active_window_title"},
+    "wiki/Asynchrony.md": {
+        "asynchronous()",
+        "wait()",
+        "wait_random()",
+        "wait_until()",
+        "Task().result"
+    }
 }
 SOURCE_FILES = [
     "advanced_automation_utilities/mouse/mouse.py",
-    "advanced_automation_utilities/mouse/mouse_info.py",
     "advanced_automation_utilities/mouse/mouse_physics.py",
     "advanced_automation_utilities/mouse/presets.py",
     "advanced_automation_utilities/keyboard/keyboard.py",
-    "advanced_automation_utilities/keyboard/keyboard_info.py",
     "advanced_automation_utilities/keyboard/keyboard_physics.py",
     "advanced_automation_utilities/keyboard/presets.py",
     "advanced_automation_utilities/screen/screen.py",
-    "advanced_automation_utilities/screen/screen_info.py",
-    "advanced_automation_utilities/sound/sound.py",
-    "advanced_automation_utilities/system/system.py",
-    "advanced_automation_utilities/system/system_info.py",
     "advanced_automation_utilities/timing/timing.py",
-    "advanced_automation_utilities/timing/timing_info.py",
     "advanced_automation_utilities/timing/measure_time.py",
-    "advanced_automation_utilities/_task.py",
+    "advanced_automation_utilities/sound/sound.py",
+    "advanced_automation_utilities/clipboard/clipboard.py",
+    "advanced_automation_utilities/process/process.py",
+    "advanced_automation_utilities/file/file.py",
+    "advanced_automation_utilities/window/window.py",
+    "advanced_automation_utilities/power/power.py",
+    "advanced_automation_utilities/kill_switch/kill_switch.py",
     "advanced_automation_utilities/_queueable_controller.py",
+    "advanced_automation_utilities/_task.py"
 ]
 README_PATH = "README.md"
 CONTRIBUTING_PATH = "CONTRIBUTING.md"
@@ -258,11 +293,12 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
                     if member_node.name.startswith("_") and member_node.name != "__init__": continue
                     docstring = ast.get_docstring(member_node, clean = False)
                     if not docstring: continue
+                    api_name = _api_name(class_name, member_node)
                     parameters = _function_parameters(member_node.args)
                     return_type = _type_to_string(member_node.returns)
                     updated_docstring = _sync_docstring(
                         docstring,
-                        _api_name(class_name, member_node),
+                        api_name,
                         parameters,
                         return_type,
                         ensure_title = member_node.name != "__init__"
@@ -278,8 +314,8 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
                         "docstring": updated_docstring,
                         "parameters": parameters,
                         "return_type": return_type,
-                        "wiki_name": _api_name(class_name, member_node),
-                        "alias": _docstring_name(docstring) or _api_name(class_name, member_node)
+                        "wiki_name": api_name,
+                        "alias": _docstring_name(docstring) or api_name
                     })
             elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 function_mapping = FUNCTION_TO_WIKI.get(node.name)
@@ -630,20 +666,58 @@ def _sync_wiki_file(content, wiki_relative_path, entities):
         if section: block.extend(["", *section.splitlines()])
         if updated_lines and updated_lines[-1].strip(): updated_lines.extend(["", "---", ""])
         updated_lines.extend(block)
+    updated_lines = _reorder_wiki_function_sections(updated_lines, entities)
     updated_lines = _collapse_blank_lines(updated_lines)
     while updated_lines and not updated_lines[-1].strip(): updated_lines.pop()
+    while updated_lines and updated_lines[-1].strip() == "---": updated_lines.pop()
     return "\n".join(updated_lines) + ("\n" if content.endswith("\n") else "")
 
+def _reorder_wiki_function_sections(lines, entities):
+    function_order = {}
+    order_index = 0
+    for entity in entities:
+        if entity["kind"] != "function": continue
+        for entity_name in (entity["wiki_name"], entity["alias"]):
+            function_order.setdefault(_normalize_entity_name(entity_name), order_index)
+        order_index += 1
+    group_start_indices = [
+        line_index for line_index, line in enumerate(lines)
+        if line.startswith("## ") and not line.startswith("### ")
+    ]
+    function_sections_by_group = {}
+    for start_index, end_index, section_name in _wiki_sections(lines):
+        order = function_order.get(_normalize_entity_name(section_name))
+        if order is None: continue
+        group_index = next(
+            (index for index in reversed(group_start_indices) if index < start_index), None
+        )
+        function_sections_by_group.setdefault(group_index, []).append(
+            (start_index, end_index, order, lines[start_index:end_index])
+        )
+    reordered_lines = list(lines)
+    for group_index in reversed(list(function_sections_by_group)):
+        function_sections = function_sections_by_group[group_index]
+        if len(function_sections) < 2: continue
+        section_slots = [
+            (start_index, end_index) for start_index, end_index, _, _ in function_sections
+        ]
+        ordered_blocks = [
+            block for _, _, _, block in sorted(function_sections, key = lambda section: section[2])
+        ]
+        for (start_index, end_index), block in reversed(list(zip(section_slots, ordered_blocks))):
+            reordered_lines[start_index:end_index] = block
+    return reordered_lines
+
 def _sync_preset_sections(lines, groups):
-    headings = {f"## **{group['heading']}**" for group in groups} | {"## **Presets**"}
+    headings = {f"## **{group["heading"]}**" for group in groups} | {"## **Presets**"}
     replacement = []
     for group_index, group in enumerate(groups):
         if group_index: replacement.extend(["", "---", ""])
-        replacement.append(f"## **{group['heading']}**")
+        replacement.append(f"## **{group["heading"]}**")
         for preset in group["presets"]:
             rendered_docstring = _render_docstring(preset["docstring"])
             replacement.extend([
-                "", f"### **`{preset['name']}`**", "", *rendered_docstring.splitlines()
+                "", f"### **`{preset["name"]}`**", "", *rendered_docstring.splitlines()
             ])
     existing_index = next((index for index, line in enumerate(lines) if line in headings), None)
     if existing_index is None:
@@ -1014,7 +1088,7 @@ def _sync_profile_runner(
 ):
     runner_path = repository_root / relative_path
     original_runner = runner_path.read_text(encoding = "utf-8")
-    profile_tuple = "(" + ", ".join(f'"{profile}"' for profile in profiles)
+    profile_tuple = "(" + ", ".join(f"\"{profile}\"" for profile in profiles)
     if len(profiles) == 1: profile_tuple += ","
     profile_tuple += ")"
     updated_runner, profile_replacements = re.subn(
@@ -1023,7 +1097,7 @@ def _sync_profile_runner(
         original_runner
     )
     updated_runner, default_replacements = re.subn(
-        r'(parser\.add_argument\("--hypothesis-profile", choices = HYPOTHESIS_PROFILES, default = ")[^"]+("\))',
+        r"(parser\.add_argument\(\"--hypothesis-profile\", choices = HYPOTHESIS_PROFILES, default = \")[^\"]+(\"\))",
         lambda match: f"{match.group(1)}{default_profile}{match.group(2)}",
         updated_runner
     )
@@ -1211,21 +1285,33 @@ def _changed_line_numbers(original_content, updated_content):
     matcher = difflib.SequenceMatcher(a = original_lines, b = updated_lines, autojunk = False)
     for operation, original_start, original_end, updated_start, updated_end in matcher.get_opcodes():
         if operation == "equal": continue
-        if updated_start != updated_end:
-            changed_lines.update((line_number, False) for line_number in range(
+        if operation == "insert":
+            changed_lines.update((line_number, "added") for line_number in range(
                 updated_start + 1, updated_end + 1
             ))
-        else:
-            changed_lines.update((line_number, True) for line_number in range(
+            continue
+        if operation == "delete":
+            changed_lines.update((line_number, "removed") for line_number in range(
                 original_start + 1, original_end + 1
             ))
+            continue
+        modified_line_count = min(original_end - original_start, updated_end - updated_start)
+        changed_lines.update((line_number, "modified") for line_number in range(
+            updated_start + 1, updated_start + modified_line_count + 1
+        ))
+        changed_lines.update((line_number, "removed") for line_number in range(
+            original_start + modified_line_count + 1, original_end + 1
+        ))
+        changed_lines.update((line_number, "added") for line_number in range(
+            updated_start + modified_line_count + 1, updated_end + 1
+        ))
     return sorted(changed_lines)
 
 def _print_changed_files(changed_files):
+    line_colors = {"added": "#00ff00", "removed": "#ff0000", "modified": "#00bfff"}
     for changed_file_path, changed_lines in changed_files.items():
         print(f"  - {changed_file_path}", bold = True)
-        for line_number, was_removed in changed_lines:
-            suffix = " (removed)" if was_removed else ""
-            print(f"    - {line_number}{suffix}")
+        for line_number, change_type in changed_lines:
+            print(f"    - {line_number}", color = line_colors[change_type])
 
 if __name__ == "__main__": raise SystemExit(main())

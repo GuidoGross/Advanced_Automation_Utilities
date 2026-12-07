@@ -48,10 +48,11 @@ def test_asynchronous_execution():
         sound = Sound()
         header("Asynchronous execution")
         print("Mouse, Keyboard and Sound actions are running concurrently...", alignment = "center")
-        with keyboard.asynchronous() as keyboard_task: keyboard.write("Running asynchronous actions...")
-        with mouse.asynchronous() as mouse_task:
-            mouse.wander_until(condition_function = lambda: keyboard_task.is_done)
-        with sound.asynchronous() as sound_task: sound.speak("Running asynchronous actions...")
+        keyboard_task = keyboard.asynchronous(lambda: keyboard.write("Running asynchronous actions..."))
+        mouse_task = mouse.asynchronous(
+            lambda: mouse.wander_until(condition_function = lambda: keyboard_task.is_done)
+        )
+        sound_task = sound.asynchronous(lambda: sound.speak("Running asynchronous actions..."))
         mouse_task.wait()
         keyboard_task.wait()
         sound_task.wait()
@@ -64,11 +65,9 @@ def test_wait_task():
         mouse = Mouse(mouse_physics)
         header("Wait for task")
         print([
-            ("Starting a ", {}),
-            ("10", {"color": "#00bfff"}),
-            (" second mouse wander...", {})
+            ("Starting a ", {}), ("10", {"color": "#00bfff"}), (" second mouse wander...", {})
         ], alignment = "center")
-        with mouse.asynchronous() as mouse_task: mouse.wander(duration = 10)
+        mouse_task = mouse.asynchronous(lambda: mouse.wander(duration = 10))
         print("\nNow waiting for the task to finish...", alignment = "center")
         mouse_task.wait()
 
@@ -85,7 +84,7 @@ def test_cancel_task():
             ("10", {"color": "#00bfff"}),
             (" second mouse wander...", {})
         ], alignment = "center")
-        with mouse.asynchronous() as mouse_task: mouse.wander(duration = 10)
+        mouse_task = mouse.asynchronous(lambda: mouse.wander(duration = 10))
         print([
             ("\nTask is running. Waiting ", {}),
             ("5", {"color": "#00bfff"}),

@@ -1,22 +1,7 @@
-from advanced_automation_utilities.exceptions import WindowNotFoundError
-from advanced_automation_utilities.keyboard._press_key import _PressKey
-import advanced_automation_utilities.mouse.mouse_info as _mouse_info_module
-import advanced_automation_utilities.mouse._move as _move_module
-import advanced_automation_utilities.keyboard._write as _write_module
-import advanced_automation_utilities.screen.screen_info as _screen_info_module
-import advanced_automation_utilities.screen._locate_image as _locate_image_module
-import advanced_automation_utilities.screen._locate_text as _locate_text_module
-import advanced_automation_utilities.backend.windows.screen._screen_capture as _screen_capture_backend
-import advanced_automation_utilities.sound._play_beep_sound as _play_beep_sound_module
-import advanced_automation_utilities.sound._play_system_sound as _play_system_sound_module
-import advanced_automation_utilities.sound._play_audio as _play_audio_module
-import advanced_automation_utilities.sound._speak as _speak_module
-import advanced_automation_utilities.system.system_info as _system_info_module
-import advanced_automation_utilities.system._set_clipboard_text as _set_clipboard_text_module
-import advanced_automation_utilities.system._focus_window as _focus_window_module
-import advanced_automation_utilities.system._resize_window as _resize_window_module
-import advanced_automation_utilities.system._move_window as _move_window_module
-import advanced_automation_utilities.system._close_window as _close_window_module
+import advanced_automation_utilities.backend.windows.clipboard._clipboard as _clipboard_backend
+import advanced_automation_utilities.backend.windows.window._window as _window_backend
+import advanced_automation_utilities.backend.windows.power._power as _power_backend
+import ctypes
 from hypothesis import settings, HealthCheck
 import os
 import pytest
@@ -41,146 +26,167 @@ settings.register_profile(
 )
 settings.load_profile(os.getenv("HYPOTHESIS_PROFILE", "development"))
 
-class FakeMouse:
-    def __init__(self, start_x = 960, start_y = 540):
-        self.x = start_x
-        self.y = start_y
-
-    def set_position(self, x, y):
-        self.x = int(x)
-        self.y = int(y)
-
-    def get_position(self): return (self.x, self.y)
-
-@pytest.fixture
-def fake_mouse(monkeypatch):
-    mouse = FakeMouse()
-    monkeypatch.setattr(_move_module, "_set_cursor_position", mouse.set_position)
-    monkeypatch.setattr(_mouse_info_module, "_get_cursor_position", mouse.get_position)
-    return mouse
-
-class FakeKeyboard:
+class _FakeSystemUser32:
     def __init__(self):
-        self.text = ""
-        self.cursor = 0
-
-    def send_unicode(self, string):
-        self.text = self.text[:self.cursor] + string + self.text[self.cursor:]
-        self.cursor += len(string)
-
-@pytest.fixture
-def fake_keyboard(monkeypatch):
-    keyboard = FakeKeyboard()
-    monkeypatch.setattr(_write_module, "_send_unicode_key_down", lambda text: None)
-    monkeypatch.setattr(_write_module, "_send_unicode_key_up", keyboard.send_unicode)
-    monkeypatch.setattr(_write_module, "_get_character_action", lambda *_: None)
-    monkeypatch.setattr(_write_module, "_get_active_keyboard_layout", lambda: 0)
-    monkeypatch.setattr(_write_module, "_get_keyboard_layout_map", lambda _layout: None)
-    monkeypatch.setattr(_write_module, "_is_caps_lock_active", lambda: False)
-
-    def mock_execute(self):
-        match self.key:
-            case "backspace":
-                if keyboard.cursor > 0:
-                    keyboard.text = keyboard.text[:keyboard.cursor - 1] + keyboard.text[keyboard.cursor:]
-                    keyboard.cursor -= 1
-            case "left_arrow":
-                if keyboard.cursor > 0: keyboard.cursor -= 1
-            case "right_arrow":
-                if keyboard.cursor < len(keyboard.text): keyboard.cursor += 1
-            case _: pass
-
-    monkeypatch.setattr(_PressKey, "execute", mock_execute)
-    return keyboard
-
-class FakeScreen:
-    def __init__(self):
-        self.mock_image_location = None
-        self.mock_pixel_color = (255, 255, 255)
-        self.virtual_screen = {"left": 0, "top": 0, "width": 1920, "height": 1080}
-
-    def run_ocr_on_region(self, *args, **kwargs):
-        class MockResult: lines = []
-        return MockResult()
-
-    def locate_image(self, image_path, confidence, limit, region, monitor_index):
-        return self.mock_image_location
-
-    def get_pixel_color(self, x, y):
-        left, top = self.virtual_screen["left"], self.virtual_screen["top"]
-        width, height = self.virtual_screen["width"], self.virtual_screen["height"]
-        if not (left <= x <= left + width - 1) or not (top <= y <= top + height - 1):
-            raise ValueError("X and Y must be within the bounds of the virtual screen.")
-        return self.mock_pixel_color
-
-@pytest.fixture
-def fake_screen(monkeypatch):
-    screen = FakeScreen()
-    monkeypatch.setattr(_locate_text_module, "_run_ocr_on_region", screen.run_ocr_on_region)
-    monkeypatch.setattr(_screen_capture_backend, "_take_screenshot", lambda *args, **kwargs: None)
-    monkeypatch.setattr(_locate_image_module, "_locate_image", screen.locate_image)
-    monkeypatch.setattr(_screen_info_module, "_get_pixel_color", screen.get_pixel_color)
-    return screen
-
-class FakeSound:
-    def __init__(self):
-        self.beeps = []
-        self.spoken = []
-        self.system_sounds = []
-        self.audio_played = []
-
-@pytest.fixture
-def fake_sound(monkeypatch):
-    sound = FakeSound()
-    monkeypatch.setattr(
-        _play_beep_sound_module,
-        "_play_beep_sound",
-        lambda frequency, duration: sound.beeps.append((frequency, int(duration * 1000)))
-    )
-    monkeypatch.setattr(_speak_module, "_speak", lambda text: sound.spoken.append(text))
-    monkeypatch.setattr(
-        _play_system_sound_module,
-        "_play_system_sound",
-        lambda sound_name: sound.system_sounds.append(sound_name)
-    )
-    monkeypatch.setattr(
-        _play_audio_module,
-        "_play_audio",
-        lambda audio_path: sound.audio_played.append(audio_path)
-    )
-    return sound
-
-class FakeSystem:
-    def __init__(self):
-        self.open_windows = set()
+        self.windows = {
+            1: ("near match", True), 2: ("wanted", True), 3: ("wanted", False), 4: ("", True)
+        }
+        self.active_window = 2
+        self.clipboard_handle = 0
+        self.clipboard_data = {}
+        self.clipboard_formats = []
+        self.registered_formats = {}
+        self.next_format_id = 0xC000
+        self.clipboard_open = False
+        self.open_clipboard_results = [True]
+        self.create_window_result = 99
+        self.empty_clipboard_result = True
+        self.set_clipboard_result = True
+        self.enum_windows_result = True
+        self.foreground_result = True
+        self.window_position_result = True
+        self.post_message_result = True
+        self.window_iconic = False
         self.calls = []
-        self.clipboard = ""
 
-    def _act(self, action, title):
-        matches = [window for window in self.open_windows if window == title]
-        if not matches: raise WindowNotFoundError(f'Window with title "{title}" not found.')
-        self.calls.append((action, matches[0]))
+    def CreateWindowExW(self, *arguments):
+        self.calls.append(("create_window", arguments))
+        return self.create_window_result
+
+    def DestroyWindow(self, window_handle):
+        self.calls.append(("destroy_window", window_handle))
+        return True
+
+    def OpenClipboard(self, owner_window):
+        self.calls.append(("open_clipboard", owner_window))
+        result = self.open_clipboard_results.pop(0) if self.open_clipboard_results else True
+        self.clipboard_open = result
+        return result
+
+    def CloseClipboard(self):
+        self.calls.append(("close_clipboard",))
+        self.clipboard_open = False
+        return True
+
+    def EmptyClipboard(self):
+        self.calls.append(("empty_clipboard",))
+        self.clipboard_handle = 0
+        self.clipboard_data.clear()
+        self.clipboard_formats.clear()
+        return self.empty_clipboard_result
+
+    def GetClipboardData(self, clipboard_format):
+        self.calls.append(("get_clipboard_data", clipboard_format))
+        if clipboard_format in self.clipboard_data: return self.clipboard_data[clipboard_format]
+        if not self.clipboard_data and clipboard_format == 13: return self.clipboard_handle
+        return 0
+
+    def SetClipboardData(self, clipboard_format, memory_handle):
+        self.calls.append(("set_clipboard_data", clipboard_format, memory_handle))
+        if not self.set_clipboard_result: return 0
+        self.clipboard_handle = memory_handle
+        self.clipboard_data[clipboard_format] = memory_handle
+        if clipboard_format not in self.clipboard_formats:
+            self.clipboard_formats.append(clipboard_format)
+        return memory_handle
+
+    def EnumClipboardFormats(self, previous_format):
+        if not self.clipboard_formats and self.clipboard_handle: return 13 if previous_format == 0 else 0
+        if previous_format == 0: return self.clipboard_formats[0] if self.clipboard_formats else 0
+        try: return self.clipboard_formats[self.clipboard_formats.index(previous_format) + 1]
+        except (ValueError, IndexError): return 0
+
+    def RegisterClipboardFormatW(self, format_name):
+        if format_name not in self.registered_formats:
+            self.next_format_id += 1
+            self.registered_formats[format_name] = self.next_format_id
+        return self.registered_formats[format_name]
+
+    def GetClipboardFormatNameW(self, format_id, format_buffer, buffer_size):
+        for format_name, registered_id in self.registered_formats.items():
+            if registered_id == format_id:
+                format_buffer.value = format_name[:buffer_size - 1]
+                return len(format_buffer.value)
+        return 0
+
+    def EnumWindows(self, callback, parameter):
+        for window_handle in self.windows:
+            if not callback(window_handle, parameter): return False
+        return self.enum_windows_result
+
+    def GetWindowTextLengthW(self, window_handle): return len(self.windows[window_handle][0])
+
+    def GetWindowTextW(self, window_handle, buffer, buffer_size):
+        buffer.value = self.windows[window_handle][0]
+        return len(buffer.value)
+
+    def IsWindowVisible(self, window_handle): return self.windows[window_handle][1]
+
+    def GetForegroundWindow(self): return self.active_window
+
+    def IsIconic(self, window_handle): return self.window_iconic
+
+    def ShowWindow(self, window_handle, command):
+        self.calls.append(("show_window", window_handle, command))
+        return True
+
+    def SetForegroundWindow(self, window_handle):
+        self.calls.append(("activate_window", window_handle))
+        return self.foreground_result
+
+    def SetWindowPos(self, window_handle, insert_after, x, y, width, height, flags):
+        self.calls.append(("set_window_position", window_handle, x, y, width, height, flags))
+        return self.window_position_result
+
+    def PostMessageW(self, window_handle, message, word_parameter, long_parameter):
+        self.calls.append(("post_message", window_handle, message, word_parameter, long_parameter))
+        return self.post_message_result
+
+class _FakeSystemKernel32:
+    def __init__(self):
+        self.memory = {}
+        self.freed_handles = []
+        self.next_handle = 100
+        self.fail_allocation = False
+        self.fail_lock = False
+
+    def GlobalAlloc(self, flags, size):
+        if self.fail_allocation: return 0
+        self.next_handle += 1
+        self.memory[self.next_handle] = ctypes.create_string_buffer(size)
+        return self.next_handle
+
+    def GlobalLock(self, handle):
+        if self.fail_lock or handle not in self.memory: return 0
+        return ctypes.addressof(self.memory[handle])
+
+    def GlobalUnlock(self, handle): return 0
+
+    def GlobalSize(self, handle):
+        if handle not in self.memory: return 0
+        return ctypes.sizeof(self.memory[handle])
+
+    def GlobalFree(self, handle):
+        self.freed_handles.append(handle)
+        self.memory.pop(handle, None)
+        return 0
+
+    def store_text(self, text):
+        self.next_handle += 1
+        self.memory[self.next_handle] = ctypes.create_unicode_buffer(text)
+        return self.next_handle
+
+    def store_bytes(self, data):
+        self.next_handle += 1
+        self.memory[self.next_handle] = ctypes.create_string_buffer(data, len(data))
+        return self.next_handle
 
 @pytest.fixture
-def fake_system(monkeypatch):
-    system = FakeSystem()
-    monkeypatch.setattr(
-        _focus_window_module, "_focus_window", lambda title: system._act("focus", title)
-    )
-    monkeypatch.setattr(
-        _close_window_module, "_close_window", lambda title: system._act("close", title)
-    )
-    monkeypatch.setattr(
-        _move_window_module, "_move_window", lambda title, x, y: system._act("move", title)
-    )
-    monkeypatch.setattr(
-        _resize_window_module,
-        "_resize_window",
-        lambda title, width, height: system._act("resize", title)
-    )
-    monkeypatch.setattr(
-        _set_clipboard_text_module,"_set_clipboard_text",
-        lambda text: setattr(system, "clipboard", text)
-    )
-    monkeypatch.setattr(_system_info_module, "_get_clipboard_text", lambda: system.clipboard)
-    return system
+def fake_windows_apis(monkeypatch):
+    kernel32 = _FakeSystemKernel32()
+    user32 = _FakeSystemUser32()
+    monkeypatch.setattr(_clipboard_backend, "_kernel32", kernel32)
+    monkeypatch.setattr(_clipboard_backend, "_user32", user32)
+    monkeypatch.setattr(_window_backend, "_user32", user32)
+    monkeypatch.setattr(_power_backend, "_user32", user32)
+    return user32, kernel32

@@ -63,9 +63,13 @@ class MousePhysics:
         scroll_duration = 0,
         scroll_duration_variation = 0,
         scroll_step = 120,
-        scroll_pause_variation = 0.1
+        scroll_pause_variation = 0.1,
+        wander_delay = 0,
+        wander_delay_variation = 0,
+        wander_distance_ratio = 0,
+        wander_distance_ratio_variation = 0
     )
-    mouse = Mouse(mouse_physics)
+    mouse = Mouse(physics = mouse_physics)
     ```
     """
     speed: float = 0

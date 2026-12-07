@@ -1,4 +1,33 @@
-from ._image_search import _locate_image
-from ._screen_capture import _adjust_coordinates_for_region, _take_screenshot
-from ._screen_info import _get_pixel_color, _get_screen_resolution, _get_work_area
-from ._text_recognition import _run_ocr_on_region
+from .._windows_backend_utilities import _ensure_windows, _ensure_dpi_aware
+
+_ensure_windows()
+
+from ...._utilities import _validate_between_range
+import ctypes
+import ctypes.wintypes
+lazy import mss
+
+_SPI_GETWORKAREA = 48
+
+_user32 = ctypes.WinDLL("user32", use_last_error = True)
+
+def _get_screen_resolution():
+    _ensure_dpi_aware()
+    with mss.MSS() as screen_capture_tool:
+        monitor = screen_capture_tool.monitors[1]
+        return monitor["width"], monitor["height"]
+
+def _get_pixel_color(x, y):
+    _ensure_dpi_aware()
+    with mss.MSS() as screen_capture_tool:
+        virtual = screen_capture_tool.monitors[0]
+        _validate_between_range(virtual["left"], virtual["left"] + virtual["width"] - 1, x = x)
+        _validate_between_range(virtual["top"], virtual["top"] + virtual["height"] - 1, y = y)
+        pixel = screen_capture_tool.grab({"left": x, "top": y, "width": 1, "height": 1})
+        return pixel.pixel(0, 0)
+
+def _get_work_area():
+    _ensure_dpi_aware()
+    rectangle = ctypes.wintypes.RECT()
+    _user32.SystemParametersInfoW(_SPI_GETWORKAREA, 0, ctypes.byref(rectangle), 0)
+    return rectangle.left, rectangle.top, rectangle.right, rectangle.bottom

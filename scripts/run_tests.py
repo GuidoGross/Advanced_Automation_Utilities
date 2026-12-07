@@ -13,31 +13,53 @@ import tomllib
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 HYPOTHESIS_PROFILES = ("development", "pre_commit", "post_commit")
 TEST_FILES_BY_MODULE = {
-    "asynchrony": ("tests/test_asynchrony.py",),
-    "keyboard": (
-        "tests/keyboard/test_keyboard.py",
-        "tests/keyboard/test_keyboard_windows_backend.py"
-    ),
     "mouse": ("tests/mouse/test_mouse.py", "tests/mouse/test_mouse_windows_backend.py"),
+    "keyboard": ("tests/keyboard/test_keyboard.py", "tests/keyboard/test_keyboard_windows_backend.py"),
     "screen": ("tests/screen/test_screen.py", "tests/screen/test_screen_windows_backend.py"),
-    "sound": ("tests/sound/test_sound.py", "tests/sound/test_sound_windows_backend.py"),
-    "system": ("tests/system/test_system.py", "tests/system/test_system_windows_backend.py"),
     "timing": ("tests/timing/test_timing.py",),
+    "sound": ("tests/sound/test_sound.py", "tests/sound/test_sound_windows_backend.py"),
+    "clipboard": (
+        "tests/clipboard/test_clipboard.py", "tests/clipboard/test_clipboard_windows_backend.py"
+    ),
+    "process": ("tests/process/test_process.py", "tests/process/test_process_windows_backend.py"),
+    "file": ("tests/file/test_file.py", "tests/file/test_file_windows_backend.py"),
+    "window": ("tests/window/test_window.py", "tests/window/test_window_windows_backend.py"),
+    "power": ("tests/power/test_power.py", "tests/power/test_power_windows_backend.py"),
+    "kill_switch": (
+        "tests/kill_switch/test_kill_switch.py", "tests/kill_switch/test_kill_switch_windows_backend.py"
+    ),
+    "asynchrony": ("tests/test_asynchrony.py",),
     "utilities": ("tests/test_utilities.py",),
     "windows_backend": ("tests/test_windows_backend.py",)
 }
 COMMON_MODULE_TEST_MODULES = (
-    "asynchrony",
-    "keyboard",
     "mouse",
+    "keyboard",
     "screen",
-    "sound",
-    "system",
     "timing",
+    "sound",
+    "clipboard",
+    "process",
+    "file",
+    "window",
+    "power",
+    "kill_switch",
+    "asynchrony",
     "utilities",
     "windows_backend"
 )
-QUEUEABLE_TEST_MODULES = ("asynchrony", "keyboard", "mouse", "sound", "system")
+QUEUEABLE_TEST_MODULES = (
+    "mouse",
+    "keyboard",
+    "sound",
+    "clipboard",
+    "process",
+    "file",
+    "window",
+    "power",
+    "kill_switch",
+    "asynchrony"
+)
 
 def main():
     start_time = time.perf_counter()
@@ -120,7 +142,7 @@ def _select_tests(changed_files):
             has_non_test_changes = True
             continue
         module_match = re.match(
-            r"advanced_automation_utilities/(keyboard|mouse|screen|sound|system|timing)/",
+            r"advanced_automation_utilities/(clipboard|file|keyboard|kill_switch|mouse|power|process|screen|sound|timing|window)/",
             normalized_path
         )
         if module_match:
@@ -130,13 +152,13 @@ def _select_tests(changed_files):
             elif module_name == "screen": _add_module_tests(selected_tests, ("mouse",))
             continue
         backend_match = re.match(
-            r"advanced_automation_utilities/backend/windows/(keyboard|mouse|screen|sound|system)/",
+            r"advanced_automation_utilities/backend/windows/(clipboard|file|keyboard|kill_switch|mouse|power|process|screen|sound|window)/",
             normalized_path
         )
         if backend_match:
             backend_module = backend_match.group(1)
             _add_module_tests(selected_tests, (backend_module, "windows_backend"))
-            if backend_module == "keyboard": _add_module_tests(selected_tests, ("system",))
+            if backend_module == "keyboard": _add_module_tests(selected_tests, ("kill_switch",))
             elif backend_module == "screen": _add_module_tests(selected_tests, ("mouse",))
             continue
         if normalized_path == "advanced_automation_utilities/backend/windows/_windows_backend_utilities.py":
@@ -145,10 +167,7 @@ def _select_tests(changed_files):
             _add_module_tests(selected_tests, QUEUEABLE_TEST_MODULES)
             continue
         if normalized_path == "advanced_automation_utilities/_kill_switch_event.py":
-            _add_module_tests(
-                selected_tests,
-                ("asynchrony", "keyboard", "mouse", "sound", "system", "timing", "windows_backend")
-            )
+            _add_module_tests(selected_tests, QUEUEABLE_TEST_MODULES + ("timing", "windows_backend"))
             continue
         if normalized_path in {"advanced_automation_utilities/_utilities.py", "advanced_automation_utilities/_typing.py", "advanced_automation_utilities/exceptions.py", "advanced_automation_utilities/__init__.py"}:
             _add_module_tests(selected_tests, COMMON_MODULE_TEST_MODULES)

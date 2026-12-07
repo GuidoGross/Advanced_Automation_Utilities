@@ -7,7 +7,7 @@ parent_directory = os.path.dirname(script_directory)
 if parent_directory not in sys.path: sys.path.insert(0, parent_directory)
 
 from examples.examples_utilities import start_stop_script
-from advanced_automation_utilities import Screen, ScreenInfo
+from advanced_automation_utilities import Screen
 from tui_utilities import (
     set_window_title,
     maximize_window,
@@ -85,33 +85,33 @@ def test_locate_text():
         screen = Screen()
         header("Locate text on screen")
         text = "Test"
-        x, y = screen.locate_text(text)
-        if x is not None and y is not None:
-            success_message(f"Text \"{text}\" found at position ({x}; {y})")
+        matches = screen.locate_text(text)
+        if isinstance(matches, list) and matches:
+            for match_index, (x, y) in enumerate(matches, start = 1):
+                success_message(f"Match {match_index}: text \"{text}\" found at position ({x}; {y})")
+        elif isinstance(matches, tuple) and all(coordinate is not None for coordinate in matches):
+            success_message(f"Text \"{text}\" found at position ({matches[0]}; {matches[1]})")
         else: error_message(f"Text \"{text}\" not found")
 
     start_stop_script(locate_text, "Locate text on screen")
 
 def test_get_resolution():
-    screen_info = ScreenInfo()
+    screen = Screen()
     header("Screen resolution")
-    print([
-        ("Resolution: ", {"bold": True}),
-        (f"{str(screen_info.resolution).replace(",", ";")}", {})
-    ])
-    print([("Width: ", {"bold": True}), (f"{screen_info.width}", {})])
-    print([("Height: ", {"bold": True}), (f"{screen_info.height}", {})])
-    print([("Work area: ", {"bold": True}), (f"{str(screen_info.work_area).replace(",", ";")}", {})])
+    print([("Resolution: ", {"bold": True}), (f"{str(screen.resolution).replace(",", ";")}", {})])
+    print([("Width: ", {"bold": True}), (f"{screen.width}", {})])
+    print([("Height: ", {"bold": True}), (f"{screen.height}", {})])
+    print([("Work area: ", {"bold": True}), (f"{str(screen.work_area).replace(",", ";")}", {})])
     wait_for_key()
 
 def test_pixel_matches_color():
     def pixel_matches_color():
-        screen_info = ScreenInfo()
+        screen = Screen()
         header("Check if pixel matches color")
         x = 300
         y = 600
         expected = "#FFFFFF"
-        matches = screen_info.pixel_matches_color(x, y, expected_color = expected)
+        matches = screen.pixel_matches_color(x, y, expected_color = expected)
         if matches: success_message(f"Pixel at ({x}; {y}) matches {expected}.")
         else: error_message(f"Pixel at ({x}; {y}) does not match {expected}.")
 
@@ -119,11 +119,11 @@ def test_pixel_matches_color():
 
 def test_on_screen():
     def on_screen():
-        screen_info = ScreenInfo()
+        screen = Screen()
         header("Check if coordinates are on screen")
         x = 300
         y = 600
-        is_visible = screen_info.on_screen(x, y)
+        is_visible = screen.on_screen(x, y)
         if is_visible: success_message(f"Coordinates ({x}; {y}) are inside the screen.")
         else: error_message(f"Coordinates ({x}; {y}) are outside the screen.")
 

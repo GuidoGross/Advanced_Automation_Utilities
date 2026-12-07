@@ -15,5 +15,5 @@ class _WaitRandom(_TimingAction):
 
     def execute(self, stop_event = None):
         _Wait(
-            random.uniform(self.minimum_duration, self.maximum_duration)).execute(stop_event = stop_event
-        )
+            random.uniform(self.minimum_duration, self.maximum_duration)
+        ).execute(stop_event = stop_event)

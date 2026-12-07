@@ -4,6 +4,7 @@ import advanced_automation_utilities.backend.windows.keyboard._keyboard_input as
 import advanced_automation_utilities.backend.windows.keyboard._keyboard_layout as keyboard_layout_backend
 import advanced_automation_utilities.backend.windows.keyboard._keyboard_map as keyboard_map_backend
 import advanced_automation_utilities.backend.windows.keyboard._keyboard_utilities as keyboard_utilities_backend
+import advanced_automation_utilities.backend.windows.kill_switch._kill_switch as kill_switch_backend
 from pathlib import Path
 from types import SimpleNamespace
 from ctypes import wintypes
@@ -410,6 +411,7 @@ def test_keyboard_backend_blocking_kill_switch_and_hook_lifecycle(monkeypatch):
     real_ensure_hook = keyboard_hook_backend._ensure_hook
     monkeypatch.setattr(keyboard_utilities_backend, "_user32", user32)
     monkeypatch.setattr(keyboard_hook_backend, "_blocked_keys", set())
+    monkeypatch.setattr(keyboard_hook_backend, "_hook_id", None)
     ensure_calls = []
     monkeypatch.setattr(keyboard_hook_backend, "_ensure_hook", lambda: ensure_calls.append("ensure"))
     monkeypatch.setattr(
@@ -424,18 +426,18 @@ def test_keyboard_backend_blocking_kill_switch_and_hook_lifecycle(monkeypatch):
     keyboard_backend._unblock_key("bad")
     assert ensure_calls == ["ensure"]
     assert keyboard_hook_backend._blocked_keys == set()
-    monkeypatch.setattr(keyboard_hook_backend, "_kill_switch_enabled", False)
-    monkeypatch.setattr(keyboard_hook_backend, "_kill_switch_key", 0)
-    monkeypatch.setattr(keyboard_hook_backend, "_kill_switch_modifiers", [])
-    keyboard_backend._enable_kill_switch([])
-    keyboard_backend._enable_kill_switch(["bad"])
-    keyboard_backend._enable_kill_switch(["ctrl", "bad", "a"])
-    assert keyboard_hook_backend._kill_switch_enabled is True
-    assert keyboard_hook_backend._kill_switch_key == 65
-    assert keyboard_hook_backend._kill_switch_modifiers == [17]
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_enabled", False)
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_key", 0)
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_modifiers", [])
+    kill_switch_backend._enable_kill_switch([])
+    kill_switch_backend._enable_kill_switch(["bad"])
+    kill_switch_backend._enable_kill_switch(["ctrl", "bad", "a"])
+    assert kill_switch_backend._kill_switch_enabled is True
+    assert kill_switch_backend._kill_switch_key == 65
+    assert kill_switch_backend._kill_switch_modifiers == [17]
     assert ensure_calls == ["ensure", "ensure"]
-    keyboard_backend._disable_kill_switch()
-    assert keyboard_hook_backend._kill_switch_enabled is False
+    kill_switch_backend._disable_kill_switch()
+    assert kill_switch_backend._kill_switch_enabled is False
 
     class FakeEvent:
         def __init__(self):
@@ -507,10 +509,10 @@ def test_keyboard_hook_worker_handles_down_up_blocked_and_kill_switch_events(mon
     monkeypatch.setattr(keyboard_hook_backend, "_hook_id", None)
     monkeypatch.setattr(keyboard_hook_backend, "_key_states", {})
     monkeypatch.setattr(keyboard_hook_backend, "_blocked_keys", {8})
-    monkeypatch.setattr(keyboard_hook_backend, "_kill_switch_enabled", False)
-    monkeypatch.setattr(keyboard_hook_backend, "_kill_switch_key", 9)
-    monkeypatch.setattr(keyboard_hook_backend, "_kill_switch_modifiers", [17])
-    monkeypatch.setattr(keyboard_hook_backend, "trigger_kill_switch", lambda: triggered.append(True))
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_enabled", False)
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_key", 9)
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_modifiers", [17])
+    monkeypatch.setattr(kill_switch_backend, "trigger_kill_switch", lambda: triggered.append(True))
     keyboard_hook_backend._hook_worker()
     handler = keyboard_hook_backend._hook_function
     assert handler is not None
@@ -528,7 +530,7 @@ def test_keyboard_hook_worker_handles_down_up_blocked_and_kill_switch_events(mon
     assert invoke(0, keyboard_backend._WINDOW_MESSAGE_KEY_DOWN, 8, keyboard_backend._INJECTED) == 71
     assert invoke(0, keyboard_backend._WINDOW_MESSAGE_KEY_UP, 8) == 1
     assert invoke(0, 0, 7) == 71
-    monkeypatch.setattr(keyboard_hook_backend, "_kill_switch_enabled", True)
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_enabled", True)
     keyboard_hook_backend._key_states[17] = True
     assert invoke(0, keyboard_backend._WINDOW_MESSAGE_SYSTEM_KEY_DOWN, 9) == 1
     assert triggered == [True]
@@ -564,7 +566,7 @@ def test_uninstalling_idle_keyboard_hook_joins_its_worker_thread(monkeypatch):
     monkeypatch.setattr(keyboard_hook_backend, "_hook_thread", fake_thread)
     monkeypatch.setattr(keyboard_hook_backend, "_hook_function", "func")
     monkeypatch.setattr(keyboard_hook_backend, "_blocked_keys", set())
-    monkeypatch.setattr(keyboard_hook_backend, "_kill_switch_enabled", False)
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_enabled", False)
     monkeypatch.setattr(keyboard_hook_backend, "_key_states", {65: True})
     keyboard_hook_backend._unhook_if_idle()
     assert unhook_calls == [("unhook", 42), ("post", 1234, 0x0012)]
@@ -585,7 +587,7 @@ def test_uninstalling_idle_keyboard_hook_without_a_worker_thread(monkeypatch):
     monkeypatch.setattr(keyboard_hook_backend, "_hook_thread", None)
     monkeypatch.setattr(keyboard_hook_backend, "_hook_function", "func")
     monkeypatch.setattr(keyboard_hook_backend, "_blocked_keys", set())
-    monkeypatch.setattr(keyboard_hook_backend, "_kill_switch_enabled", False)
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_enabled", False)
     keyboard_hook_backend._unhook_if_idle()
     assert unhook_calls == [99]
     assert keyboard_hook_backend._hook_id is None

@@ -54,7 +54,7 @@ class KeyboardPhysics:
         typing_error_delayed_realization_chance = 0.5,
         auto_repeat = True
     )
-    keyboard = Keyboard(keyboard_physics)
+    keyboard = Keyboard(physics = keyboard_physics)
     ```
     """
     press_delay: float = 0.05

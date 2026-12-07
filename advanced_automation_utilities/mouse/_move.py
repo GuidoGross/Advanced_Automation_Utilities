@@ -1,7 +1,6 @@
 from ._mouse_action import _MouseAction
-from .mouse_info import MouseInfo
 from .._utilities import _apply_variation
-from ..backend.windows.mouse._cursor import _set_cursor_position
+from ..backend.windows.mouse._cursor import _get_cursor_position, _set_cursor_position
 from ..timing import Timing
 from .._kill_switch_event import KILL_SWITCH_EVENT
 import math
@@ -44,7 +43,7 @@ class _Move(_MouseAction):
 
     def execute(self, stop_event = None):
         original_target_x, original_target_y = self.x, self.y
-        initial_x, initial_y = MouseInfo().coordinates
+        initial_x, initial_y = _get_cursor_position()
         if math.hypot(original_target_x - initial_x, original_target_y - initial_y) <= self.physics.target_radius:
             return
         distance = math.hypot(self.x - initial_x, self.y - initial_y)
@@ -130,12 +129,12 @@ class _Move(_MouseAction):
             fraction = error_fractions[i]
             target_x = self.x + error_x * (1 - fraction)
             target_y = self.y + error_y * (1 - fraction)
-            current_x, current_y = MouseInfo().coordinates
+            current_x, current_y = _get_cursor_position()
             self._execute_movement_phase(
                 current_x, current_y, target_x, target_y, phase_times[i], speed * 0.5, stop_event
             )
             if self.physics.target_radius > 0:
-                latest_x, latest_y = MouseInfo().coordinates
+                latest_x, latest_y = _get_cursor_position()
                 if math.hypot(latest_x - original_target_x, latest_y - original_target_y) <= self.physics.target_radius:
                     break
             if i < number_of_phases - 1:

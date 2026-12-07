@@ -12,7 +12,7 @@ from advanced_automation_utilities.backend.windows.keyboard._keyboard_map import
 )
 import advanced_automation_utilities.keyboard.keyboard as keyboard_module
 import advanced_automation_utilities.keyboard._keyboard_action as keyboard_action_module
-import advanced_automation_utilities.keyboard.keyboard_info as keyboard_info_module
+import advanced_automation_utilities.keyboard._is_pressed as is_pressed_module
 import advanced_automation_utilities.keyboard._block_key as block_key_module
 import advanced_automation_utilities.keyboard._unblock_key as unblock_key_module
 import advanced_automation_utilities.keyboard._hold_key as hold_key_module
@@ -24,7 +24,41 @@ from dataclasses import FrozenInstanceError
 from hypothesis import strategies, settings, example, given
 import pytest
 
-def test_keyboard_facade_and_info_delegation(monkeypatch):
+class FakeKeyboard:
+    def __init__(self):
+        self.text = ""
+        self.cursor = 0
+
+    def send_unicode(self, string):
+        self.text = self.text[:self.cursor] + string + self.text[self.cursor:]
+        self.cursor += len(string)
+
+@pytest.fixture
+def fake_keyboard(monkeypatch):
+    keyboard = FakeKeyboard()
+    monkeypatch.setattr(write_module, "_send_unicode_key_down", lambda text: None)
+    monkeypatch.setattr(write_module, "_send_unicode_key_up", keyboard.send_unicode)
+    monkeypatch.setattr(write_module, "_get_character_action", lambda *_: None)
+    monkeypatch.setattr(write_module, "_get_active_keyboard_layout", lambda: 0)
+    monkeypatch.setattr(write_module, "_get_keyboard_layout_map", lambda _layout: None)
+    monkeypatch.setattr(write_module, "_is_caps_lock_active", lambda: False)
+
+    def mock_execute(self):
+        match self.key:
+            case "backspace":
+                if keyboard.cursor > 0:
+                    keyboard.text = keyboard.text[:keyboard.cursor - 1] + keyboard.text[keyboard.cursor:]
+                    keyboard.cursor -= 1
+            case "left_arrow":
+                if keyboard.cursor > 0: keyboard.cursor -= 1
+            case "right_arrow":
+                if keyboard.cursor < len(keyboard.text): keyboard.cursor += 1
+            case _: pass
+
+    monkeypatch.setattr(_PressKey, "execute", mock_execute)
+    return keyboard
+
+def test_keyboard_facade_and_key_state_query(monkeypatch):
     recorded_calls = []
     for action_attribute, action_name in (
         ("_HoldKey", "hold"),
@@ -58,10 +92,10 @@ def test_keyboard_facade_and_info_delegation(monkeypatch):
     assert [name for name, _, _ in recorded_calls] == [
         "hold", "release", "press", "hotkey", "block", "unblock", "write", "write"
     ]
-    monkeypatch.setattr(keyboard_info_module, "_get_virtual_key_code", lambda key: key == "a")
-    monkeypatch.setattr(keyboard_info_module, "_is_pressed", lambda key: key == "a")
-    assert keyboard_info_module.KeyboardInfo().is_pressed("a") is True
-    with pytest.raises(KeyError): keyboard_info_module.KeyboardInfo().is_pressed("unsupported")
+    monkeypatch.setattr(is_pressed_module, "_get_virtual_key_code", lambda key: key == "a")
+    monkeypatch.setattr(is_pressed_module, "_read_pressed_state", lambda key: key == "a")
+    assert keyboard_module.Keyboard().is_pressed("a") is True
+    with pytest.raises(KeyError): keyboard_module.Keyboard().is_pressed("unsupported")
 
 def test_abstract_keyboard_action_probe():
     class KeyboardActionProbe(keyboard_action_module._KeyboardAction):

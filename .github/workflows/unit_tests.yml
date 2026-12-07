@@ -10,6 +10,8 @@ on:
       - "tests/**"
       - "scripts/run_tests.py"
       - ".github/workflows/unit_tests.yml"
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

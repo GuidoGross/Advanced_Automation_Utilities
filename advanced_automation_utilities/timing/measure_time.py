@@ -1,4 +1,4 @@
-from .timing_info import TimingInfo
+from ._time import _GetTime
 from functools import wraps
 from typing import Callable
 lazy from tui_utilities import print, decimal_format
@@ -28,10 +28,9 @@ def measure_time(function: Callable) -> Callable:
     """
     @wraps(function)
     def wrapper(*args, **kwargs):
-        timing_info = TimingInfo()
-        start_time = timing_info.time
+        start_time = _GetTime().execute()
         result = function(*args, **kwargs)
-        end_time = timing_info.time
+        end_time = _GetTime().execute()
         print([
             ("Execution of ", {}),
             (f"{function.__name__}()", {"color": "#00bfff"}),

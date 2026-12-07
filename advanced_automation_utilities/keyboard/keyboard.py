@@ -6,6 +6,7 @@ from ._hotkey import _Hotkey
 from ._block_key import _BlockKey
 from ._unblock_key import _UnblockKey
 from ._write import _Write
+from ._is_pressed import _IsPressed
 from .._queueable_controller import _QueueableController
 from typing import Optional, Self
 
@@ -212,3 +213,27 @@ class Keyboard(_QueueableController):
         return self._execute_or_queue(
             _Write(text = text, physics = self.physics, use_unicode = use_unicode)
         )
+
+    def is_pressed(self, key: str) -> bool:
+        """
+        **`Keyboard().is_pressed()`:** Checks whether a physical key is currently held down.
+
+        **Description:**
+
+        Reads the hardware state, including keys pressed outside the script.
+
+        **Arguments:**
+
+        - **`key` (`str`)**
+
+        **Returns:**
+
+        **`bool`**
+
+        **Example:**
+
+        ```python
+        is_shift_down = Keyboard().is_pressed(key = "shift")
+        ```
+        """
+        return self._execute_query(_IsPressed(key = key))

@@ -12,7 +12,7 @@ def main():
     header("Trailing Whitespace and Final Blank Lines Cleanup")
     changed_paths = []
     changed_files = {}
-    file_names = sys.argv[1:] or _tracked_file_names()
+    file_names = sys.argv[1:] or _project_file_names()
     if file_names is None: return 1
     for file_name in file_names:
         file_path = Path(file_name)
@@ -58,9 +58,9 @@ def main():
     ], color = "#00ff00")
     return 0
 
-def _tracked_file_names():
+def _project_file_names():
     result = subprocess.run(
-        ["git", "ls-files", "-z"],
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
         cwd = PROJECT_ROOT,
         stdout = subprocess.PIPE,
         stderr = subprocess.PIPE,
@@ -69,7 +69,7 @@ def _tracked_file_names():
     if result.returncode:
         error_message = result.stderr.decode("utf-8", errors = "replace").strip()
         print([
-            ("Could not list tracked files:", {"bold": True}), (f" {error_message}", {})
+            ("Could not list project files:", {"bold": True}), (f" {error_message}", {})
         ], color = "#ff0000")
         return None
     return [

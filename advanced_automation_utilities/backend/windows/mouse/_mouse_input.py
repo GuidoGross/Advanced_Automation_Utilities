@@ -14,16 +14,9 @@ _MIDDLE_BUTTON_UP = 0x0040
 _WHEEL = 0x0800
 _HORIZONTAL_WHEEL = 0x1000
 _MOUSE_DOWN_FLAGS = {
-    "left": _LEFT_BUTTON_DOWN,
-    "right": _RIGHT_BUTTON_DOWN,
-    "middle": _MIDDLE_BUTTON_DOWN
+    "left": _LEFT_BUTTON_DOWN, "right": _RIGHT_BUTTON_DOWN, "middle": _MIDDLE_BUTTON_DOWN
 }
-
-_MOUSE_UP_FLAGS = {
-    "left": _LEFT_BUTTON_UP,
-    "right": _RIGHT_BUTTON_UP,
-    "middle": _MIDDLE_BUTTON_UP
-}
+_MOUSE_UP_FLAGS = {"left": _LEFT_BUTTON_UP, "right": _RIGHT_BUTTON_UP, "middle": _MIDDLE_BUTTON_UP}
 _SCROLL_FLAGS = {
     "up": (_WHEEL, 1),
     "down": (_WHEEL, -1),

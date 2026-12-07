@@ -1,9 +1,9 @@
 from ._mouse_action import _MouseAction
 from ._move import _Move
-from .mouse_info import MouseInfo
 from .._utilities import _validate_region, _validate_between_range, _apply_variation
-from ..timing import Timing, TimingInfo
-from ..screen import ScreenInfo
+from ..timing import Timing
+from ..screen import Screen
+from ..backend.windows.mouse._cursor import _get_cursor_position
 import math
 import random
 
@@ -28,20 +28,18 @@ class _Wander(_MouseAction):
 
     def execute(self, stop_event = None):
         timing = Timing()
-        timing_info = TimingInfo()
-        screen_info = ScreenInfo()
         duration = max(0, self.duration)
         if duration == 0: return
-        start_time = timing_info.time
+        start_time = timing.time
         if self.region is None:
-            left, top, right, bottom = screen_info.work_area
+            left, top, right, bottom = Screen().work_area
             self.region = (left, top + int((bottom - top) * 0.1), right, bottom)
         region_width = self.region[2] - self.region[0]
         region_height = self.region[3] - self.region[1]
         screen_size = math.hypot(region_width, region_height)
         steps_taken = 0
         while True:
-            current_time = timing_info.time
+            current_time = timing.time
             remaining = duration - (current_time - start_time)
             if remaining <= 0: break
             if stop_event is not None and stop_event.is_set(): break
@@ -81,8 +79,7 @@ class _Wander(_MouseAction):
             else: timing.wait(delay)
 
     def _get_next_target(self, distance):
-        mouse_info = MouseInfo()
-        current_x, current_y = mouse_info.coordinates
+        current_x, current_y = _get_cursor_position()
         left, top, right, bottom = self.region
         center_x = (left + right) / 2
         center_y = (top + bottom) / 2

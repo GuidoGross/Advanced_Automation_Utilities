@@ -4,12 +4,41 @@ from advanced_automation_utilities.sound._play_audio import _PlayAudio
 from advanced_automation_utilities.sound._speak import _Speak
 import advanced_automation_utilities.sound.sound as sound_module
 import advanced_automation_utilities.sound._sound_action as sound_action_module
+import advanced_automation_utilities.sound._play_beep_sound as _play_beep_sound_module
 import advanced_automation_utilities.sound._play_system_sound as _play_system_sound_module
 import advanced_automation_utilities.sound._play_audio as _play_audio_module
 import advanced_automation_utilities.sound._speak as _speak_module
 from types import SimpleNamespace
 from hypothesis import strategies, given
 import pytest
+
+class FakeSound:
+    def __init__(self):
+        self.beeps = []
+        self.spoken = []
+        self.system_sounds = []
+        self.audio_played = []
+
+@pytest.fixture
+def fake_sound(monkeypatch):
+    sound = FakeSound()
+    monkeypatch.setattr(
+        _play_beep_sound_module,
+        "_play_beep_sound",
+        lambda frequency, duration: sound.beeps.append((frequency, int(duration * 1000)))
+    )
+    monkeypatch.setattr(_speak_module, "_speak", lambda text: sound.spoken.append(text))
+    monkeypatch.setattr(
+        _play_system_sound_module,
+        "_play_system_sound",
+        lambda sound_name: sound.system_sounds.append(sound_name)
+    )
+    monkeypatch.setattr(
+        _play_audio_module,
+        "_play_audio",
+        lambda audio_path: sound.audio_played.append(audio_path)
+    )
+    return sound
 
 def test_sound_facade_delegates_to_actions(monkeypatch):
     recorded_calls = []

@@ -7,7 +7,7 @@ parent_directory = os.path.dirname(script_directory)
 if parent_directory not in sys.path: sys.path.insert(0, parent_directory)
 
 from examples.examples_utilities import start_stop_script
-from advanced_automation_utilities import Mouse, MouseInfo, MOUSE_NORMAL
+from advanced_automation_utilities import Mouse, MOUSE_NORMAL
 from tui_utilities import (
     set_window_title, maximize_window, menu, confirm_exit, print, header, wait_for_key
 )
@@ -104,13 +104,13 @@ def test_wander_until():
 
 def test_get_pointer_info():
     def get_pointer_info():
-        mouse_info = MouseInfo()
+        mouse = Mouse()
         header("Pointer information")
-        coordinates = mouse_info.coordinates
-        x = mouse_info.x
-        y = mouse_info.y
-        pixel_color = mouse_info.pixel_color()
-        hexadecimal_pixel_color = mouse_info.pixel_color(format = "hexadecimal")
+        coordinates = mouse.coordinates
+        x = mouse.x
+        y = mouse.y
+        pixel_color = mouse.pixel_color()
+        hexadecimal_pixel_color = mouse.pixel_color(format = "hexadecimal")
         print([("Pointer coordinates: ", {"bold": True}), (str(coordinates).replace(",", ";"), {})])
         print([("    - x coordinate: ", {"bold": True}), (f"{x}", {})])
         print([("    - y coordinate: ", {"bold": True}), (f"{y}", {})])
@@ -126,9 +126,9 @@ def test_get_pointer_info():
 
 def test_is_pointer_on_screen():
     def is_pointer_on_screen():
-        mouse_info = MouseInfo()
+        mouse = Mouse()
         header("Is the pointer inside the screen?")
-        is_on_screen = mouse_info.on_screen(monitor_index = 0)
+        is_on_screen = mouse.on_screen(monitor_index = 0)
         print([
             ("The pointer ", {}),
             (

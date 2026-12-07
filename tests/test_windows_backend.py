@@ -9,10 +9,8 @@ import pytest
 
 def test_windows_backend_platform_guard_rejects_non_windows(monkeypatch):
     modules = (
-        (
-            "backend/windows/_windows_backend_utilities.py",
-            "advanced_automation_utilities.backend.windows"
-        ),
+        ("backend/windows/mouse/_cursor.py", "advanced_automation_utilities.backend.windows.mouse"),
+        ("backend/windows/mouse/_mouse_input.py", "advanced_automation_utilities.backend.windows.mouse"),
         (
             "backend/windows/keyboard/_keyboard_hook.py",
             "advanced_automation_utilities.backend.windows.keyboard"
@@ -29,11 +27,6 @@ def test_windows_backend_platform_guard_rejects_non_windows(monkeypatch):
             "backend/windows/keyboard/_keyboard_utilities.py",
             "advanced_automation_utilities.backend.windows.keyboard"
         ),
-        ("backend/windows/mouse/_cursor.py", "advanced_automation_utilities.backend.windows.mouse"),
-        (
-            "backend/windows/mouse/_mouse_input.py",
-            "advanced_automation_utilities.backend.windows.mouse"
-        ),
         (
             "backend/windows/screen/_image_search.py",
             "advanced_automation_utilities.backend.windows.screen"
@@ -42,10 +35,7 @@ def test_windows_backend_platform_guard_rejects_non_windows(monkeypatch):
             "backend/windows/screen/_screen_capture.py",
             "advanced_automation_utilities.backend.windows.screen"
         ),
-        (
-            "backend/windows/screen/_screen_info.py",
-            "advanced_automation_utilities.backend.windows.screen"
-        ),
+        ("backend/windows/screen/_screen.py", "advanced_automation_utilities.backend.windows.screen"),
         (
             "backend/windows/screen/_text_recognition.py",
             "advanced_automation_utilities.backend.windows.screen"
@@ -64,13 +54,21 @@ def test_windows_backend_platform_guard_rejects_non_windows(monkeypatch):
         ),
         ("backend/windows/sound/_speak.py", "advanced_automation_utilities.backend.windows.sound"),
         (
-            "backend/windows/system/_clipboard.py",
-            "advanced_automation_utilities.backend.windows.system"
+            "backend/windows/clipboard/_clipboard.py",
+            "advanced_automation_utilities.backend.windows.clipboard"
         ),
-        ("backend/windows/system/_file.py", "advanced_automation_utilities.backend.windows.system"),
-        ("backend/windows/system/_power.py", "advanced_automation_utilities.backend.windows.system"),
-        ("backend/windows/system/_process.py", "advanced_automation_utilities.backend.windows.system"),
-        ("backend/windows/system/_window.py", "advanced_automation_utilities.backend.windows.system")
+        ("backend/windows/process/_process.py", "advanced_automation_utilities.backend.windows.process"),
+        ("backend/windows/file/_file.py", "advanced_automation_utilities.backend.windows.file"),
+        ("backend/windows/window/_window.py", "advanced_automation_utilities.backend.windows.window"),
+        ("backend/windows/power/_power.py", "advanced_automation_utilities.backend.windows.power"),
+        (
+            "backend/windows/kill_switch/_kill_switch.py",
+            "advanced_automation_utilities.backend.windows.kill_switch"
+        ),
+        (
+            "backend/windows/_windows_backend_utilities.py",
+            "advanced_automation_utilities.backend.windows"
+        )
     )
     items = []
     for relative_path, package in modules:

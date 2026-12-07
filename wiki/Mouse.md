@@ -38,6 +38,61 @@ Mouse().move(x = 250, y = 500)
 
 ---
 
+### **`Mouse().hold_click()`**
+
+Holds down a mouse button at specified coordinates.
+
+**Description:**
+
+Sends the physical `DOWN` signal for the mouse button without releasing it.
+
+**Arguments:**
+
+- **`x` (`Optional[int]`)**
+- **`y` (`Optional[int]`)**
+- **`button` (`MouseButton`):** Valid options: `"left"`, `"right"`, `"middle"`. Matching is case-insensitive.
+
+**Returns:**
+
+**`Self`**
+
+**Example:**
+
+```python
+Mouse().hold_click(x = 250, y = 500, button = "left")
+```
+
+> [!WARNING]
+> Always ensure you eventually call `release_click()` to avoid leaving the system in a locked state.
+
+---
+
+### **`Mouse().release_click()`**
+
+Releases a previously held mouse button at specified coordinates.
+
+**Description:**
+
+Sends the physical `UP` signal for the mouse button.
+
+**Arguments:**
+
+- **`x` (`Optional[int]`)**
+- **`y` (`Optional[int]`)**
+- **`button` (`MouseButton`):** Valid options: `"left"`, `"right"`, `"middle"`. Matching is case-insensitive.
+
+**Returns:**
+
+**`Self`**
+
+**Example:**
+
+```python
+Mouse().release_click(x = 250, y = 500, button = "left")
+```
+
+---
+
 ### **`Mouse().click()`**
 
 Clicks the mouse at specified coordinates.
@@ -50,7 +105,7 @@ Simulates a physical click (DOWN and UP events) with a customizable, randomized 
 
 - **`x` (`Optional[int]`)**
 - **`y` (`Optional[int]`)**
-- **`button` (`MouseButton`):** Valid options: "left", "right", "middle". Matching is case-insensitive.
+- **`button` (`MouseButton`):** Valid options: `"left"`, `"right"`, `"middle"`. Matching is case-insensitive.
 - **`clicks` (`int`):** Must be ≥ 0.
 
 **Returns:**
@@ -64,7 +119,7 @@ Mouse().click(x = 250, y = 500, button = "left", clicks = 1)
 ```
 
 > [!TIP]
-> Passing `x` and `y` automatically moves the pointer to that location before clicking. It is exactly equivalent to `Mouse().move(x, y).click()`.
+> Passing `x` and `y` automatically moves the pointer to that location before clicking. It is exactly equivalent to `Mouse().move().click()`.
 
 ---
 
@@ -80,7 +135,7 @@ A convenient wrapper around `click()` that forces `clicks = 2`.
 
 - **`x` (`Optional[int]`)**
 - **`y` (`Optional[int]`)**
-- **`button` (`MouseButton`):** Valid options: "left", "right", "middle". Matching is case-insensitive.
+- **`button` (`MouseButton`):** Valid options: `"left"`, `"right"`, `"middle"`. Matching is case-insensitive.
 
 **Returns:**
 
@@ -146,61 +201,6 @@ Mouse().middle_click(x = 250, y = 500, clicks = 1)
 
 ---
 
-### **`Mouse().hold_click()`**
-
-Holds down a mouse button at specified coordinates.
-
-**Description:**
-
-Sends the physical DOWN signal for the mouse button without releasing it.
-
-**Arguments:**
-
-- **`x` (`Optional[int]`)**
-- **`y` (`Optional[int]`)**
-- **`button` (`MouseButton`):** Valid options: "left", "right", "middle". Matching is case-insensitive.
-
-**Returns:**
-
-**`Self`**
-
-**Example:**
-
-```python
-Mouse().hold_click(x = 250, y = 500, button = "left")
-```
-
-> [!WARNING]
-> Always ensure you eventually call `release_click()` to avoid leaving the system in a locked state.
-
----
-
-### **`Mouse().release_click()`**
-
-Releases a previously held mouse button at specified coordinates.
-
-**Description:**
-
-Sends the physical UP signal for the mouse button.
-
-**Arguments:**
-
-- **`x` (`Optional[int]`)**
-- **`y` (`Optional[int]`)**
-- **`button` (`MouseButton`):** Valid options: "left", "right", "middle". Matching is case-insensitive.
-
-**Returns:**
-
-**`Self`**
-
-**Example:**
-
-```python
-Mouse().release_click(x = 250, y = 500, button = "left")
-```
-
----
-
 ### **`Mouse().drag_and_drop()`**
 
 Drags an item from start to end coordinates smoothly, based on the configured physics.
@@ -215,7 +215,7 @@ Moves to the start coordinates, holds the specified button, waits, smoothly move
 - **`start_y` (`int`)**
 - **`end_x` (`int`)**
 - **`end_y` (`int`)**
-- **`button` (`MouseButton`):** Valid options: "left", "right", "middle". Matching is case-insensitive.
+- **`button` (`MouseButton`):** Valid options: `"left"`, `"right"`, `"middle"`. Matching is case-insensitive.
 
 **Returns:**
 
@@ -243,7 +243,7 @@ Sends discrete mouse wheel signals to scroll the active window.
 **Arguments:**
 
 - **`amount` (`int`):** Must be ≥ 0.
-- **`direction` (`ScrollDirection`):** Valid options are "up", "down", "left", or "right". Matching is case-insensitive.
+- **`direction` (`ScrollDirection`):** Valid options are `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
 
 **Returns:**
 
@@ -269,8 +269,9 @@ Executes in a loop, scrolling step by step while periodically until either the `
 
 - **`condition_function` (`Callable[[], bool]`)**
 - **`amount` (`int`):** Must be ≥ 0.
-- **`direction` (`ScrollDirection`):** Valid options are "up", "down", "left", or "right". Matching is case-insensitive.
+- **`direction` (`ScrollDirection`):** Valid options are `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
 - **`timeout` (`float`):** Seconds. Must be ≥ 0.
+- **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
 - **`poll_interval` (`float`):** Seconds. Must be > 0.
 
 **Returns:**
@@ -281,10 +282,11 @@ Executes in a loop, scrolling step by step while periodically until either the `
 
 ```python
 Mouse().scroll_until(
-    condition_function = lambda: KeyboardInfo().is_pressed("shift"),
+    condition_function = lambda: Keyboard().is_pressed(key = "shift"),
     amount = 1000,
     direction = "down",
     timeout = 5,
+    additional_wait = 0.5,
     poll_interval = 0.1
 )
 ```
@@ -334,6 +336,7 @@ Executes the wander logic until the `condition_function` is met or the `maximum_
 - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
 - **`maximum_steps` (`Optional[int]`):** Must be ≥ 0.
 - **`timeout` (`float`):** Seconds. Must be ≥ 0.
+- **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
 - **`poll_interval` (`float`):** Seconds. Must be > 0.
 
 **Returns:**
@@ -344,23 +347,24 @@ Executes the wander logic until the `condition_function` is met or the `maximum_
 
 ```python
 Mouse().wander_until(
-    condition_function = lambda: KeyboardInfo().is_pressed("shift"),
+    condition_function = lambda: Keyboard().is_pressed(key = "shift"),
     region = (250, 250, 500, 500),
     maximum_steps = 3,
     timeout = 5,
+    additional_wait = 0.5,
     poll_interval = 0.1
 )
 ```
 
 ---
 
-### **`MouseInfo().coordinates`**
+### **`Mouse().coordinates`**
 
 Gets the current (X, Y) coordinates of the pointer.
 
 **Description:**
 
-Reads the system's pointer position and returns it as a tuple. This is an instantaneous, non-blocking hardware read.
+Reads the system's pointer position and returns it as a tuple.
 
 **Returns:**
 
@@ -369,18 +373,18 @@ Reads the system's pointer position and returns it as a tuple. This is an instan
 **Example:**
 
 ```python
-x, y = MouseInfo().coordinates
+x, y = Mouse().coordinates
 ```
 
 ---
 
-### **`MouseInfo().x`**
+### **`Mouse().x`**
 
 Gets the current X coordinate of the pointer.
 
 **Description:**
 
-Reads the system's pointer position and extracts only the horizontal axis value.
+Reads the system's pointer position and extracts the horizontal coordinate.
 
 **Returns:**
 
@@ -389,18 +393,18 @@ Reads the system's pointer position and extracts only the horizontal axis value.
 **Example:**
 
 ```python
-x = MouseInfo().x
+x = Mouse().x
 ```
 
 ---
 
-### **`MouseInfo().y`**
+### **`Mouse().y`**
 
 Gets the current Y coordinate of the pointer.
 
 **Description:**
 
-Reads the system's pointer position and extracts only the vertical axis value.
+Reads the system's pointer position and extracts the vertical coordinate.
 
 **Returns:**
 
@@ -409,42 +413,42 @@ Reads the system's pointer position and extracts only the vertical axis value.
 **Example:**
 
 ```python
-y = MouseInfo().y
+y = Mouse().y
 ```
 
 ---
 
-### **`MouseInfo().pixel_color()`**
+### **`Mouse().pixel_color()`**
 
-Gets the RGB or hexadecimal color of the pixel currently under the pointer.
+Gets the color of the pixel currently under the pointer.
 
 **Description:**
 
-Takes a micro-screenshot of the exact pixel the mouse is hovering over and extracts its color.
+Takes a micro-screenshot of the pixel under the pointer and returns its RGB or hexadecimal color.
 
 **Arguments:**
 
-- **`format` (`ColorFormat`):** Valid options: "rgb", "hexadecimal". Matching is case-insensitive.
+- **`format` (`ColorFormat`):** Valid options: `"rgb"`, `"hexadecimal"`. Matching is case-insensitive.
 
 **Returns:**
 
-**`tuple[int, int, int] | str`**
+**`Union[tuple[int, int, int], str]`**
 
 **Example:**
 
 ```python
-pixel_color = MouseInfo().pixel_color(format = "rgb")
+pixel_color = Mouse().pixel_color(format = "rgb")
 ```
 
 ---
 
-### **`MouseInfo().pixel_matches_color()`**
+### **`Mouse().pixel_matches_color()`**
 
-Checks if the pixel currently under the pointer matches a specific color.
+Checks whether the pixel under the pointer matches a color.
 
 **Description:**
 
-Takes a micro-screenshot of the exact pixel the mouse is hovering over and compares it with the expected color. If a tolerance is provided, the function will return True if all RGB channels are within the tolerance range.
+Compares the pixel under the pointer with the expected color using the specified tolerance.
 
 **Arguments:**
 
@@ -458,23 +462,23 @@ Takes a micro-screenshot of the exact pixel the mouse is hovering over and compa
 **Example:**
 
 ```python
-matches = MouseInfo().pixel_matches_color(expected_color = "#FFFFFF", tolerance = 1)
+matches = Mouse().pixel_matches_color(expected_color = "#FFFFFF", tolerance = 0.9)
 ```
 
 ---
 
-### **`MouseInfo().on_screen()`**
+### **`Mouse().on_screen()`**
 
-Checks if the pointer is currently within the bounds of a screen or region.
+Checks whether the pointer is within a screen or region.
 
 **Description:**
 
-Verifies if the current mouse coordinates fall inside the designated screen or region. Useful for multi-monitor setups.
+Verifies that the current pointer coordinates fall inside the designated screen or region.
 
 **Arguments:**
 
 - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
-- **`monitor_index` (`int`)**
+- **`monitor_index` (`int`):** Must be ≥ 0.
 
 **Returns:**
 
@@ -483,5 +487,7 @@ Verifies if the current mouse coordinates fall inside the designated screen or r
 **Example:**
 
 ```python
-is_pointer_on_screen = MouseInfo().on_screen(region = [250, 250, 500, 500], monitor_index = 0)
+is_pointer_on_screen = Mouse().on_screen(
+    region = (250, 250, 500, 500), monitor_index = 0
+)
 ```

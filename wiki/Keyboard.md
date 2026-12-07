@@ -10,30 +10,6 @@
 
 ---
 
-### **`Keyboard().press_key()`**
-
-Presses and releases a single key.
-
-**Description:**
-
-Sends a physical DOWN signal followed instantly by an UP signal for the specified key.
-
-**Arguments:**
-
-- **`key` (`str`)**
-
-**Returns:**
-
-**`Self`**
-
-**Example:**
-
-```python
-Keyboard().press_key(key = "a")
-```
-
----
-
 ### **`Keyboard().hold_key()`**
 
 Holds a key down.
@@ -81,6 +57,30 @@ Sends the physical UP signal for the key.
 
 ```python
 Keyboard().release_key(key = "shift")
+```
+
+---
+
+### **`Keyboard().press_key()`**
+
+Presses and releases a single key.
+
+**Description:**
+
+Sends a physical DOWN signal followed instantly by an UP signal for the specified key.
+
+**Arguments:**
+
+- **`key` (`str`)**
+
+**Returns:**
+
+**`Self`**
+
+**Example:**
+
+```python
+Keyboard().press_key(key = "a")
 ```
 
 ---
@@ -185,13 +185,13 @@ Keyboard().write(text = "Hello, world!", use_unicode = False)
 
 ---
 
-### **`KeyboardInfo().is_pressed()`**
+### **`Keyboard().is_pressed()`**
 
-Returns True if the specified key is currently physically held down.
+Checks whether a physical key is currently held down.
 
 **Description:**
 
-Reads the hardware state asynchronously, capturing even keys pressed outside the script.
+Reads the hardware state, including keys pressed outside the script.
 
 **Arguments:**
 
@@ -204,5 +204,5 @@ Reads the hardware state asynchronously, capturing even keys pressed outside the
 **Example:**
 
 ```python
-is_shift_down = KeyboardInfo().is_pressed(key = "shift")
+is_shift_down = Keyboard().is_pressed(key = "shift")
 ```

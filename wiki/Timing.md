@@ -74,6 +74,7 @@ Continuously polls the condition function at a specified interval until is met o
 
 - **`condition_function` (`Callable[[], bool]`)**
 - **`timeout` (`float`):** Seconds. Must be ≥ 0.
+- **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
 - **`poll_interval` (`float`):** Seconds. Must be > 0.
 
 **Returns:**
@@ -84,21 +85,22 @@ Continuously polls the condition function at a specified interval until is met o
 
 ```python
 Timing().wait_until(
-    condition_function = lambda: KeyboardInfo().is_pressed("shift"),
+    condition_function = lambda: Keyboard().is_pressed(key = "shift"),
     timeout = 10,
+    additional_wait = 0.5,
     poll_interval = 0.1
 )
 ```
 
 ---
 
-### **`TimingInfo().time`**
+### **`Timing().time`**
 
 Gets the current time in seconds.
 
 **Description:**
 
-Utilizes the high-resolution performance counter (`time.perf_counter`) to get the current time in seconds.
+Returns the high-resolution performance counter value.
 
 **Returns:**
 
@@ -107,7 +109,7 @@ Utilizes the high-resolution performance counter (`time.perf_counter`) to get th
 **Example:**
 
 ```python
-current_time = TimingInfo().time
+current_time = Timing().time
 ```
 
 ---

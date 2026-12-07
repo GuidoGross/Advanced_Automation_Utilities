@@ -1,6 +1,5 @@
 from .mouse import (
     Mouse,
-    MouseInfo,
     MousePhysics,
     MOUSE_NORMAL,
     MOUSE_SLOW,
@@ -8,40 +7,46 @@ from .mouse import (
 )
 from .keyboard import (
     Keyboard,
-    KeyboardInfo,
     KeyboardPhysics,
     KEYBOARD_NORMAL,
     KEYBOARD_SLOW,
     KEYBOARD_FAST
 )
-from .screen import (Screen, ScreenInfo)
-from .timing import (Timing, TimingInfo, measure_time)
+from .screen import Screen
+from .timing import (Timing, measure_time)
 from .sound import Sound
-from .system import (System, SystemInfo)
+from .clipboard import Clipboard
+from .process import Process
+from .file import File
+from .window import Window
+from .power import Power
+from .kill_switch import KillSwitch
 from ._task import Task
 from .exceptions import WindowNotFoundError, KillSwitchTriggered
 
+KillSwitch().activate()
+
 __all__ = [
     "Mouse",
-    "MouseInfo",
     "MousePhysics",
     "MOUSE_NORMAL",
     "MOUSE_SLOW",
     "MOUSE_FAST",
     "Keyboard",
-    "KeyboardInfo",
     "KeyboardPhysics",
     "KEYBOARD_NORMAL",
     "KEYBOARD_SLOW",
     "KEYBOARD_FAST",
     "Screen",
-    "ScreenInfo",
     "Timing",
-    "TimingInfo",
     "measure_time",
     "Sound",
-    "System",
-    "SystemInfo",
+    "Clipboard",
+    "Process",
+    "File",
+    "Window",
+    "Power",
+    "KillSwitch",
     "Task",
     "WindowNotFoundError",
     "KillSwitchTriggered"

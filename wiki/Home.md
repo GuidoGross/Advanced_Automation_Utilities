@@ -29,6 +29,7 @@
 - `mss` (v10.2.0 or higher)
 - `numpy` (v2.2.0 or higher)
 - `opencv-python` (v4.10.0 or higher)
+- `pillow` (v12.3.0 or higher)
 - `psutil` (v6.0.0 or higher)
 - `tui_utilities` (v1.9.17 or higher)
 - `winrt-Windows.Foundation` (v3.2.0 or higher)
@@ -89,12 +90,17 @@ Windows 10 or higher.
 
 ```python
 from advanced_automation_utilities import (
-    Mouse, MouseInfo, MousePhysics,
-    Keyboard, KeyboardInfo, KeyboardPhysics,
-    Screen, ScreenInfo,
-    Timing, TimingInfo,
+    Mouse, MousePhysics,
+    Keyboard, KeyboardPhysics,
+    Screen,
+    Timing,
     Sound,
-    System, SystemInfo
+    Clipboard,
+    Process,
+    File,
+    Window,
+    Power,
+    KillSwitch
 )
 ```
 
@@ -107,7 +113,12 @@ from advanced_automation_utilities import (
 - **[Screen](Screen)**: OCR text reading, image location, and pixel colors.
 - **[Timing](Timing)**: smart delays, random delays, and performance measuring.
 - **[Sound](Sound)**: system sounds, TTS and audio files.
-- **[System](System)**: process management, window management and kill-switch.
+- **[Clipboard](Clipboard)**: read and write clipboard text, images, files and custom formats.
+- **[Process](Process)**: start, terminate and inspect processes.
+- **[File](File)**: open, create, delete, copy and move files or folders.
+- **[Window](Window)**: activate and manage application windows.
+- **[Power](Power)**: control Windows session and power state.
+- **[KillSwitch](KillSwitch)**: interrupt automation with an emergency shortcut active by default.
 - **[Asynchrony](Asynchrony)**: non-blocking parallel executions.
 - **[Physics](Physics)**: human-like mouse and keyboard behaviors.
 - **[Exceptions](Exceptions)**: library-specific errors.

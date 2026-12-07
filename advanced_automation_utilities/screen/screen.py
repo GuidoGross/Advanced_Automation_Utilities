@@ -2,6 +2,14 @@ from ._locate_image import _LocateImage
 from ._read_text import _ReadText
 from ._locate_text import _LocateText
 from ._take_screenshot import _TakeScreenshot
+from ._resolution import _GetResolution
+from ._width import _GetWidth
+from ._height import _GetHeight
+from ._pixel_color import _GetPixelColorAt
+from ._pixel_matches_color import _PixelMatchesColor
+from ._on_screen import _IsOnScreen
+from ._work_area import _GetWorkAreaBounds
+from .._typing import ColorFormat
 from typing import Optional, Union
 lazy import mss.base
 
@@ -29,7 +37,7 @@ class Screen:
         **Arguments:**
 
         - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
-        - **`monitor_index` (`int`)**
+        - **`monitor_index` (`int`):** Must be ≥ 0.
         - **`save_path` (`Optional[str]`):** Must be a valid file path.
 
         **Returns:**
@@ -54,9 +62,10 @@ class Screen:
         self,
         image_path: str,
         confidence: float = 0.9,
-        limit: int = 1,
+        match_limit: int = 1,
         region: Optional[tuple[int, int, int, int]] = None,
-        monitor_index: int = 0
+        monitor_index: int = 0,
+        highlight_matches: bool = False
     ) -> Union[tuple[Optional[int], Optional[int]], list[tuple[int, int]]]:
         """
         **`Screen().locate_image()`:** Searches for a template image on the screen and returns its central coordinates.
@@ -65,13 +74,16 @@ class Screen:
 
         Takes a fast screenshot and uses OpenCV Template Matching (`TM_CCOEFF_NORMED`) to find the image in the specified region.
 
+        When enabled, matching rectangles blink for 1 second, remain visible for 1.5 seconds, then disappear. The call waits until the highlight is gone.
+
         **Arguments:**
 
         - **`image_path` (`str`):** Must be a valid file path.
         - **`confidence` (`float`):** Must be ≥ 0 and ≤ 1.
-        - **`limit` (`int`):** Must be ≥ 0.
+        - **`match_limit` (`int`):** Must be ≥ 0.
         - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
-        - **`monitor_index` (`int`)**
+        - **`monitor_index` (`int`):** Must be ≥ 0.
+        - **`highlight_matches` (`bool`)**
 
         **Returns:**
 
@@ -83,18 +95,20 @@ class Screen:
         x, y = Screen().locate_image(
             image_path = "button.png",
             confidence = 0.9,
-            limit = 1,
+            match_limit = 1,
             region = (250, 250, 500, 500),
-            monitor_index = 0
+            monitor_index = 0,
+            highlight_matches = True
         )
         ```
         """
         return _LocateImage(
             image_path = image_path,
             confidence = confidence,
-            limit = limit,
+            match_limit = match_limit,
             region = region,
-            monitor_index = monitor_index
+            monitor_index = monitor_index,
+            highlight_matches = highlight_matches
         ).execute()
 
     def read_text(
@@ -110,7 +124,7 @@ class Screen:
         **Arguments:**
 
         - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
-        - **`monitor_index` (`int`)**
+        - **`monitor_index` (`int`):** Must be ≥ 0.
 
         **Returns:**
 
@@ -128,26 +142,32 @@ class Screen:
         self,
         text: str,
         region: Optional[tuple[int, int, int, int]] = None,
+        match_limit: int = 0,
         exact_match: bool = False,
-        monitor_index: int = 0
-    ) -> tuple[Optional[int], Optional[int]]:
+        monitor_index: int = 0,
+        highlight_matches: bool = False
+    ) -> Union[tuple[Optional[int], Optional[int]], list[tuple[int, int]]]:
         """
-        **`Screen().locate_text()`:** Uses OCR to find specific text on the screen and returns its central coordinates.
+        **`Screen().locate_text()`:** Uses OCR to find text and returns coordinates for its matches.
 
         **Description:**
 
-        Leverages the blazing-fast native Windows OCR API to find the location of specific text within the specified region.
+        Leverages the blazing-fast native Windows OCR API to find matching text within the specified region. `match_limit` controls how many matching lines are returned. By default, all matching lines are returned.
+
+        When enabled, matching text rectangles blink for 1 second, remain visible for 1.5 seconds, then disappear. The call waits until the highlights are gone.
 
         **Arguments:**
 
         - **`text` (`str`)**
         - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
+        - **`match_limit` (`int`):** Must be ≥ 0.
         - **`exact_match` (`bool`)**
-        - **`monitor_index` (`int`)**
+        - **`monitor_index` (`int`):** Must be ≥ 0.
+        - **`highlight_matches` (`bool`)**
 
         **Returns:**
 
-        **`tuple[Optional[int], Optional[int]]`**
+        **`Union[tuple[Optional[int], Optional[int]], list[tuple[int, int]]]`:** Format: (x, y) or a list of them.
 
         **Example:**
 
@@ -155,14 +175,203 @@ class Screen:
         x, y = Screen().locate_text(
             text = "Submit",
             region = (250, 250, 500, 500),
+            match_limit = 1,
             exact_match = True,
-            monitor_index = 0
+            monitor_index = 0,
+            highlight_matches = True
         )
+        all_matches = Screen().locate_text(text = "Submit")
         ```
         """
         return _LocateText(
             text = text,
             region = region,
+            match_limit = match_limit,
             exact_match = exact_match,
-            monitor_index = monitor_index
+            monitor_index = monitor_index,
+            highlight_matches = highlight_matches
         ).execute()
+
+    @property
+    def resolution(self) -> tuple[int, int]:
+        """
+        **`Screen().resolution`:** Gets the resolution of the primary screen.
+
+        **Description:**
+
+        Returns the primary screen resolution as a tuple.
+
+        **Returns:**
+
+        **`tuple[int, int]`:** Format: (width, height).
+
+        **Example:**
+
+        ```python
+        width, height = Screen().resolution
+        ```
+        """
+        return _GetResolution().execute()
+
+    @property
+    def width(self) -> int:
+        """
+        **`Screen().width`:** Gets the width of the primary screen.
+
+        **Description:**
+
+        Returns the primary screen width as an integer.
+
+        **Returns:**
+
+        **`int`**
+
+        **Example:**
+
+        ```python
+        width = Screen().width
+        ```
+        """
+        return _GetWidth().execute()
+
+    @property
+    def height(self) -> int:
+        """
+        **`Screen().height`:** Gets the height of the primary screen.
+
+        **Description:**
+
+        Returns the primary screen height as an integer.
+
+        **Returns:**
+
+        **`int`**
+
+        **Example:**
+
+        ```python
+        height = Screen().height
+        ```
+        """
+        return _GetHeight().execute()
+
+    def pixel_color(
+        self, x: int, y: int, format: ColorFormat = "rgb"
+    ) -> Union[tuple[int, int, int], str]:
+        """
+        **`Screen().pixel_color()`:** Gets the RGB or hexadecimal color of a pixel.
+
+        **Description:**
+
+        Returns the color at the specified screen coordinate.
+
+        **Arguments:**
+
+        - **`x` (`int`)**
+        - **`y` (`int`)**
+        - **`format` (`ColorFormat`):** Valid options: `"rgb"`, `"hexadecimal"`. Matching is case-insensitive.
+
+        **Returns:**
+
+        **`Union[tuple[int, int, int], str]`**
+
+        **Example:**
+
+        ```python
+        pixel_color = Screen().pixel_color(x = 250, y = 500, format = "hexadecimal")
+        ```
+        """
+        return _GetPixelColorAt(x, y, format).execute()
+
+    def pixel_matches_color(
+        self,
+        x: int,
+        y: int,
+        expected_color: Union[tuple[int, int, int], str],
+        tolerance: float = 0.9
+    ) -> bool:
+        """
+        **`Screen().pixel_matches_color()`:** Checks whether a pixel matches a color.
+
+        **Description:**
+
+        Compares the pixel at the specified coordinates with the expected color and tolerance.
+
+        **Arguments:**
+
+        - **`x` (`int`)**
+        - **`y` (`int`)**
+        - **`expected_color` (`Union[tuple[int, int, int], str]`):** Format: (R, G, B) or "#RRGGBB".
+        - **`tolerance` (`float`):** Must be ≥ 0 and ≤ 1.
+
+        **Returns:**
+
+        **`bool`**
+
+        **Example:**
+
+        ```python
+        matches = Screen().pixel_matches_color(
+            x = 250, y = 500, expected_color = "#FFFFFF", tolerance = 0.9
+        )
+        ```
+        """
+        return _PixelMatchesColor(x, y, expected_color, tolerance).execute()
+
+    def on_screen(
+        self,
+        x: int,
+        y: int,
+        region: Optional[tuple[int, int, int, int]] = None,
+        monitor_index: int = 0
+    ) -> bool:
+        """
+        **`Screen().on_screen()`:** Checks whether coordinates are within a screen or region.
+
+        **Description:**
+
+        Verifies that the specified coordinates fall inside the designated screen or region.
+
+        **Arguments:**
+
+        - **`x` (`int`)**
+        - **`y` (`int`)**
+        - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
+        - **`monitor_index` (`int`):** Must be ≥ 0.
+
+        **Returns:**
+
+        **`bool`**
+
+        **Example:**
+
+        ```python
+        is_visible = Screen().on_screen(
+            x = 250, y = 500, region = (250, 250, 500, 500), monitor_index = 0
+        )
+        ```
+        """
+        return _IsOnScreen(
+            x, y, region = region, monitor_index = monitor_index
+        ).execute()
+
+    @property
+    def work_area(self) -> tuple[int, int, int, int]:
+        """
+        **`Screen().work_area`:** Gets the primary screen work area, excluding the taskbar.
+
+        **Description:**
+
+        Returns the boundaries of the primary screen's usable work area.
+
+        **Returns:**
+
+        **`tuple[int, int, int, int]`:** Format: (left, top, right, bottom).
+
+        **Example:**
+
+        ```python
+        left, top, right, bottom = Screen().work_area
+        ```
+        """
+        return _GetWorkAreaBounds().execute()

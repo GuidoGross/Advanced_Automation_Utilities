@@ -8,9 +8,15 @@ from ._scroll import _Scroll
 from ._scroll_until import _ScrollUntil
 from ._wander import _Wander
 from ._wander_until import _WanderUntil
+from ._coordinates import _GetCoordinates
+from ._x import _GetX
+from ._y import _GetY
+from ._pixel_color import _GetPixelColor
+from ._pixel_matches_color import _PixelMatchesColor
+from ._on_screen import _IsOnScreen
 from .._queueable_controller import _QueueableController
-from .._typing import MouseButton, ScrollDirection
-from typing import Optional, Self, Callable
+from .._typing import ColorFormat, MouseButton, ScrollDirection
+from typing import Optional, Self, Callable, Union
 
 class Mouse(_QueueableController):
     """
@@ -74,13 +80,13 @@ class Mouse(_QueueableController):
 
         **Description:**
 
-        Sends the physical DOWN signal for the mouse button without releasing it.
+        Sends the physical `DOWN` signal for the mouse button without releasing it.
 
         **Arguments:**
 
         - **`x` (`Optional[int]`)**
         - **`y` (`Optional[int]`)**
-        - **`button` (`MouseButton`):** Valid options: "left", "right", "middle". Matching is case-insensitive.
+        - **`button` (`MouseButton`):** Valid options: `"left"`, `"right"`, `"middle"`. Matching is case-insensitive.
 
         **Returns:**
 
@@ -106,13 +112,13 @@ class Mouse(_QueueableController):
 
         **Description:**
 
-        Sends the physical UP signal for the mouse button.
+        Sends the physical `UP` signal for the mouse button.
 
         **Arguments:**
 
         - **`x` (`Optional[int]`)**
         - **`y` (`Optional[int]`)**
-        - **`button` (`MouseButton`):** Valid options: "left", "right", "middle". Matching is case-insensitive.
+        - **`button` (`MouseButton`):** Valid options: `"left"`, `"right"`, `"middle"`. Matching is case-insensitive.
 
         **Returns:**
 
@@ -146,7 +152,7 @@ class Mouse(_QueueableController):
 
         - **`x` (`Optional[int]`)**
         - **`y` (`Optional[int]`)**
-        - **`button` (`MouseButton`):** Valid options: "left", "right", "middle". Matching is case-insensitive.
+        - **`button` (`MouseButton`):** Valid options: `"left"`, `"right"`, `"middle"`. Matching is case-insensitive.
         - **`clicks` (`int`):** Must be ≥ 0.
 
         **Returns:**
@@ -161,7 +167,7 @@ class Mouse(_QueueableController):
 
         **Tip:**
 
-        Passing `x` and `y` automatically moves the pointer to that location before clicking. It is exactly equivalent to `Mouse().move(x, y).click()`.
+        Passing `x` and `y` automatically moves the pointer to that location before clicking. It is exactly equivalent to `Mouse().move().click()`.
         """
         return self._execute_or_queue(
             _Click(x = x, y = y, button = button, clicks = clicks, physics = self.physics)
@@ -181,7 +187,7 @@ class Mouse(_QueueableController):
 
         - **`x` (`Optional[int]`)**
         - **`y` (`Optional[int]`)**
-        - **`button` (`MouseButton`):** Valid options: "left", "right", "middle". Matching is case-insensitive.
+        - **`button` (`MouseButton`):** Valid options: `"left"`, `"right"`, `"middle"`. Matching is case-insensitive.
 
         **Returns:**
 
@@ -267,7 +273,7 @@ class Mouse(_QueueableController):
         - **`start_y` (`int`)**
         - **`end_x` (`int`)**
         - **`end_y` (`int`)**
-        - **`button` (`MouseButton`):** Valid options: "left", "right", "middle". Matching is case-insensitive.
+        - **`button` (`MouseButton`):** Valid options: `"left"`, `"right"`, `"middle"`. Matching is case-insensitive.
 
         **Returns:**
 
@@ -305,7 +311,7 @@ class Mouse(_QueueableController):
         **Arguments:**
 
         - **`amount` (`int`):** Must be ≥ 0.
-        - **`direction` (`ScrollDirection`):** Valid options are "up", "down", "left", or "right". Matching is case-insensitive.
+        - **`direction` (`ScrollDirection`):** Valid options are `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
 
         **Returns:**
 
@@ -327,6 +333,7 @@ class Mouse(_QueueableController):
         amount: int = 0,
         direction: ScrollDirection = "down",
         timeout: float = 0,
+        additional_wait: float = 0,
         poll_interval: float = 0.1
     ) -> Self:
         """
@@ -340,8 +347,9 @@ class Mouse(_QueueableController):
 
         - **`condition_function` (`Callable[[], bool]`)**
         - **`amount` (`int`):** Must be ≥ 0.
-        - **`direction` (`ScrollDirection`):** Valid options are "up", "down", "left", or "right". Matching is case-insensitive.
+        - **`direction` (`ScrollDirection`):** Valid options are `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
         - **`timeout` (`float`):** Seconds. Must be ≥ 0.
+        - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
         - **`poll_interval` (`float`):** Seconds. Must be > 0.
 
         **Returns:**
@@ -352,10 +360,11 @@ class Mouse(_QueueableController):
 
         ```python
         Mouse().scroll_until(
-            condition_function = lambda: KeyboardInfo().is_pressed("shift"),
+            condition_function = lambda: Keyboard().is_pressed(key = "shift"),
             amount = 1000,
             direction = "down",
             timeout = 5,
+            additional_wait = 0.5,
             poll_interval = 0.1
         )
         ```
@@ -366,6 +375,7 @@ class Mouse(_QueueableController):
                 amount = amount,
                 direction = direction,
                 timeout = timeout,
+                additional_wait = additional_wait,
                 poll_interval = poll_interval,
                 physics = self.physics
             )
@@ -412,6 +422,7 @@ class Mouse(_QueueableController):
         region: Optional[tuple[int, int, int, int]] = None,
         maximum_steps: Optional[int] = None,
         timeout: float = 0,
+        additional_wait: float = 0,
         poll_interval: float = 0.1
     ) -> Self:
         """
@@ -427,6 +438,7 @@ class Mouse(_QueueableController):
         - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
         - **`maximum_steps` (`Optional[int]`):** Must be ≥ 0.
         - **`timeout` (`float`):** Seconds. Must be ≥ 0.
+        - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
         - **`poll_interval` (`float`):** Seconds. Must be > 0.
 
         **Returns:**
@@ -437,10 +449,11 @@ class Mouse(_QueueableController):
 
         ```python
         Mouse().wander_until(
-            condition_function = lambda: KeyboardInfo().is_pressed("shift"),
+            condition_function = lambda: Keyboard().is_pressed(key = "shift"),
             region = (250, 250, 500, 500),
             maximum_steps = 3,
             timeout = 5,
+            additional_wait = 0.5,
             poll_interval = 0.1
         )
         ```
@@ -451,7 +464,155 @@ class Mouse(_QueueableController):
                 region = region,
                 maximum_steps = maximum_steps,
                 timeout = timeout,
+                additional_wait = additional_wait,
                 poll_interval = poll_interval,
                 physics = self.physics
             )
+        )
+
+    @property
+    def coordinates(self) -> tuple[int, int]:
+        """
+        **`Mouse().coordinates`:** Gets the current (X, Y) coordinates of the pointer.
+
+        **Description:**
+
+        Reads the system's pointer position and returns it as a tuple.
+
+        **Returns:**
+
+        **`tuple[int, int]`:** Format: (x, y).
+
+        **Example:**
+
+        ```python
+        x, y = Mouse().coordinates
+        ```
+        """
+        return self._execute_query(_GetCoordinates())
+
+    @property
+    def x(self) -> int:
+        """
+        **`Mouse().x`:** Gets the current X coordinate of the pointer.
+
+        **Description:**
+
+        Reads the system's pointer position and extracts the horizontal coordinate.
+
+        **Returns:**
+
+        **`int`**
+
+        **Example:**
+
+        ```python
+        x = Mouse().x
+        ```
+        """
+        return self._execute_query(_GetX())
+
+    @property
+    def y(self) -> int:
+        """
+        **`Mouse().y`:** Gets the current Y coordinate of the pointer.
+
+        **Description:**
+
+        Reads the system's pointer position and extracts the vertical coordinate.
+
+        **Returns:**
+
+        **`int`**
+
+        **Example:**
+
+        ```python
+        y = Mouse().y
+        ```
+        """
+        return self._execute_query(_GetY())
+
+    def pixel_color(self, format: ColorFormat = "rgb") -> Union[tuple[int, int, int], str]:
+        """
+        **`Mouse().pixel_color()`:** Gets the color of the pixel currently under the pointer.
+
+        **Description:**
+
+        Takes a micro-screenshot of the pixel under the pointer and returns its RGB or hexadecimal color.
+
+        **Arguments:**
+
+        - **`format` (`ColorFormat`):** Valid options: `"rgb"`, `"hexadecimal"`. Matching is case-insensitive.
+
+        **Returns:**
+
+        **`Union[tuple[int, int, int], str]`**
+
+        **Example:**
+
+        ```python
+        pixel_color = Mouse().pixel_color(format = "rgb")
+        ```
+        """
+        return self._execute_query(_GetPixelColor(format = format))
+
+    def pixel_matches_color(
+        self, expected_color: Union[tuple[int, int, int], str], tolerance: float = 0.9
+    ) -> bool:
+        """
+        **`Mouse().pixel_matches_color()`:** Checks whether the pixel under the pointer matches a color.
+
+        **Description:**
+
+        Compares the pixel under the pointer with the expected color using the specified tolerance.
+
+        **Arguments:**
+
+        - **`expected_color` (`Union[tuple[int, int, int], str]`):** Format: (R, G, B) or "#RRGGBB".
+        - **`tolerance` (`float`):** Must be ≥ 0 and ≤ 1.
+
+        **Returns:**
+
+        **`bool`**
+
+        **Example:**
+
+        ```python
+        matches = Mouse().pixel_matches_color(expected_color = "#FFFFFF", tolerance = 0.9)
+        ```
+        """
+        return self._execute_query(
+            _PixelMatchesColor(expected_color = expected_color, tolerance = tolerance)
+        )
+
+    def on_screen(
+        self, region: Optional[tuple[int, int, int, int]] = None, monitor_index: int = 0
+    ) -> bool:
+        """
+        **`Mouse().on_screen()`:** Checks whether the pointer is within a screen or region.
+
+        **Description:**
+
+        Verifies that the current pointer coordinates fall inside the designated screen or region.
+
+        **Arguments:**
+
+        - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
+        - **`monitor_index` (`int`):** Must be ≥ 0.
+
+        **Returns:**
+
+        **`bool`**
+
+        **Example:**
+
+        ```python
+        is_pointer_on_screen = Mouse().on_screen(
+            region = (250, 250, 500, 500), monitor_index = 0
+        )
+        ```
+        """
+        return self._execute_query(
+            _IsOnScreen(region = region, monitor_index = monitor_index)
         )

@@ -2,8 +2,6 @@ from ._keyboard_hook import (
     _KeyboardHookStruct,
     _block_key,
     _blocked_keys,
-    _disable_kill_switch,
-    _enable_kill_switch,
     _ensure_hook,
     _hook_error,
     _hook_function,
@@ -11,9 +9,6 @@ from ._keyboard_hook import (
     _hook_ready_event,
     _hook_thread,
     _is_pressed,
-    _kill_switch_enabled,
-    _kill_switch_key,
-    _kill_switch_modifiers,
     _unblock_key,
     _unhook_if_idle
 )

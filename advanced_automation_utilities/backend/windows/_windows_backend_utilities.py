@@ -10,6 +10,8 @@ _ensure_windows()
 
 import ctypes
 
+_EXECUTABLE_EXTENSIONS = {".exe", ".com", ".bat", ".cmd"}
+
 _user32 = ctypes.WinDLL("user32", use_last_error = True)
 _dpi_initialized = False
 

@@ -6,6 +6,7 @@ import advanced_automation_utilities.timing.timing as timing_module
 import advanced_automation_utilities.timing._timing_action as timing_action_module
 import advanced_automation_utilities.timing._wait as wait_module
 import advanced_automation_utilities.timing._wait_random as wait_random_module
+import advanced_automation_utilities.timing._wait_until as wait_until_module
 from types import SimpleNamespace
 import pytest
 import threading
@@ -13,6 +14,7 @@ import time
 
 def test_timing_facade_and_wait_random(monkeypatch):
     recorded_waits = []
+    recorded_wait_until = []
     monkeypatch.setattr(
         timing_module,
         "_WaitRandom",
@@ -23,11 +25,20 @@ def test_timing_facade_and_wait_random(monkeypatch):
     monkeypatch.setattr(
         timing_module,
         "_WaitUntil",
-        lambda *arguments, **keyword_arguments: SimpleNamespace(execute = lambda: True)
+        lambda *arguments, **keyword_arguments: SimpleNamespace(
+            execute = lambda: recorded_wait_until.append(keyword_arguments) or True
+        )
     )
     assert timing_module.Timing().wait_random(1, 2) is None
-    assert timing_module.Timing().wait_until(lambda: True) is True
+    assert timing_module.Timing().wait_until(lambda: True, additional_wait = 0.5) is True
+    monkeypatch.setattr(
+        timing_module,
+        "_GetTime",
+        lambda: SimpleNamespace(execute = lambda: 1.5)
+    )
+    assert timing_module.Timing().time == 1.5
     assert recorded_waits == [((), {"minimum_duration": 1, "maximum_duration": 2})]
+    assert recorded_wait_until[0]["additional_wait"] == 0.5
     with pytest.raises(ValueError, match = "Minimum duration"): wait_random_module._WaitRandom(2, 1)
 
 def test_abstract_timing_action_probe():
@@ -78,6 +89,41 @@ def test_wait_until_returns_true_as_soon_as_the_condition_becomes_true():
     result = _WaitUntil(becomes_true_on_the_third_check, timeout = 5, poll_interval = 0.01).execute()
     assert result is True
     assert calls["count"] == 3
+
+def test_wait_until_applies_additional_wait_after_the_condition_is_met(monkeypatch):
+    waits = []
+
+    class FakeWait:
+        def __init__(self, duration): self.duration = duration
+
+        def execute(self, stop_event = None): waits.append((self.duration, stop_event))
+
+    stop_event = threading.Event()
+    monkeypatch.setattr(wait_until_module, "_Wait", FakeWait)
+    result = _WaitUntil(lambda: True, additional_wait = 0.5).execute(stop_event = stop_event)
+    assert result is True
+    assert waits == [(0.5, stop_event)]
+    waits.clear()
+
+    class FakeClock:
+        def __init__(self, values): self.values = iter(values)
+
+        @property
+        def time(self): return next(self.values)
+
+    fake_clock = FakeClock((0, 0, 2))
+    monkeypatch.setattr(
+        wait_until_module,
+        "_GetTime",
+        lambda: SimpleNamespace(execute = lambda: fake_clock.time)
+    )
+    result = _WaitUntil(
+        lambda: False, timeout = 1, additional_wait = 0.5, poll_interval = 0.1
+    ).execute()
+    assert result is False
+    assert waits == [(0.1, None)]
+    with pytest.raises(ValueError, match = "Additional wait cannot be negative"):
+        _WaitUntil(lambda: False, additional_wait = -1)
 
 def test_wait_until_returns_false_after_timing_out():
     start_time = time.perf_counter()

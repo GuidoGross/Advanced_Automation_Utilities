@@ -21,7 +21,7 @@ Takes a blazing-fast screenshot using `mss`. Optionally saves it to a file.
 **Arguments:**
 
 - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
-- **`monitor_index` (`int`)**
+- **`monitor_index` (`int`):** Must be ≥ 0.
 - **`save_path` (`Optional[str]`):** Must be a valid file path.
 
 **Returns:**
@@ -48,13 +48,16 @@ Searches for a template image on the screen and returns its central coordinates.
 
 Takes a fast screenshot and uses OpenCV Template Matching (`TM_CCOEFF_NORMED`) to find the image in the specified region.
 
+When enabled, matching rectangles blink for 1 second, remain visible for 1.5 seconds, then disappear. The call waits until the highlight is gone.
+
 **Arguments:**
 
 - **`image_path` (`str`):** Must be a valid file path.
 - **`confidence` (`float`):** Must be ≥ 0 and ≤ 1.
-- **`limit` (`int`):** Must be ≥ 0.
+- **`match_limit` (`int`):** Must be ≥ 0.
 - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
-- **`monitor_index` (`int`)**
+- **`monitor_index` (`int`):** Must be ≥ 0.
+- **`highlight_matches` (`bool`)**
 
 **Returns:**
 
@@ -66,41 +69,10 @@ Takes a fast screenshot and uses OpenCV Template Matching (`TM_CCOEFF_NORMED`) t
 x, y = Screen().locate_image(
     image_path = "button.png",
     confidence = 0.9,
-    limit = 1,
+    match_limit = 1,
     region = (250, 250, 500, 500),
-    monitor_index = 0
-)
-```
-
----
-
-### **`Screen().locate_text()`**
-
-Uses OCR to find specific text on the screen and returns its central coordinates.
-
-**Description:**
-
-Leverages the blazing-fast native Windows OCR API to find the location of specific text within the specified region.
-
-**Arguments:**
-
-- **`text` (`str`)**
-- **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
-- **`exact_match` (`bool`)**
-- **`monitor_index` (`int`)**
-
-**Returns:**
-
-**`tuple[Optional[int], Optional[int]]`**
-
-**Example:**
-
-```python
-x, y = Screen().locate_text(
-    text = "Submit",
-    region = (250, 250, 500, 500),
-    exact_match = True,
-    monitor_index = 0
+    monitor_index = 0,
+    highlight_matches = True
 )
 ```
 
@@ -117,7 +89,7 @@ Leverages the blazing-fast native Windows OCR API to extract all readable text f
 **Arguments:**
 
 - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
-- **`monitor_index` (`int`)**
+- **`monitor_index` (`int`):** Must be ≥ 0.
 
 **Returns:**
 
@@ -131,13 +103,52 @@ text = Screen().read_text(region = (250, 250, 500, 500), monitor_index = 0)
 
 ---
 
-### **`ScreenInfo().resolution`**
+### **`Screen().locate_text()`**
+
+Uses OCR to find text and returns coordinates for its matches.
+
+**Description:**
+
+Leverages the blazing-fast native Windows OCR API to find matching text within the specified region. `match_limit` controls how many matching lines are returned. By default, all matching lines are returned.
+
+When enabled, matching text rectangles blink for 1 second, remain visible for 1.5 seconds, then disappear. The call waits until the highlights are gone.
+
+**Arguments:**
+
+- **`text` (`str`)**
+- **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
+- **`match_limit` (`int`):** Must be ≥ 0.
+- **`exact_match` (`bool`)**
+- **`monitor_index` (`int`):** Must be ≥ 0.
+- **`highlight_matches` (`bool`)**
+
+**Returns:**
+
+**`Union[tuple[Optional[int], Optional[int]], list[tuple[int, int]]]`:** Format: (x, y) or a list of them.
+
+**Example:**
+
+```python
+x, y = Screen().locate_text(
+    text = "Submit",
+    region = (250, 250, 500, 500),
+    match_limit = 1,
+    exact_match = True,
+    monitor_index = 0,
+    highlight_matches = True
+)
+all_matches = Screen().locate_text(text = "Submit")
+```
+
+---
+
+### **`Screen().resolution`**
 
 Gets the resolution of the primary screen.
 
 **Description:**
 
-Returns the resolution of the primary screen as a tuple.
+Returns the primary screen resolution as a tuple.
 
 **Returns:**
 
@@ -146,18 +157,18 @@ Returns the resolution of the primary screen as a tuple.
 **Example:**
 
 ```python
-width, height = ScreenInfo().resolution
+width, height = Screen().resolution
 ```
 
 ---
 
-### **`ScreenInfo().width`**
+### **`Screen().width`**
 
 Gets the width of the primary screen.
 
 **Description:**
 
-Returns only the width of the primary screen as an integer.
+Returns the primary screen width as an integer.
 
 **Returns:**
 
@@ -166,18 +177,18 @@ Returns only the width of the primary screen as an integer.
 **Example:**
 
 ```python
-width = ScreenInfo().width
+width = Screen().width
 ```
 
 ---
 
-### **`ScreenInfo().height`**
+### **`Screen().height`**
 
 Gets the height of the primary screen.
 
 **Description:**
 
-Returns only the height of the primary screen as an integer.
+Returns the primary screen height as an integer.
 
 **Returns:**
 
@@ -186,44 +197,44 @@ Returns only the height of the primary screen as an integer.
 **Example:**
 
 ```python
-height = ScreenInfo().height
+height = Screen().height
 ```
 
 ---
 
-### **`ScreenInfo().pixel_color()`**
+### **`Screen().pixel_color()`**
 
-Gets the RGB or hexadecimal color of a specific pixel coordinate.
+Gets the RGB or hexadecimal color of a pixel.
 
 **Description:**
 
-Returns the color of the pixel at the specified coordinates on RGB or hexadecimal format.
+Returns the color at the specified screen coordinate.
 
 **Arguments:**
 
 - **`x` (`int`)**
 - **`y` (`int`)**
-- **`format` (`ColorFormat`):** Valid options: "rgb", "hexadecimal". Matching is case-insensitive.
+- **`format` (`ColorFormat`):** Valid options: `"rgb"`, `"hexadecimal"`. Matching is case-insensitive.
 
 **Returns:**
 
-**`Union[tuple[int, int, int], str]`:** Format: (R, G, B) for "rgb" or "#RRGGBB" for "hexadecimal".
+**`Union[tuple[int, int, int], str]`**
 
 **Example:**
 
 ```python
-pixel_color = ScreenInfo().pixel_color(x = 250, y = 500, format = "hexadecimal")
+pixel_color = Screen().pixel_color(x = 250, y = 500, format = "hexadecimal")
 ```
 
 ---
 
-### **`ScreenInfo().pixel_matches_color()`**
+### **`Screen().pixel_matches_color()`**
 
-Checks if a pixel matches a specific color with a given tolerance.
+Checks whether a pixel matches a color.
 
 **Description:**
 
-Compares the color of the pixel at the specified coordinates with the expected color. If a tolerance is provided, the function will return True if all RGB channels are within the tolerance range.
+Compares the pixel at the specified coordinates with the expected color and tolerance.
 
 **Arguments:**
 
@@ -239,27 +250,27 @@ Compares the color of the pixel at the specified coordinates with the expected c
 **Example:**
 
 ```python
-matches = ScreenInfo().pixel_matches_color(
-    x = 250, y = 500, expected_color = "#FFFFFF", tolerance = 1
+matches = Screen().pixel_matches_color(
+    x = 250, y = 500, expected_color = "#FFFFFF", tolerance = 0.9
 )
 ```
 
 ---
 
-### **`ScreenInfo().on_screen()`**
+### **`Screen().on_screen()`**
 
-Checks if the given coordinates are within the bounds of a screen or region.
+Checks whether coordinates are within a screen or region.
 
 **Description:**
 
-Verifies if the specified (x, y) coordinates fall inside the designated screen or region.
+Verifies that the specified coordinates fall inside the designated screen or region.
 
 **Arguments:**
 
 - **`x` (`int`)**
 - **`y` (`int`)**
 - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
-- **`monitor_index` (`int`)**
+- **`monitor_index` (`int`):** Must be ≥ 0.
 
 **Returns:**
 
@@ -268,18 +279,20 @@ Verifies if the specified (x, y) coordinates fall inside the designated screen o
 **Example:**
 
 ```python
-is_visible = ScreenInfo().on_screen(x = 250, y = 500, monitor_index = 0)
+is_visible = Screen().on_screen(
+    x = 250, y = 500, region = (250, 250, 500, 500), monitor_index = 0
+)
 ```
 
 ---
 
-### **`ScreenInfo().work_area`**
+### **`Screen().work_area`**
 
-Gets the primary screen's work area, excluding the taskbar.
+Gets the primary screen work area, excluding the taskbar.
 
 **Description:**
 
-Returns the boundaries of the primary screen's usable work area. This excludes the Windows taskbar and any other docked desktop toolbars, providing the exact coordinates of the space available for applications and windows.
+Returns the boundaries of the primary screen's usable work area.
 
 **Returns:**
 
@@ -288,5 +301,5 @@ Returns the boundaries of the primary screen's usable work area. This excludes t
 **Example:**
 
 ```python
-left, top, right, bottom = ScreenInfo().work_area
+left, top, right, bottom = Screen().work_area
 ```

@@ -6,7 +6,7 @@ if script_directory in sys.path: sys.path.remove(script_directory)
 parent_directory = os.path.dirname(script_directory)
 if parent_directory not in sys.path: sys.path.insert(0, parent_directory)
 
-from advanced_automation_utilities import Keyboard, KeyboardInfo, Timing, Sound
+from advanced_automation_utilities import Keyboard, Timing, Sound
 from tui_utilities import clear_console, header, print
 
 def update_test_state(title, running):
@@ -24,7 +24,6 @@ def update_test_state(title, running):
 
 def start_stop_script(test_function, title):
     keyboard = Keyboard()
-    keyboard_info = KeyboardInfo()
     sound = Sound()
     timing = Timing()
     running = False
@@ -32,19 +31,19 @@ def start_stop_script(test_function, title):
     keyboard.block_key("f1")
     keyboard.block_key("f2")
     while True:
-        if keyboard_info.is_pressed("f2"):
-            with sound.asynchronous() as sound_task: sound.play_beep_sound(500, 0.25)
+        if keyboard.is_pressed("f2"):
+            sound.asynchronous(lambda: sound.play_beep_sound(500, 0.25))
             break
-        if keyboard_info.is_pressed("f1"):
+        if keyboard.is_pressed("f1"):
             running = not running
             update_test_state(title, running)
-            with sound.asynchronous() as sound_task: sound.play_beep_sound(1000, 0.25)
-            while keyboard_info.is_pressed("f1"): timing.wait(0.01)
+            sound.asynchronous(lambda: sound.play_beep_sound(1000, 0.25))
+            while keyboard.is_pressed("f1"): timing.wait(0.01)
             if running:
                 test_function()
                 running = False
                 update_test_state(title, running)
-                with sound.asynchronous() as sound_task: sound.play_beep_sound(500, 0.25)
+                sound.asynchronous(lambda: sound.play_beep_sound(500, 0.25))
         timing.wait(0.05)
     keyboard.unblock_key("f1")
     keyboard.unblock_key("f2")

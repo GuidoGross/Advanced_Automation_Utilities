@@ -1,6 +1,7 @@
 from ._wait import _Wait
 from ._wait_random import _WaitRandom
 from ._wait_until import _WaitUntil
+from ._time import _GetTime
 from typing import Callable
 
 class Timing:
@@ -70,6 +71,7 @@ class Timing:
         self,
         condition_function: Callable[[], bool],
         timeout: float = 0,
+        additional_wait: float = 0,
         poll_interval: float = 0.1
     ) -> bool:
         """
@@ -83,6 +85,7 @@ class Timing:
 
         - **`condition_function` (`Callable[[], bool]`)**
         - **`timeout` (`float`):** Seconds. Must be ≥ 0.
+        - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
         - **`poll_interval` (`float`):** Seconds. Must be > 0.
 
         **Returns:**
@@ -93,8 +96,9 @@ class Timing:
 
         ```python
         Timing().wait_until(
-            condition_function = lambda: KeyboardInfo().is_pressed("shift"),
+            condition_function = lambda: Keyboard().is_pressed(key = "shift"),
             timeout = 10,
+            additional_wait = 0.5,
             poll_interval = 0.1
         )
         ```
@@ -102,5 +106,27 @@ class Timing:
         return _WaitUntil(
             condition_function = condition_function,
             timeout = timeout,
+            additional_wait = additional_wait,
             poll_interval = poll_interval
         ).execute()
+
+    @property
+    def time(self) -> float:
+        """
+        **`Timing().time`:** Gets the current time in seconds.
+
+        **Description:**
+
+        Returns the high-resolution performance counter value.
+
+        **Returns:**
+
+        **`float`**
+
+        **Example:**
+
+        ```python
+        current_time = Timing().time
+        ```
+        """
+        return _GetTime().execute()

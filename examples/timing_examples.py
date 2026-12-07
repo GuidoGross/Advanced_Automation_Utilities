@@ -7,7 +7,7 @@ parent_directory = os.path.dirname(script_directory)
 if parent_directory not in sys.path: sys.path.insert(0, parent_directory)
 
 from examples.examples_utilities import start_stop_script
-from advanced_automation_utilities import KeyboardInfo, Timing, TimingInfo, measure_time
+from advanced_automation_utilities import Keyboard, Timing, measure_time
 from tui_utilities import (
     set_window_title,
     maximize_window,
@@ -56,7 +56,7 @@ def test_wait():
 
 def test_wait_random():
     timing = Timing()
-    timing_info = TimingInfo()
+    timing_info = Timing()
     header("Wait randomly")
     lower_waiting_time = 1
     upper_waiting_time = 5
@@ -79,7 +79,7 @@ def test_wait_random():
 def test_wait_until():
     def _test():
         timing = Timing()
-        keyboard_info = KeyboardInfo()
+        keyboard = Keyboard()
         header("Wait by condition")
         print([
             ("Waiting up to a maximum of 5 seconds for you to press the ", {}),
@@ -87,14 +87,14 @@ def test_wait_until():
             (" key...\n", {})
         ], alignment = "center")
 
-        def condition(): return keyboard_info.is_pressed("space")
+        def condition(): return keyboard.is_pressed("space")
 
         success = timing.wait_until(condition, timeout = 5)
         if success:
             wait_for_key(text = "")
             success_message("You pressed the \"Space\" key in time")
         else: error_message("You didn't press the \"Space\" key in time")
-        while keyboard_info.is_pressed("space"): timing.wait(0.01)
+        while keyboard.is_pressed("space"): timing.wait(0.01)
     start_stop_script(_test, "Wait by condition")
 
 def test_measure_time():

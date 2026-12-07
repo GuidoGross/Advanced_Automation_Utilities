@@ -29,6 +29,7 @@
 - `mss` (v10.2.0 or higher)
 - `numpy` (v2.2.0 or higher)
 - `opencv-python` (v4.10.0 or higher)
+- `pillow` (v12.3.0 or higher)
 - `psutil` (v6.0.0 or higher)
 - `tui_utilities` (v1.9.17 or higher)
 - `winrt-Windows.Foundation` (v3.2.0 or higher)
@@ -89,12 +90,17 @@ Windows 10 or higher.
 
 ```python
 from advanced_automation_utilities import (
-    Mouse, MouseInfo, MousePhysics,
-    Keyboard, KeyboardInfo, KeyboardPhysics,
-    Screen, ScreenInfo,
-    Timing, TimingInfo,
+    Mouse, MousePhysics,
+    Keyboard, KeyboardPhysics,
+    Screen,
+    Timing,
     Sound,
-    System, SystemInfo
+    Clipboard,
+    Process,
+    File,
+    Window,
+    Power,
+    KillSwitch
 )
 ```
 
@@ -109,7 +115,12 @@ The full documentation, API references, and examples are in the **[GitHub Wiki](
 - **[Screen](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Screen)**: OCR text reading, image location, and pixel colors.
 - **[Timing](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Timing)**: smart delays, random delays, and performance measuring.
 - **[Sound](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Sound)**: system sounds, TTS and audio files.
-- **[System](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/System)**: process management, window management and kill-switch.
+- **[Clipboard](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Clipboard)**: read and write clipboard text, images, files and custom formats.
+- **[Process](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Process)**: start, terminate and inspect processes.
+- **[File](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/File)**: open, create, delete, copy and move files or folders.
+- **[Window](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Window)**: activate and manage application windows.
+- **[Power](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Power)**: control Windows session and power state.
+- **[KillSwitch](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/KillSwitch)**: interrupt automation with an emergency shortcut active by default.
 - **[Asynchrony](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Asynchrony)**: non-blocking parallel executions.
 - **[Physics](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Physics)**: human-like mouse and keyboard behaviors.
 - **[Exceptions](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Exceptions)**: library-specific errors.

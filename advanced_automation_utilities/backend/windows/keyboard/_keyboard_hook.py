@@ -3,7 +3,7 @@ from .._windows_backend_utilities import _ensure_windows
 _ensure_windows()
 
 from . import _keyboard_utilities
-from ...._kill_switch_event import trigger_kill_switch
+from ..kill_switch import _kill_switch
 from ctypes import wintypes
 import threading
 import ctypes
@@ -15,9 +15,6 @@ _hook_function = None
 _hook_thread = None
 _hook_ready_event = threading.Event()
 _hook_error = 0
-_kill_switch_enabled = False
-_kill_switch_key = 0
-_kill_switch_modifiers = []
 _HookProcedure = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
 _user32 = _keyboard_utilities._user32
 _user32.SetWindowsHookExW.argtypes = [ctypes.c_int, _HookProcedure, wintypes.HINSTANCE, wintypes.DWORD]
@@ -59,26 +56,6 @@ def _unblock_key(key):
         if virtual_key_code in _blocked_keys: _blocked_keys.remove(virtual_key_code)
     _unhook_if_idle()
 
-def _enable_kill_switch(keys):
-    global _kill_switch_enabled, _kill_switch_key, _kill_switch_modifiers
-    if not keys: return
-    main_result = _keyboard_utilities._get_virtual_key_code(keys[-1])
-    if not main_result: return
-    main_key, _ = main_result
-    modifiers = []
-    for modifier in keys[:-1]:
-        modifier_result = _keyboard_utilities._get_virtual_key_code(modifier)
-        if modifier_result: modifiers.append(modifier_result[0])
-    _kill_switch_key = main_key
-    _kill_switch_modifiers = modifiers
-    _kill_switch_enabled = True
-    _ensure_hook()
-
-def _disable_kill_switch():
-    global _kill_switch_enabled
-    _kill_switch_enabled = False
-    _unhook_if_idle()
-
 def _ensure_hook():
     global _hook_thread
     if _hook_thread is None or not _hook_thread.is_alive():
@@ -100,15 +77,7 @@ def _hook_worker():
             is_injected = (flags & _keyboard_utilities._INJECTED) != 0
             if window_message in (_keyboard_utilities._WINDOW_MESSAGE_KEY_DOWN, _keyboard_utilities._WINDOW_MESSAGE_SYSTEM_KEY_DOWN):
                 _key_states[virtual_key] = True
-                if _kill_switch_enabled and virtual_key == _kill_switch_key:
-                    all_modifiers_pressed = True
-                    for modifier in _kill_switch_modifiers:
-                        if not _key_states.get(modifier, False) and not (user32.GetAsyncKeyState(modifier) & _keyboard_utilities._KEY_PRESSED):
-                            all_modifiers_pressed = False
-                            break
-                    if all_modifiers_pressed:
-                        trigger_kill_switch()
-                        return 1
+                if _kill_switch._handle_key_down(virtual_key, _key_states, user32): return 1
             elif window_message in (_keyboard_utilities._WINDOW_MESSAGE_KEY_UP, _keyboard_utilities._WINDOW_MESSAGE_SYSTEM_KEY_UP):
                 _key_states[virtual_key] = False
             if virtual_key in _blocked_keys and not is_injected: return 1
@@ -129,7 +98,7 @@ def _hook_worker():
 def _unhook_if_idle():
     global _hook_id, _hook_function, _hook_thread
     user32 = _keyboard_utilities._user32
-    if not _blocked_keys and not _kill_switch_enabled and _hook_id:
+    if not _blocked_keys and not _kill_switch._is_enabled() and _hook_id:
         user32.UnhookWindowsHookEx(_hook_id)
         if _hook_thread and _hook_thread.is_alive():
             user32.PostThreadMessageW(_hook_thread.native_id, 0x0012, 0, 0)

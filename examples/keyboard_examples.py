@@ -7,7 +7,7 @@ parent_directory = os.path.dirname(script_directory)
 if parent_directory not in sys.path: sys.path.insert(0, parent_directory)
 
 from examples.examples_utilities import start_stop_script
-from advanced_automation_utilities import Keyboard, KeyboardInfo, KeyboardPhysics, KEYBOARD_NORMAL
+from advanced_automation_utilities import Keyboard, KeyboardPhysics, KEYBOARD_NORMAL
 from tui_utilities import (
     set_window_title, maximize_window, menu, confirm_exit, print, header, wait_for_key
 )
@@ -70,9 +70,9 @@ def test_write():
 
 def test_is_key_pressed():
     def is_key_pressed():
-        keyboard_info = KeyboardInfo()
+        keyboard = Keyboard()
         header("Is \"space\" key pressed?")
-        is_pressed = keyboard_info.is_pressed("space")
+        is_pressed = keyboard.is_pressed("space")
         print([
             ("The \"space\" key ", {}),
             (
