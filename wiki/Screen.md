@@ -48,7 +48,7 @@ Searches for a template image on the screen and returns its central coordinates.
 
 Takes a fast screenshot and uses OpenCV Template Matching (`TM_CCOEFF_NORMED`) to find the image in the specified region.
 
-When enabled, matching rectangles blink for 1 second, remain visible for 1.5 seconds, then disappear. The call waits until the highlight is gone.
+When enabled, each match is drawn as a green, unfilled outline for a few seconds. The overlay is displayed asynchronously and temporarily hidden during screen captures performed by the library.
 
 **Arguments:**
 
@@ -109,9 +109,9 @@ Uses OCR to find text and returns coordinates for its matches.
 
 **Description:**
 
-Leverages the blazing-fast native Windows OCR API to find matching text within the specified region. `match_limit` controls how many matching lines are returned. By default, all matching lines are returned.
+Leverages the blazing-fast native Windows OCR API to find matching text within the specified region. `match_limit` controls how many matching lines are returned. By default, only the first matching line is returned.
 
-When enabled, matching text rectangles blink for 1 second, remain visible for 1.5 seconds, then disappear. The call waits until the highlights are gone.
+When enabled, each match is drawn as a green, unfilled outline for a few seconds. The overlay is displayed asynchronously and temporarily hidden during screen captures performed by the library.
 
 **Arguments:**
 
@@ -137,7 +137,6 @@ x, y = Screen().locate_text(
     monitor_index = 0,
     highlight_matches = True
 )
-all_matches = Screen().locate_text(text = "Submit")
 ```
 
 ---

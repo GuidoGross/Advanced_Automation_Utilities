@@ -63,6 +63,29 @@ def test_screen_backend_reads_pixels_work_areas_and_screenshots(monkeypatch):
     assert screen_capture_backend._take_screenshot(save_path = "screen.png") is capture.screenshot
     assert image_writes == [("screen.png", "bgr:bgra:4")]
 
+@pytest.mark.parametrize("fail", [False, True])
+def test_screen_capture_temporarily_hides_highlights(monkeypatch, fail):
+    visible_windows = {123}
+
+    class Capture(_Capture):
+        def grab(self, screen):
+            assert visible_windows == set()
+            if fail: raise RuntimeError("Capture failed.")
+            return super().grab(screen)
+
+    capture = Capture([{"left": 0, "top": 0, "width": 1, "height": 1}])
+    monkeypatch.setattr(highlight_module, "_ACTIVE_HIGHLIGHT_WINDOWS", {123})
+    monkeypatch.setattr(highlight_module, "_show_window", lambda handle, command: (
+        visible_windows.discard(handle)
+        if command == highlight_module._SW_HIDE else visible_windows.add(handle)
+    ))
+    monkeypatch.setattr(screen_capture_backend.mss, "MSS", lambda: capture)
+    if fail:
+        with pytest.raises(RuntimeError, match = "Capture failed"):
+            screen_capture_backend._take_screenshot()
+    else: assert screen_capture_backend._take_screenshot() is capture.screenshot
+    assert visible_windows == {123}
+
 def test_screen_backend_adjusts_coordinates_and_locates_image_without_real_files(monkeypatch):
     capture = _Capture([
         {"left": 0, "top": 0, "width": 1, "height": 1},
@@ -117,14 +140,17 @@ def test_screen_backend_adjusts_coordinates_and_locates_image_without_real_files
     with pytest.raises(ValueError, match = "Failed to read image"):
         image_search_backend._locate_image("ignored.png", 0.9, 1, None, 0)
 
-def test_highlight_rectangles_blink_then_remain_visible(monkeypatch):
+def test_highlight_rectangles_runs_asynchronously_and_blinks_unfilled_outlines(monkeypatch):
     elapsed_milliseconds = [0]
     root_calls = []
     rectangle_calls = []
     rectangle_states = []
     callbacks = []
     root_destroyed = []
+    root_quit = []
     window_styles = []
+    window_handles = []
+    threads = []
 
     class FakeRoot:
         def overrideredirect(self, value): root_calls.append(("overrideredirect", value))
@@ -139,14 +165,16 @@ def test_highlight_rectangles_blink_then_remain_visible(monkeypatch):
 
         def update_idletasks(self): root_calls.append(("update_idletasks",))
 
-        def winfo_id(self): return 123
+        def wm_frame(self): return "0x7b"
 
         def deiconify(self): root_calls.append(("deiconify",))
+
+        def quit(self): root_quit.append(True)
 
         def after(self, delay, callback): callbacks.append((delay, callback))
 
         def mainloop(self):
-            while callbacks and not root_destroyed:
+            while callbacks and not root_quit:
                 delay, callback = callbacks.pop(0)
                 elapsed_milliseconds[0] += delay
                 callback()
@@ -163,6 +191,14 @@ def test_highlight_rectangles_blink_then_remain_visible(monkeypatch):
         def itemconfigure(self, rectangle_id, **arguments):
             rectangle_states.append((rectangle_id, arguments["state"]))
 
+    class FakeThread:
+        def __init__(self, target, args, daemon):
+            self.target = target
+            self.args = args
+            self.daemon = daemon
+
+        def start(self): threads.append(self)
+
     root = FakeRoot()
     canvas = FakeCanvas()
     monkeypatch.setattr(
@@ -170,28 +206,81 @@ def test_highlight_rectangles_blink_then_remain_visible(monkeypatch):
         "tkinter",
         SimpleNamespace(Tk = lambda: root, Canvas = lambda *args, **kwargs: canvas)
     )
+    monkeypatch.setattr(highlight_module, "threading", SimpleNamespace(Thread = FakeThread))
     monkeypatch.setattr(highlight_module, "_get_window_long", lambda *args: 0)
-    monkeypatch.setattr(
-        highlight_module,
-        "_set_window_long",
-        lambda window, index, style: window_styles.append(style) or 0
-    )
+
+    def set_window_long(window, index, style):
+        assert index == highlight_module._GWL_EXSTYLE
+        window_handles.append(window)
+        window_styles.append(style)
+        return 0
+
+    monkeypatch.setattr(highlight_module, "_set_window_long", set_window_long)
     highlight_module._highlight_rectangles([(100, 200, 130, 240), (120, 210, 150, 260)])
+    assert len(threads) == 1
+    assert threads[0].daemon is True
+    assert root_calls == []
+    threads[0].target(*threads[0].args)
     assert ("geometry", "50x60+100+200") in root_calls
     assert rectangle_calls == [
-        ((0, 0, 30, 40), {"outline": "#ff0000", "width": 3}),
-        ((20, 10, 50, 60), {"outline": "#ff0000", "width": 3})
+        ((0, 0, 30, 40), {"outline": "#00ff00", "fill": "", "width": 3}),
+        ((20, 10, 50, 60), {"outline": "#00ff00", "fill": "", "width": 3})
     ]
     assert any(state == "hidden" for _, state in rectangle_states)
     assert rectangle_states[-1] == (2, "normal")
     assert elapsed_milliseconds[0] == 2500
+    assert root_quit == [True]
     assert root_destroyed == [True]
+    assert window_handles == [123]
     assert window_styles == [
         highlight_module._WS_EX_TRANSPARENT
         | highlight_module._WS_EX_TOOLWINDOW
         | highlight_module._WS_EX_LAYERED
         | highlight_module._WS_EX_NOACTIVATE
     ]
+
+def test_highlight_rectangles_destroys_the_window_when_tk_mainloop_fails(monkeypatch):
+    root_destroyed = []
+
+    class FakeRoot:
+        def overrideredirect(self, value): pass
+
+        def attributes(self, *arguments): pass
+
+        def wm_attributes(self, *arguments): pass
+
+        def configure(self, **arguments): pass
+
+        def geometry(self, value): pass
+
+        def update_idletasks(self): pass
+
+        def wm_frame(self): return "0x7b"
+
+        def deiconify(self): pass
+
+        def quit(self): pass
+
+        def after(self, delay, callback): pass
+
+        def mainloop(self): raise RuntimeError("Tk event loop failed.")
+
+        def destroy(self): root_destroyed.append(True)
+
+    class FakeCanvas:
+        def pack(self, **arguments): pass
+
+        def create_rectangle(self, *arguments, **keyword_arguments): return 1
+
+    monkeypatch.setattr(
+        highlight_module,
+        "tkinter",
+        SimpleNamespace(Tk = FakeRoot, Canvas = lambda *args, **kwargs: FakeCanvas())
+    )
+    monkeypatch.setattr(highlight_module, "_set_window_click_through", lambda window: None)
+    with pytest.raises(RuntimeError, match = "Tk event loop failed"):
+        highlight_module._show_highlight_rectangles([(0, 0, 10, 10)])
+    assert root_destroyed == [True]
 
 def test_highlight_rectangles_returns_without_creating_a_window_when_empty():
     assert highlight_module._highlight_rectangles([]) is None

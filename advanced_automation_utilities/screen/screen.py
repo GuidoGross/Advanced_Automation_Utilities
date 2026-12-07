@@ -74,7 +74,7 @@ class Screen:
 
         Takes a fast screenshot and uses OpenCV Template Matching (`TM_CCOEFF_NORMED`) to find the image in the specified region.
 
-        When enabled, matching rectangles blink for 1 second, remain visible for 1.5 seconds, then disappear. The call waits until the highlight is gone.
+        When enabled, each match is drawn as a green, unfilled outline for a few seconds. The overlay is displayed asynchronously and temporarily hidden during screen captures performed by the library.
 
         **Arguments:**
 
@@ -142,7 +142,7 @@ class Screen:
         self,
         text: str,
         region: Optional[tuple[int, int, int, int]] = None,
-        match_limit: int = 0,
+        match_limit: int = 1,
         exact_match: bool = False,
         monitor_index: int = 0,
         highlight_matches: bool = False
@@ -152,9 +152,9 @@ class Screen:
 
         **Description:**
 
-        Leverages the blazing-fast native Windows OCR API to find matching text within the specified region. `match_limit` controls how many matching lines are returned. By default, all matching lines are returned.
+        Leverages the blazing-fast native Windows OCR API to find matching text within the specified region. `match_limit` controls how many matching lines are returned. By default, only the first matching line is returned.
 
-        When enabled, matching text rectangles blink for 1 second, remain visible for 1.5 seconds, then disappear. The call waits until the highlights are gone.
+        When enabled, each match is drawn as a green, unfilled outline for a few seconds. The overlay is displayed asynchronously and temporarily hidden during screen captures performed by the library.
 
         **Arguments:**
 
@@ -180,7 +180,6 @@ class Screen:
             monitor_index = 0,
             highlight_matches = True
         )
-        all_matches = Screen().locate_text(text = "Submit")
         ```
         """
         return _LocateText(

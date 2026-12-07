@@ -74,7 +74,7 @@ def test_screen_facade_delegates_to_actions(monkeypatch):
     recorded_calls_by_name = {name: call for name, *call in recorded_calls}
     assert recorded_calls_by_name["image"][1]["match_limit"] == 1
     assert recorded_calls_by_name["image"][1]["highlight_matches"] is False
-    assert recorded_calls_by_name["text"][1]["match_limit"] == 0
+    assert recorded_calls_by_name["text"][1]["match_limit"] == 1
     assert recorded_calls_by_name["text"][1]["highlight_matches"] is False
 
 def test_abstract_screen_action_probe():
@@ -221,6 +221,7 @@ def test_locate_image_delegates_with_every_argument(tmp_path, monkeypatch):
         highlight_matches = True
     ).execute()
     assert captured_calls["arguments"] == (str(dummy_image_path), 0.8, 3, (0, 0, 10, 10), 1, True)
+    assert _LocateImage(str(dummy_image_path)).match_limit == 1
 
 def test_locate_image_rejects_a_missing_file(tmp_path):
     missing_path = tmp_path / "does_not_exist.png"
@@ -258,7 +259,7 @@ def test_locate_text_handles_all_strings(text, fake_screen):
     if not text.strip():
         with pytest.raises(ValueError): _locate_text._LocateText(text, exact_match = False).execute()
     else:
-        coordinates = _locate_text._LocateText(text, exact_match = False).execute()
+        coordinates = _locate_text._LocateText(text, exact_match = False, match_limit = 0).execute()
         assert coordinates == []
 
 def test_locate_text_matches_a_distinct_word_not_a_substring_of_its_neighbor(monkeypatch):
@@ -270,7 +271,7 @@ def test_locate_text_matches_a_distinct_word_not_a_substring_of_its_neighbor(mon
         )
     )
     coordinates = locate_text_module._LocateText("on", exact_match = False).execute()
-    assert coordinates == [(220, 20)]
+    assert coordinates == (220, 20)
 
 def test_locate_text_finds_the_center_of_a_multi_word_phrase(monkeypatch):
     monkeypatch.setattr(
@@ -281,7 +282,7 @@ def test_locate_text_finds_the_center_of_a_multi_word_phrase(monkeypatch):
         )
     )
     coordinates = locate_text_module._LocateText("Save as", exact_match = False).execute()
-    assert coordinates == [(175, 20)]
+    assert coordinates == (175, 20)
 
 def test_locate_text_exact_match_true_positive(monkeypatch):
     monkeypatch.setattr(
@@ -303,7 +304,7 @@ def test_locate_text_exact_match_requires_the_whole_line_not_a_substring(monkeyp
         )
     )
     coordinates = locate_text_module._LocateText("Submit", exact_match = True).execute()
-    assert coordinates == []
+    assert coordinates == (None, None)
     assert locate_text_module._LocateText(
         "Submit", match_limit = 1, exact_match = True
     ).execute() == (None, None)
@@ -328,14 +329,13 @@ def test_locate_text_returns_multiple_matches_up_to_match_limit(monkeypatch):
     highlighted_rectangles = []
     monkeypatch.setattr(locate_text_module, "_highlight_rectangles", highlighted_rectangles.extend)
     all_matches = [(25, 20), (65, 50), (105, 80)]
-    assert locate_text_module._LocateText("target").execute() == all_matches
+    assert locate_text_module._LocateText("target").execute() == (25, 20)
+    assert locate_text_module._LocateText("target", match_limit = 0).execute() == all_matches
     assert locate_text_module._LocateText("target", match_limit = 2).execute() == [(25, 20), (65, 50)]
     assert locate_text_module._LocateText(
         "target", match_limit = 2, highlight_matches = True
     ).execute() == [(25, 20), (65, 50)]
     assert highlighted_rectangles == [(10, 10, 40, 30), (50, 40, 80, 60)]
-    assert locate_text_module._LocateText("target", match_limit = 0).execute() == all_matches
-
 def test_locate_text_line_and_word_filtering(monkeypatch):
     bounding_box = SimpleNamespace(x = 2, y = 3, width = 4, height = 5)
     unmatched_line = SimpleNamespace(text = "other", words = [])
@@ -356,7 +356,7 @@ def test_locate_text_line_and_word_filtering(monkeypatch):
     monkeypatch.setattr(
         locate_text_module, "_adjust_coordinates_for_region", lambda x, y, *args: (x, y)
     )
-    assert locate_text_module._LocateText("target").execute() == [(4, 5.5)]
+    assert locate_text_module._LocateText("target", match_limit = 0).execute() == [(4, 5.5)]
     exact_mismatch_line = SimpleNamespace(text = "almost", words = [])
     exact_match_line = SimpleNamespace(
         text = "Exact", words = [SimpleNamespace(text = "different", bounding_rect = bounding_box)]
@@ -366,7 +366,9 @@ def test_locate_text_line_and_word_filtering(monkeypatch):
         "_run_ocr_on_region",
         lambda *args: SimpleNamespace(lines = [exact_mismatch_line, exact_match_line])
     )
-    assert locate_text_module._LocateText("Exact", exact_match = True).execute() == [(4, 5.5)]
+    assert locate_text_module._LocateText(
+        "Exact", match_limit = 0, exact_match = True
+    ).execute() == [(4, 5.5)]
 
 def test_locate_text_highlights_all_matches_and_returns_the_first(monkeypatch):
     bounding_rect = _create_mock_bounding_rect(10, width = 30)

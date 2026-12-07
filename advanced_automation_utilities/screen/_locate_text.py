@@ -10,7 +10,7 @@ class _LocateText(_ScreenAction):
         self,
         text,
         region = None,
-        match_limit = 0,
+        match_limit = 1,
         exact_match = False,
         monitor_index = 0,
         highlight_matches = False

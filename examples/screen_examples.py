@@ -63,7 +63,7 @@ def test_locate_image():
     def locate_image():
         screen = Screen()
         header("Locate image on screen")
-        result = screen.locate_image("")
+        result = screen.locate_image("", highlight_matches = True)
         if result[0] is not None and result[1] is not None:
             success_message(f"Image found at position ({result[0]}; {result[1]})")
         else: error_message("Image not found")
@@ -85,7 +85,7 @@ def test_locate_text():
         screen = Screen()
         header("Locate text on screen")
         text = "Test"
-        matches = screen.locate_text(text)
+        matches = screen.locate_text(text, highlight_matches = True)
         if isinstance(matches, list) and matches:
             for match_index, (x, y) in enumerate(matches, start = 1):
                 success_message(f"Match {match_index}: text \"{text}\" found at position ({x}; {y})")

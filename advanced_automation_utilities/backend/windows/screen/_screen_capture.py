@@ -1,3 +1,4 @@
+from ._highlight_rectangles import _hide_highlights_for_capture
 from .._windows_backend_utilities import _ensure_windows, _ensure_dpi_aware
 
 _ensure_windows()
@@ -8,16 +9,18 @@ lazy import cv2
 
 def _take_screenshot(region = None, monitor_index = 0, save_path = None):
     _ensure_dpi_aware()
-    with mss.MSS() as screen_capture_tool:
-        if region is None: screen = screen_capture_tool.monitors[monitor_index]
-        else:
-            left, top, right, bottom = region
-            screen = {
-                "left": int(left),
-                "top": int(top),
-                "width": int(right - left), "height": int(bottom - top)
-            }
-        screenshot = screen_capture_tool.grab(screen)
+    with _hide_highlights_for_capture():
+        with mss.MSS() as screen_capture_tool:
+            if region is None: screen = screen_capture_tool.monitors[monitor_index]
+            else:
+                left, top, right, bottom = region
+                screen = {
+                    "left": int(left),
+                    "top": int(top),
+                    "width": int(right - left),
+                    "height": int(bottom - top)
+                }
+            screenshot = screen_capture_tool.grab(screen)
     if save_path is not None:
         image = numpy.array(screenshot)
         image = cv2.cvtColor(image, cv2.COLOR_BGRA2BGR)

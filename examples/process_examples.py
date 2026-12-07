@@ -6,6 +6,7 @@ if script_directory in sys.path: sys.path.remove(script_directory)
 parent_directory = os.path.dirname(script_directory)
 if parent_directory not in sys.path: sys.path.insert(0, parent_directory)
 
+from examples.examples_utilities import start_stop_script
 from advanced_automation_utilities import Process, Timing
 from tui_utilities import (
     set_window_title,
@@ -51,24 +52,27 @@ def test_start_and_inspect_process():
     wait_for_key()
 
 def test_kill_process():
-    header("Close Notepad processes")
-    process = Process()
-    print("This affects every process named notepad.exe, not only one started by this example.")
-    selection = menu(
-        title = "Confirm process termination",
-        options = {
-            "1": "Request graceful closure",
-            "2": "Force close",
-            "3": "Cancel"
-        }
-    )
-    match selection:
-        case "1":
-            process.kill(process = PROCESS_NAME, force = False)
-            success_message("Requested graceful closure of Notepad processes.")
-        case "2":
-            process.kill(process = PROCESS_NAME, force = True)
-            success_message("Force-closed Notepad processes.")
-        case "3": error_message("Process termination cancelled.")
+    def kill_process():
+        header("Close Notepad processes")
+        process = Process()
+        print("This affects every process named notepad.exe, not only one started by this example.")
+        selection = menu(
+            title = "Confirm process termination",
+            options = {
+                "1": "Request graceful closure",
+                "2": "Force close",
+                "3": "Cancel"
+            }
+        )
+        match selection:
+            case "1":
+                process.kill(process = PROCESS_NAME, force = False)
+                success_message("Requested graceful closure of Notepad processes.")
+            case "2":
+                process.kill(process = PROCESS_NAME, force = True)
+                success_message("Force-closed Notepad processes.")
+            case "3": error_message("Process termination cancelled.")
+
+    start_stop_script(kill_process, "Close Notepad processes")
 
 if __name__ == "__main__": main()

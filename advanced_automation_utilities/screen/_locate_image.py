@@ -7,7 +7,7 @@ class _LocateImage(_ScreenAction):
         self,
         image_path,
         confidence = 0.9,
-        match_limit = 0,
+        match_limit = 1,
         region = None,
         monitor_index = 0,
         highlight_matches = False
