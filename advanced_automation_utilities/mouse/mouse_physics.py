@@ -43,7 +43,7 @@ class MousePhysics:
 
     ```python
     mouse_physics = MousePhysics(
-        speed = 1500,
+        speed = 1250,
         minimum_speed = 0,
         maximum_speed = 0,
         speed_variation = 0.1,
@@ -52,7 +52,7 @@ class MousePhysics:
         base_duration = 0.1,
         base_duration_variation = 0.1,
         inconsistency = 0.25,
-        target_radius = 25,
+        target_radius = 10,
         readjustment_duration_ratio = 0.25,
         click_delay = 0.05,
         click_delay_variation = 0.1,
@@ -64,10 +64,10 @@ class MousePhysics:
         scroll_duration_variation = 0,
         scroll_step = 120,
         scroll_pause_variation = 0.1,
-        wander_delay = 0,
-        wander_delay_variation = 0,
-        wander_distance_ratio = 0,
-        wander_distance_ratio_variation = 0
+        wander_delay = 2.5,
+        wander_delay_variation = 0.1,
+        wander_distance_ratio = 0.25,
+        wander_distance_ratio_variation = 0.1
     )
     mouse = Mouse(physics = mouse_physics)
     ```
@@ -83,9 +83,9 @@ class MousePhysics:
     inconsistency: float = 0
     target_radius: float = 0
     readjustment_duration_ratio: float = 0.25
-    click_delay: float = 0.05
+    click_delay: float = 0.025
     click_delay_variation: float = 0
-    click_duration: float = 0.05
+    click_duration: float = 0.025
     click_duration_variation: float = 0
     scroll_speed: float = 0
     scroll_speed_variation: float = 0
