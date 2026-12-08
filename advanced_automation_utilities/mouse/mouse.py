@@ -15,8 +15,8 @@ from ._pixel_color import _GetPixelColor
 from ._pixel_matches_color import _PixelMatchesColor
 from ._on_screen import _IsOnScreen
 from .._queueable_controller import _QueueableController
-from .._typing import ColorFormat, MouseButton, ScrollDirection
-from typing import Optional, Self, Callable, Union
+from .._typing import ColorFormat, MouseButton, PixelColor, ScrollDirection
+from typing import Optional, Self, Callable, Union, Iterable
 
 class Mouse(_QueueableController):
     """
@@ -533,7 +533,7 @@ class Mouse(_QueueableController):
         """
         return self._execute_query(_GetY())
 
-    def pixel_color(self, format: ColorFormat = "rgb") -> Union[tuple[int, int, int], str]:
+    def pixel_color(self, format: ColorFormat = "rgb") -> PixelColor:
         """
         **`Mouse().pixel_color()`:** Gets the color of the pixel currently under the pointer.
 
@@ -547,7 +547,7 @@ class Mouse(_QueueableController):
 
         **Returns:**
 
-        **`Union[tuple[int, int, int], str]`**
+        **`PixelColor`**
 
         **Example:**
 
@@ -558,7 +558,7 @@ class Mouse(_QueueableController):
         return self._execute_query(_GetPixelColor(format = format))
 
     def pixel_matches_color(
-        self, expected_color: Union[tuple[int, int, int], str], tolerance: float = 0.9
+        self, expected_color: Union[PixelColor, Iterable[PixelColor]], tolerance: float = 0.9
     ) -> bool:
         """
         **`Mouse().pixel_matches_color()`:** Checks whether the pixel under the pointer matches a color.
@@ -569,7 +569,7 @@ class Mouse(_QueueableController):
 
         **Arguments:**
 
-        - **`expected_color` (`Union[tuple[int, int, int], str]`):** Format: (R, G, B) or "#RRGGBB".
+        - **`expected_color` (`Union[PixelColor, Iterable[PixelColor]]`)**
         - **`tolerance` (`float`):** Must be ≥ 0 and ≤ 1.
 
         **Returns:**
@@ -579,7 +579,7 @@ class Mouse(_QueueableController):
         **Example:**
 
         ```python
-        matches = Mouse().pixel_matches_color(expected_color = "#FFFFFF", tolerance = 0.9)
+        matches = Mouse().pixel_matches_color(expected_color = (255, 255, 255), tolerance = 0.9)
         ```
         """
         return self._execute_query(

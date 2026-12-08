@@ -432,7 +432,7 @@ Takes a micro-screenshot of the pixel under the pointer and returns its RGB or h
 
 **Returns:**
 
-**`Union[tuple[int, int, int], str]`**
+**`PixelColor`**
 
 **Example:**
 
@@ -452,7 +452,7 @@ Compares the pixel under the pointer with the expected color using the specified
 
 **Arguments:**
 
-- **`expected_color` (`Union[tuple[int, int, int], str]`):** Format: (R, G, B) or "#RRGGBB".
+- **`expected_color` (`Union[PixelColor, Iterable[PixelColor]]`)**
 - **`tolerance` (`float`):** Must be ≥ 0 and ≤ 1.
 
 **Returns:**
@@ -462,7 +462,7 @@ Compares the pixel under the pointer with the expected color using the specified
 **Example:**
 
 ```python
-matches = Mouse().pixel_matches_color(expected_color = "#FFFFFF", tolerance = 0.9)
+matches = Mouse().pixel_matches_color(expected_color = (255, 255, 255), tolerance = 0.9)
 ```
 
 ---

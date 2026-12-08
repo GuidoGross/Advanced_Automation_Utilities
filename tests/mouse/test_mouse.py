@@ -163,10 +163,18 @@ def test_mouse_query_actions_read_coordinates_and_delegate_to_screen(monkeypatch
     assert pixel_matches_color_module._PixelMatchesColor(
         expected_color = "#040506", tolerance = 0.1
     ).execute() is True
+    expected_colors = ((0, 0, 0), (255, 255, 255))
+    expected_color_iterator = (color for color in expected_colors)
+    assert pixel_matches_color_module._PixelMatchesColor(
+        expected_color = expected_color_iterator, tolerance = 0.9
+    ).execute() is True
     assert on_screen_module._IsOnScreen(region = (0, 0, 10, 10), monitor_index = 1).execute() is True
     assert calls == [
         ("pixel_color", 4, 5, "hexadecimal"),
         ("pixel_matches_color", {"x": 4, "y": 5, "expected_color": "#040506", "tolerance": 0.1}),
+        ("pixel_matches_color", {
+            "x": 4, "y": 5, "expected_color": expected_color_iterator, "tolerance": 0.9
+        }),
         ("on_screen", 4, 5, {"region": (0, 0, 10, 10), "monitor_index": 1})
     ]
 

@@ -110,10 +110,10 @@ def test_pixel_matches_color():
         header("Check if pixel matches color")
         x = 300
         y = 600
-        expected = "#FFFFFF"
-        matches = screen.pixel_matches_color(x, y, expected_color = expected)
-        if matches: success_message(f"Pixel at ({x}; {y}) matches {expected}.")
-        else: error_message(f"Pixel at ({x}; {y}) does not match {expected}.")
+        expected_color = (255, 255, 255)
+        matches = screen.pixel_matches_color(x, y, expected_color = expected_color)
+        if matches: success_message(f"Pixel at ({x}; {y}) matches {expected_color}.")
+        else: error_message(f"Pixel at ({x}; {y}) does not match {expected_color}.")
 
     start_stop_script(pixel_matches_color, "Check if pixel matches color")
 

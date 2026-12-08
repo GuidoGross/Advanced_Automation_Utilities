@@ -9,8 +9,8 @@ from ._pixel_color import _GetPixelColorAt
 from ._pixel_matches_color import _PixelMatchesColor
 from ._on_screen import _IsOnScreen
 from ._work_area import _GetWorkAreaBounds
-from .._typing import ColorFormat
-from typing import Optional, Union
+from .._typing import ColorFormat, PixelColor
+from typing import Optional, Union, Iterable
 lazy import mss.base
 
 class Screen:
@@ -254,9 +254,7 @@ class Screen:
         """
         return _GetHeight().execute()
 
-    def pixel_color(
-        self, x: int, y: int, format: ColorFormat = "rgb"
-    ) -> Union[tuple[int, int, int], str]:
+    def pixel_color(self, x: int, y: int, format: ColorFormat = "rgb") -> PixelColor:
         """
         **`Screen().pixel_color()`:** Gets the RGB or hexadecimal color of a pixel.
 
@@ -272,7 +270,7 @@ class Screen:
 
         **Returns:**
 
-        **`Union[tuple[int, int, int], str]`**
+        **`PixelColor`**
 
         **Example:**
 
@@ -286,7 +284,7 @@ class Screen:
         self,
         x: int,
         y: int,
-        expected_color: Union[tuple[int, int, int], str],
+        expected_color: Union[PixelColor, Iterable[PixelColor]],
         tolerance: float = 0.9
     ) -> bool:
         """
@@ -300,7 +298,7 @@ class Screen:
 
         - **`x` (`int`)**
         - **`y` (`int`)**
-        - **`expected_color` (`Union[tuple[int, int, int], str]`):** Format: (R, G, B) or "#RRGGBB".
+        - **`expected_color` (`Union[PixelColor, Iterable[PixelColor]]`)**
         - **`tolerance` (`float`):** Must be ≥ 0 and ≤ 1.
 
         **Returns:**
@@ -311,7 +309,7 @@ class Screen:
 
         ```python
         matches = Screen().pixel_matches_color(
-            x = 250, y = 500, expected_color = "#FFFFFF", tolerance = 0.9
+            x = 250, y = 500, expected_color = (255, 255, 255), tolerance = 0.9
         )
         ```
         """

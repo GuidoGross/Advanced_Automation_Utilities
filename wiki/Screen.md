@@ -217,7 +217,7 @@ Returns the color at the specified screen coordinate.
 
 **Returns:**
 
-**`Union[tuple[int, int, int], str]`**
+**`PixelColor`**
 
 **Example:**
 
@@ -239,7 +239,7 @@ Compares the pixel at the specified coordinates with the expected color and tole
 
 - **`x` (`int`)**
 - **`y` (`int`)**
-- **`expected_color` (`Union[tuple[int, int, int], str]`):** Format: (R, G, B) or "#RRGGBB".
+- **`expected_color` (`Union[PixelColor, Iterable[PixelColor]]`)**
 - **`tolerance` (`float`):** Must be ≥ 0 and ≤ 1.
 
 **Returns:**
@@ -250,7 +250,7 @@ Compares the pixel at the specified coordinates with the expected color and tole
 
 ```python
 matches = Screen().pixel_matches_color(
-    x = 250, y = 500, expected_color = "#FFFFFF", tolerance = 0.9
+    x = 250, y = 500, expected_color = (255, 255, 255), tolerance = 0.9
 )
 ```
 

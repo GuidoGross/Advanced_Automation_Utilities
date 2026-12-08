@@ -231,7 +231,7 @@ class _QueueableController:
             )
             self._worker_thread.start()
 
-    def _submit_task(self, task: Task) -> None:
+    def _submit_task(self, task):
         with self._worker_lock:
             self._task_queue.put(task)
             self._ensure_worker_running_locked()

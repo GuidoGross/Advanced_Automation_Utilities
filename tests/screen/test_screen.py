@@ -151,6 +151,45 @@ def test_pixel_matches_color_uses_default_tolerance(monkeypatch):
     )
     assert Screen().pixel_matches_color(0, 0, (125, 100, 100)) is True
 
+def test_pixel_matches_color_accepts_an_iterable_of_rgb_colors(monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (127, 127, 127)
+    )
+    expected_colors = ((0, 0, 0), (255, 255, 255), (127, 127, 127))
+    assert Screen().pixel_matches_color(
+        0, 0, (color for color in expected_colors), tolerance = 1
+    ) is True
+
+def test_pixel_matches_color_accepts_hexadecimal_strings_and_rejects_integers(monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (18, 52, 86)
+    )
+    assert Screen().pixel_matches_color(0, 0, "#123456", tolerance = 1) is True
+    assert Screen().pixel_matches_color(0, 0, ["#000000", "#123456"], tolerance = 1) is True
+    with pytest.raises(TypeError): Screen().pixel_matches_color(0, 0, 0x123456, tolerance = 1)
+
+@pytest.mark.parametrize(
+    "expected_color, exception_type",
+    [
+        ("#FFF", ValueError),
+        ("#GGGGGG", ValueError),
+        ((0, 1), TypeError),
+        ((0, 1, 256), TypeError),
+        ([123], TypeError)
+    ]
+)
+def test_pixel_matches_color_rejects_invalid_colors(expected_color, exception_type, monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (0, 0, 0)
+    )
+    with pytest.raises(exception_type): Screen().pixel_matches_color(0, 0, expected_color)
+
+def test_pixel_matches_color_returns_false_for_an_empty_color_iterable(monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (0, 0, 0)
+    )
+    assert Screen().pixel_matches_color(0, 0, []) is False
+
 @given(
     actual_color = strategies.tuples(*(strategies.integers(0, 255),) * 3),
     tolerance = strategies.floats(min_value = 0, max_value = 1, allow_nan = False)
@@ -168,7 +207,11 @@ def test_pixel_matches_color_rejects_a_far_color_at_strict_tolerance(actual_colo
         pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: actual_color
     )
     screen = Screen()
-    far_color = tuple(channel_value + 200 for channel_value in actual_color)
+    far_color = (
+        255 if actual_color[0] < 128 else 0,
+        255 if actual_color[1] < 128 else 0,
+        255 if actual_color[2] < 128 else 0
+    )
     assert screen.pixel_matches_color(0, 0, far_color, tolerance = 1) is False
 
 def test_take_screenshot_accepts_no_save_path(monkeypatch):
