@@ -793,9 +793,6 @@ def _sync_class_intro(lines, entity):
             index for index in range(container_start + 1, len(lines))
             if lines[index].startswith("</div>")
         )
-        separator_index = next(
-            index for index in range(container_end + 1, len(lines)) if lines[index].strip() == "---"
-        )
     except StopIteration: return lines
     for line_index in range(container_start + 1, container_end):
         if lines[line_index].startswith("# **"):
@@ -807,10 +804,16 @@ def _sync_class_intro(lines, entity):
             lines[line_index] = f"**{" ".join(description)}**"
             description_index = line_index
             break
-    lines[container_end + 1: separator_index] = [""]
     if description_index is not None:
-        alert_lines = ["", *alerts, ""] if alerts else [""]
-        lines[description_index + 1: container_end] = alert_lines
+        lines[description_index + 1: container_end] = [""]
+    container_end = next(
+        index for index in range(container_start + 1, len(lines)) if lines[index].startswith("</div>")
+    )
+    separator_index = next(
+        index for index in range(container_end + 1, len(lines)) if lines[index].strip() == "---"
+    )
+    alert_lines = ["", *alerts, ""] if alerts else [""]
+    lines[container_end + 1: separator_index] = alert_lines
     return lines
 
 def _sync_dataclass_section(lines, entity):
