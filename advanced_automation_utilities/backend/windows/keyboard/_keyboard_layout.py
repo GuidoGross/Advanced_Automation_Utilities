@@ -7,6 +7,8 @@ from ._keyboard_map import _KeyboardMap, _ANSI_MAP, _ISO_MAP
 from ctypes import wintypes
 import ctypes
 
+_MAP_VIRTUAL_KEY_TO_VSC_EX = 4
+
 _keyboard_layout_maps = {}
 _user32 = _keyboard_utilities._user32
 
@@ -56,6 +58,15 @@ def _get_active_keyboard_layout():
     if not thread_id:
         return get_keyboard_layout(0)
     return get_keyboard_layout(thread_id)
+
+def _get_scan_code_by_virtual_key(virtual_key, layout):
+    map_virtual_key = getattr(_keyboard_utilities._user32, "MapVirtualKeyExW", None)
+    if map_virtual_key is None: return None
+    mapped_scan_code = map_virtual_key(virtual_key, _MAP_VIRTUAL_KEY_TO_VSC_EX, layout)
+    if not mapped_scan_code: return None
+    prefix = mapped_scan_code >> 8
+    if prefix not in (0, 0xE0): return None
+    return mapped_scan_code & 0xFF, prefix == 0xE0
 
 def _unicode_character_for_key(scan_code, layout, shift):
     modifiers = 1 if shift else 0

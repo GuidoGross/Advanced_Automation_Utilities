@@ -5,6 +5,8 @@ _ensure_windows()
 import ctypes
 
 _KEY_UP = 0x0002
+_EXTENDED_KEY = 0x0001
+_SCAN_CODE = 0x0008
 _SHIFT_VIRTUAL_KEY = 0x10
 _CONTROL_VIRTUAL_KEY = 0x11
 _ALT_VIRTUAL_KEY = 0x12

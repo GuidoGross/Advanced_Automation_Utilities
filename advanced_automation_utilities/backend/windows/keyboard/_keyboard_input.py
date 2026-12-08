@@ -3,8 +3,13 @@ from .._windows_backend_utilities import _ensure_windows
 _ensure_windows()
 
 from . import _keyboard_utilities
+from ._keyboard_layout import _get_active_keyboard_layout, _get_scan_code_by_virtual_key
 from ctypes import wintypes
 import ctypes
+import threading
+
+_pressed_key_layouts = {}
+_pressed_key_layouts_lock = threading.RLock()
 
 class _MouseInput(ctypes.Structure):
     _fields_ = (
@@ -43,41 +48,51 @@ class _Input(ctypes.Structure):
     _anonymous_ = ("_input_union",)
     _fields_ = (("type", wintypes.DWORD), ("_input_union", _InputUnion))
 
+def _create_keyboard_input(virtual_key, flags, layout):
+    scan_code_result = _get_scan_code_by_virtual_key(virtual_key, layout)
+    if scan_code_result is None: return _KeyboardInput(virtual_key_code = virtual_key, flags = flags)
+    scan_code, is_extended = scan_code_result
+    scan_code_flags = flags | _keyboard_utilities._SCAN_CODE
+    if is_extended: scan_code_flags |= _keyboard_utilities._EXTENDED_KEY
+    return _KeyboardInput(scan_code = scan_code, flags = scan_code_flags)
+
 def _send_key(key, key_released = False):
     virtual_key_result = _keyboard_utilities._get_virtual_key_code(key)
     if not virtual_key_result: return
     virtual_key_code, modifiers = virtual_key_result
-    inputs = []
-    flags = _keyboard_utilities._KEY_UP if key_released else 0
-    if key_released:
-        inputs.append(
-            _Input(
-                type = 1,
-                keyboard_input = _KeyboardInput(virtual_key_code = virtual_key_code, flags = flags)
-            )
-        )
-    for bit, modifier_virtual_key in ((1, _keyboard_utilities._SHIFT_VIRTUAL_KEY), (2, _keyboard_utilities._CONTROL_VIRTUAL_KEY), (4, _keyboard_utilities._ALT_VIRTUAL_KEY)):
-        if modifiers & bit:
+    key_identity = virtual_key_code, modifiers
+    with _pressed_key_layouts_lock:
+        layout = _pressed_key_layouts.get(key_identity)
+        if layout is None: layout = _get_active_keyboard_layout()
+        inputs = []
+        flags = _keyboard_utilities._KEY_UP if key_released else 0
+        if key_released:
             inputs.append(
                 _Input(
-                    type = 1,
-                    keyboard_input = _KeyboardInput(
-                        virtual_key_code = modifier_virtual_key, flags = flags
-                    )
+                    type = 1, keyboard_input = _create_keyboard_input(virtual_key_code, flags, layout)
                 )
             )
-    if not key_released:
-        inputs.append(
-            _Input(
-                type = 1,
-                keyboard_input = _KeyboardInput(virtual_key_code = virtual_key_code, flags = flags)
+        for bit, modifier_virtual_key in ((1, _keyboard_utilities._SHIFT_VIRTUAL_KEY), (2, _keyboard_utilities._CONTROL_VIRTUAL_KEY), (4, _keyboard_utilities._ALT_VIRTUAL_KEY)):
+            if modifiers & bit:
+                inputs.append(
+                    _Input(
+                        type = 1,
+                        keyboard_input = _create_keyboard_input(modifier_virtual_key, flags, layout)
+                    )
+                )
+        if not key_released:
+            inputs.append(
+                _Input(
+                    type = 1, keyboard_input = _create_keyboard_input(virtual_key_code, flags, layout)
+                )
             )
-        )
-    input_array_type = _Input * len(inputs)
-    input_array = input_array_type(*inputs)
-    user32 = _keyboard_utilities._user32
-    if user32.SendInput(len(inputs), ctypes.byref(input_array), ctypes.sizeof(_Input)) != len(inputs):
-        raise ctypes.WinError(ctypes.get_last_error())
+        input_array_type = _Input * len(inputs)
+        input_array = input_array_type(*inputs)
+        user32 = _keyboard_utilities._user32
+        if user32.SendInput(len(inputs), ctypes.byref(input_array), ctypes.sizeof(_Input)) != len(inputs):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if key_released: _pressed_key_layouts.pop(key_identity, None)
+        else: _pressed_key_layouts.setdefault(key_identity, layout)
 
 def _send_virtual_key(virtual_key, key_released = False):
     input_down_up = _Input(

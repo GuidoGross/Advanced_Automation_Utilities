@@ -127,6 +127,73 @@ def test_keyboard_backend_sends_keys_unicode_and_tracks_state(monkeypatch):
     user32.key_states[42] = 0
     assert keyboard_backend._is_pressed("key") is False
 
+def test_keyboard_backend_sends_physical_scan_codes_and_extended_key_flags(monkeypatch):
+    user32 = _KeyboardUser32()
+    keyboard_api = SimpleNamespace(
+        SendInput = user32.SendInput,
+        GetForegroundWindow = lambda: 123,
+        GetKeyboardLayout = lambda _thread_id: 0x0409,
+        MapVirtualKeyExW = lambda virtual_key, map_type, _layout: (
+            {0x10: 0x2A, 0x25: 0xE04B, 0x41: 0x1E}.get(virtual_key, 0)
+            if map_type == keyboard_layout_backend._MAP_VIRTUAL_KEY_TO_VSC_EX else 0
+        )
+    )
+    monkeypatch.setattr(keyboard_utilities_backend, "_user32", keyboard_api)
+    keyboard_backend._send_key("left_arrow")
+    keyboard_backend._send_key("left_arrow", key_released = True)
+    keyboard_backend._send_key((0x41, 1))
+    keyboard_backend._send_key((0x41, 1), key_released = True)
+    assert user32.sent_inputs == [
+        (0, 0x4B, keyboard_utilities_backend._SCAN_CODE | keyboard_utilities_backend._EXTENDED_KEY),
+        (
+            0,
+            0x4B,
+            keyboard_utilities_backend._SCAN_CODE
+            | keyboard_utilities_backend._EXTENDED_KEY
+            | keyboard_utilities_backend._KEY_UP
+        ),
+        (0, 0x2A, keyboard_utilities_backend._SCAN_CODE),
+        (0, 0x1E, keyboard_utilities_backend._SCAN_CODE),
+        (0, 0x1E, keyboard_utilities_backend._SCAN_CODE | keyboard_utilities_backend._KEY_UP),
+        (0, 0x2A, keyboard_utilities_backend._SCAN_CODE | keyboard_utilities_backend._KEY_UP)
+    ]
+
+def test_keyboard_backend_releases_a_key_using_the_layout_from_key_down(monkeypatch):
+    user32 = _KeyboardUser32()
+    active_layout = [0x0409]
+    keyboard_api = SimpleNamespace(
+        SendInput = user32.SendInput,
+        GetForegroundWindow = lambda: 123,
+        GetKeyboardLayout = lambda _thread_id: active_layout[0],
+        MapVirtualKeyExW = lambda virtual_key, map_type, layout: (
+            {0x41: 0x1E if layout == 0x0409 else 0x10}.get(virtual_key, 0)
+            if map_type == keyboard_layout_backend._MAP_VIRTUAL_KEY_TO_VSC_EX else 0
+        )
+    )
+    monkeypatch.setattr(keyboard_utilities_backend, "_user32", keyboard_api)
+    keyboard_backend._send_key("a")
+    active_layout[0] = 0x040C
+    keyboard_backend._send_key("a", key_released = True)
+    assert user32.sent_inputs == [
+        (0, 0x1E, keyboard_utilities_backend._SCAN_CODE),
+        (0, 0x1E, keyboard_utilities_backend._SCAN_CODE | keyboard_utilities_backend._KEY_UP)
+    ]
+
+@pytest.mark.parametrize("mapped_scan_code", [0, 0xE11D])
+def test_keyboard_backend_falls_back_to_virtual_keys_without_standard_scan_codes(
+    mapped_scan_code, monkeypatch
+):
+    user32 = _KeyboardUser32()
+    keyboard_api = SimpleNamespace(
+        SendInput = user32.SendInput,
+        GetForegroundWindow = lambda: 123,
+        GetKeyboardLayout = lambda _thread_id: 0x0409,
+        MapVirtualKeyExW = lambda *_: mapped_scan_code
+    )
+    monkeypatch.setattr(keyboard_utilities_backend, "_user32", keyboard_api)
+    keyboard_backend._send_key("pause")
+    assert user32.sent_inputs == [(0x13, 0, 0)]
+
 def test_keyboard_send_input_error_raises_winerror(monkeypatch):
     calls = []
 
