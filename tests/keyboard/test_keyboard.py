@@ -17,12 +17,15 @@ import advanced_automation_utilities.keyboard._block_key as block_key_module
 import advanced_automation_utilities.keyboard._unblock_key as unblock_key_module
 import advanced_automation_utilities.keyboard._hold_key as hold_key_module
 import advanced_automation_utilities.keyboard._release_key as release_key_module
+import advanced_automation_utilities.keyboard._press_key as press_key_module
 import advanced_automation_utilities.keyboard._hotkey as hotkey_module
 import advanced_automation_utilities.keyboard._write as write_module
+import advanced_automation_utilities.backend.windows.keyboard._key_repeat as key_repeat_module
 from types import SimpleNamespace
 from dataclasses import FrozenInstanceError
 from hypothesis import strategies, settings, example, given
 import pytest
+import threading
 
 class FakeKeyboard:
     def __init__(self):
@@ -720,33 +723,106 @@ def test_unblock_key_sends_the_key_to_the_backend(monkeypatch):
 def test_unblock_key_rejects_an_invalid_key():
     with pytest.raises(KeyError): _UnblockKey("not_a_real_key")
 
-def test_hold_key_without_auto_repeat_sends_the_key_down_exactly_once(monkeypatch):
+def test_hold_key_does_not_wait_for_press_duration(monkeypatch):
     sent = []
+    waits = []
     monkeypatch.setattr(
         hold_key_module, "_send_key", lambda key, key_released = False: sent.append(key)
     )
-    monkeypatch.setattr(hold_key_module.Timing, "wait", lambda self, duration: None)
-    physics = KeyboardPhysics(auto_repeat = False, press_delay = 0, press_delay_variation = 0)
+    monkeypatch.setattr(hold_key_module.Timing, "wait", lambda self, duration: waits.append(duration))
+    physics = KeyboardPhysics(
+        auto_repeat = False, press_delay = 0.1, press_delay_variation = 0, press_duration = 1.5
+    )
     _HoldKey("a", physics = physics).execute()
+    assert waits == [0.1]
     assert sent == ["a"]
 
-def test_hold_key_with_auto_repeat_sends_the_key_more_than_once(monkeypatch):
+def test_hold_key_repeats_until_the_key_is_released(monkeypatch):
     sent = []
-    monkeypatch.setattr(
-        hold_key_module, "_send_key", lambda key, key_released = False: sent.append(key)
-    )
-    monkeypatch.setattr(hold_key_module.Timing, "wait", lambda self, duration: None)
-    physics = KeyboardPhysics(
-        auto_repeat = True,
-        press_delay = 0,
-        press_delay_variation = 0,
-        press_duration = 1.0,
-        press_duration_variation = 0
-    )
-    _HoldKey("a", physics = physics).execute()
-    assert sent.count("a") > 1
+    repeated_key = threading.Event()
 
-def test_hold_key_variation_and_auto_repeat_paths(monkeypatch):
+    def send_key(key, key_released = False):
+        sent.append((key, key_released))
+        if len(sent) > 1: repeated_key.set()
+
+    monkeypatch.setattr(hold_key_module, "_send_key", send_key)
+    monkeypatch.setattr(release_key_module, "_send_key", send_key)
+    monkeypatch.setattr(hold_key_module.Timing, "wait", lambda self, duration: None)
+    monkeypatch.setattr(release_key_module.Timing, "wait", lambda self, duration: None)
+    monkeypatch.setattr(key_repeat_module, "_send_key", send_key)
+    monkeypatch.setattr(key_repeat_module, "_get_virtual_key_code", lambda _: (65, 0))
+    monkeypatch.setattr(key_repeat_module, "_REPEAT_DELAY", 0.01)
+    monkeypatch.setattr(key_repeat_module, "_REPEAT_INTERVAL", 0.005)
+    monkeypatch.setattr(hold_key_module, "_get_virtual_key_code", lambda _: (65, 0))
+    try:
+        _HoldKey("a", physics = KeyboardPhysics(press_delay = 0)).execute()
+        assert repeated_key.wait(timeout = 1)
+        _ReleaseKey("a", physics = KeyboardPhysics(press_delay = 0)).execute()
+        assert sent[0] == ("a", False)
+        assert all(not key_released for _, key_released in sent[:-1])
+        assert sent[-1] == ("a", True)
+    finally: key_repeat_module._stop_key_repeat("a")
+
+def test_key_repeat_skips_invalid_and_non_repeating_keys(monkeypatch):
+    monkeypatch.setattr(key_repeat_module, "_get_virtual_key_code", lambda key: {
+        "invalid": None, "shift": (0x10, 0)
+    }[key])
+    key_repeat_module._start_key_repeat("invalid")
+    key_repeat_module._start_key_repeat("shift")
+    assert key_repeat_module._active_key_repeats == {}
+
+def test_key_repeat_stops_before_it_starts_and_when_its_state_is_removed():
+    class StoppedEvent:
+        def wait(self, _duration): return True
+
+    class RunningEvent:
+        def wait(self, _duration): return False
+
+    state = {"stop_event": StoppedEvent(), "error": None}
+    key_repeat_module._repeat_key("a", (65, 0), state)
+    state["stop_event"] = RunningEvent()
+    key_repeat_module._active_key_repeats[(65, 0)] = object()
+    try: key_repeat_module._repeat_key("a", (65, 0), state)
+    finally: key_repeat_module._active_key_repeats.pop((65, 0))
+
+def test_key_repeat_does_not_replace_an_existing_repeat(monkeypatch):
+    monkeypatch.setattr(key_repeat_module, "_get_virtual_key_code", lambda _: (65, 0))
+    existing_state = object()
+    key_repeat_module._active_key_repeats[(65, 0)] = existing_state
+    try:
+        key_repeat_module._start_key_repeat("a")
+        assert key_repeat_module._active_key_repeats[(65, 0)] is existing_state
+    finally: key_repeat_module._active_key_repeats.pop((65, 0))
+
+def test_key_repeat_records_send_errors_for_release_to_raise(monkeypatch):
+    class RunningEvent:
+        def __init__(self): self.is_set = False
+
+        def wait(self, _duration): return False
+
+        def set(self): self.is_set = True
+
+    def fail_to_send_key(*_arguments, **_keyword_arguments): raise OSError("send failed")
+
+    monkeypatch.setattr(key_repeat_module, "_get_virtual_key_code", lambda _: (65, 0))
+    state = {
+        "stop_event": RunningEvent(), "error": None, "thread": SimpleNamespace(join = lambda: None)
+    }
+    monkeypatch.setattr(key_repeat_module, "_send_key", fail_to_send_key)
+    key_repeat_module._active_key_repeats[(65, 0)] = state
+    key_repeat_module._repeat_key("a", (65, 0), state)
+    assert isinstance(state["error"], OSError)
+    assert state["stop_event"].is_set is True
+    assert key_repeat_module._stop_key_repeat("a") is state["error"]
+
+def test_stopping_an_inactive_or_invalid_key_repeat_is_safe(monkeypatch):
+    monkeypatch.setattr(
+        key_repeat_module, "_get_virtual_key_code", lambda key: None if key == "invalid" else (65, 0)
+    )
+    assert key_repeat_module._stop_key_repeat("invalid") is None
+    assert key_repeat_module._stop_key_repeat("a") is None
+
+def test_hold_key_applies_only_press_delay_variation(monkeypatch):
     class FakeTiming:
         waits = []
 
@@ -766,34 +842,9 @@ def test_hold_key_variation_and_auto_repeat_paths(monkeypatch):
             auto_repeat = False
         )
     ).execute()
-    assert FakeTiming.waits[-2:] == [0, 0]
-    FakeTiming.waits.clear()
-    sent_keys = []
-    monkeypatch.setattr(
-        hold_key_module, "_send_key", lambda key, **keyword_arguments: sent_keys.append(key)
-    )
-    hold_key_module._HoldKey(
-        "a", KeyboardPhysics(press_duration = 0.632, auto_repeat = True)
-    ).execute()
-    assert len(sent_keys) == 5
+    assert FakeTiming.waits == [0]
     monkeypatch.setattr(hold_key_module, "_get_virtual_key_code", lambda _: None)
     with pytest.raises(KeyError): hold_key_module._HoldKey("bad")
-
-def test_hold_key_auto_repeat_stops_cleanly_when_the_remaining_time_is_short(monkeypatch):
-    sent = []
-    monkeypatch.setattr(
-        hold_key_module, "_send_key", lambda key, key_released = False: sent.append(key)
-    )
-    monkeypatch.setattr(hold_key_module.Timing, "wait", lambda self, duration: None)
-    physics = KeyboardPhysics(
-        auto_repeat = True,
-        press_delay = 0,
-        press_delay_variation = 0,
-        press_duration = 0.51,
-        press_duration_variation = 0
-    )
-    _HoldKey("a", physics = physics).execute()
-    assert sent == ["a"]
 
 @given(press_delay_variation = strategies.floats(min_value = 0, max_value = 0.5, allow_nan = False))
 @settings(deadline = None)
@@ -816,10 +867,30 @@ def test_press_key_holds_then_releases_normally(monkeypatch):
     calls = []
     monkeypatch.setattr(hold_key_module._HoldKey, "execute", lambda self: calls.append("HOLD"))
     monkeypatch.setattr(
-        release_key_module, "_send_key", lambda key, key_released = False: calls.append("UP")
+        press_key_module.Timing, "wait", lambda self, duration: calls.append(("WAIT", duration))
     )
-    _PressKey("a").execute()
-    assert calls == ["HOLD", "UP"]
+    monkeypatch.setattr(
+        press_key_module,
+        "_ReleaseKey",
+        lambda key, physics: SimpleNamespace(execute = lambda: calls.append("RELEASE"))
+    )
+    _PressKey("a", physics = KeyboardPhysics(press_duration = 0.2)).execute()
+    assert calls == ["HOLD", ("WAIT", 0.2), "RELEASE"]
+
+def test_press_key_applies_press_duration_variation(monkeypatch):
+    durations = []
+    monkeypatch.setattr(hold_key_module._HoldKey, "execute", lambda self: None)
+    monkeypatch.setattr(
+        press_key_module, "_apply_variation", lambda duration, variation: duration + variation
+    )
+    monkeypatch.setattr(press_key_module.Timing, "wait", lambda self, duration: durations.append(duration))
+    monkeypatch.setattr(
+        press_key_module, "_ReleaseKey", lambda key, physics: SimpleNamespace(execute = lambda: None)
+    )
+    _PressKey(
+        "a", physics = KeyboardPhysics(press_duration = 0.2, press_duration_variation = 0.1)
+    ).execute()
+    assert durations == [pytest.approx(0.3)]
 
 def test_press_key_rejects_an_invalid_key():
     with pytest.raises(KeyError): _PressKey("not_a_real_key")
@@ -839,6 +910,27 @@ def test_press_key_still_releases_if_the_hold_itself_is_interrupted(monkeypatch)
     )
     with pytest.raises(Interrupted): _PressKey("a").execute()
     assert calls == ["HOLD", "UP"]
+
+def test_press_key_releases_if_its_duration_wait_is_interrupted(monkeypatch):
+    calls = []
+
+    class Interrupted(Exception): pass
+
+    monkeypatch.setattr(hold_key_module._HoldKey, "execute", lambda self: calls.append("HOLD"))
+
+    def interrupt_wait(self, duration):
+        calls.append(("WAIT", duration))
+        raise Interrupted
+
+    monkeypatch.setattr(press_key_module.Timing, "wait", interrupt_wait)
+    monkeypatch.setattr(
+        press_key_module,
+        "_ReleaseKey",
+        lambda key, physics: SimpleNamespace(execute = lambda: calls.append("RELEASE"))
+    )
+    with pytest.raises(Interrupted):
+        _PressKey("a", physics = KeyboardPhysics(press_duration = 0.2)).execute()
+    assert calls == ["HOLD", ("WAIT", 0.2), "RELEASE"]
 
 def test_hotkey_presses_and_releases_every_key_on_a_normal_run(monkeypatch):
     calls = []

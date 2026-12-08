@@ -40,7 +40,7 @@ Terminates an active process by its name.
 
 **Description:**
 
-Terminates a process by name. When `force` is false, requests graceful termination.
+Finds running processes whose names match the requested name (case-insensitively) and attempts to terminate each match.
 
 **Arguments:**
 
@@ -56,6 +56,12 @@ Terminates a process by name. When `force` is false, requests graceful terminati
 ```python
 Process().kill(process = "notepad.exe", force = True)
 ```
+
+> [!NOTE]
+> On Windows, `force = False` calls `terminate()`, which is equivalent to `kill()` and does not request a normal application close.
+
+> [!WARNING]
+> A process name can match multiple instances, and unsaved work may be lost. Use `id()` to inspect matching process IDs before calling.
 
 ---
 

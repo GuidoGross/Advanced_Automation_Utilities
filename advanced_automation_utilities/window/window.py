@@ -16,6 +16,10 @@ class Window(_QueueableController):
     **Description:**
 
     Finds visible windows by their exact title and provides operations to change their size and position, adjust their display state, bring them to the foreground, or request their closure.
+
+    **Note:**
+
+    If multiple visible windows share a title, operations target the first match.
     """
     def resize(self, window_title: str, width: int, height: int) -> Self:
         """
@@ -192,6 +196,10 @@ class Window(_QueueableController):
         ```python
         Window().close(window_title = "Untitled - Notepad")
         ```
+
+        **Note:**
+
+        This sends a close request instead of forcibly terminating the process. The application may prompt to save work or decline the request.
         """
         return self._execute_or_queue(_Close(window_title = window_title))
 

@@ -8,6 +8,21 @@ from ctypes import wintypes
 import ctypes
 
 _MAP_VIRTUAL_KEY_TO_VSC_EX = 4
+_EXTENDED_SCAN_CODES_BY_KEY = {
+    "page_up": 0x49,
+    "page_down": 0x51,
+    "end": 0x4F,
+    "home": 0x47,
+    "left_arrow": 0x4B,
+    "up_arrow": 0x48,
+    "right_arrow": 0x4D,
+    "down_arrow": 0x50,
+    "insert": 0x52,
+    "delete": 0x53,
+    "print_screen": 0x37,
+    "num_lock": 0x45,
+    "numpad_enter": 0x1C
+}
 
 _keyboard_layout_maps = {}
 _user32 = _keyboard_utilities._user32
@@ -59,7 +74,9 @@ def _get_active_keyboard_layout():
         return get_keyboard_layout(0)
     return get_keyboard_layout(thread_id)
 
-def _get_scan_code_by_virtual_key(virtual_key, layout):
+def _get_scan_code_by_virtual_key(virtual_key, layout, key_name = None):
+    extended_scan_code = _EXTENDED_SCAN_CODES_BY_KEY.get(key_name.lower()) if key_name else None
+    if extended_scan_code is not None: return extended_scan_code, True
     map_virtual_key = getattr(_keyboard_utilities._user32, "MapVirtualKeyExW", None)
     if map_virtual_key is None: return None
     mapped_scan_code = map_virtual_key(virtual_key, _MAP_VIRTUAL_KEY_TO_VSC_EX, layout)

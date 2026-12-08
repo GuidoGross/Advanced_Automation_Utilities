@@ -1,6 +1,7 @@
 from ._keyboard_action import _KeyboardAction
 from .._utilities import _apply_variation
 from ..backend.windows.keyboard._keyboard_input import _send_key
+from ..backend.windows.keyboard._key_repeat import _start_key_repeat
 from ..backend.windows.keyboard._keyboard_utilities import _get_virtual_key_code
 from ..timing import Timing
 
@@ -18,18 +19,4 @@ class _HoldKey(_KeyboardAction):
             delay = _apply_variation(delay, self.physics.press_delay_variation)
         timing.wait(delay)
         _send_key(self.key, key_released = False)
-        duration = self.physics.press_duration
-        if self.physics.press_duration_variation > 0:
-            duration = _apply_variation(duration, self.physics.press_duration_variation)
-        if self.physics.auto_repeat and duration > 0.5:
-            timing.wait(0.5)
-            remaining_duration = duration - 0.5
-            repeat_interval = 0.033
-            while remaining_duration > 0:
-                if remaining_duration < repeat_interval:
-                    timing.wait(remaining_duration)
-                    break
-                _send_key(self.key, key_released = False)
-                timing.wait(repeat_interval)
-                remaining_duration -= repeat_interval
-        else: timing.wait(duration)
+        if self.physics.auto_repeat: _start_key_repeat(self.key)

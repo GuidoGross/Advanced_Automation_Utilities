@@ -133,3 +133,6 @@ Deletes a file or permanently removes a folder and all of its contents.
 ```python
 File().delete(path = "temporary-output")
 ```
+
+> [!WARNING]
+> This permanently deletes the target; deleting a folder also removes all its contents. Items are not moved to the Recycle Bin, so verify the path before calling.

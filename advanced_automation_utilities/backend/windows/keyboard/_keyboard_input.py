@@ -48,8 +48,8 @@ class _Input(ctypes.Structure):
     _anonymous_ = ("_input_union",)
     _fields_ = (("type", wintypes.DWORD), ("_input_union", _InputUnion))
 
-def _create_keyboard_input(virtual_key, flags, layout):
-    scan_code_result = _get_scan_code_by_virtual_key(virtual_key, layout)
+def _create_keyboard_input(virtual_key, flags, layout, key_name = None):
+    scan_code_result = _get_scan_code_by_virtual_key(virtual_key, layout, key_name)
     if scan_code_result is None: return _KeyboardInput(virtual_key_code = virtual_key, flags = flags)
     scan_code, is_extended = scan_code_result
     scan_code_flags = flags | _keyboard_utilities._SCAN_CODE
@@ -69,7 +69,10 @@ def _send_key(key, key_released = False):
         if key_released:
             inputs.append(
                 _Input(
-                    type = 1, keyboard_input = _create_keyboard_input(virtual_key_code, flags, layout)
+                    type = 1,
+                    keyboard_input = _create_keyboard_input(
+                        virtual_key_code, flags, layout, key if isinstance(key, str) else None
+                    )
                 )
             )
         for bit, modifier_virtual_key in ((1, _keyboard_utilities._SHIFT_VIRTUAL_KEY), (2, _keyboard_utilities._CONTROL_VIRTUAL_KEY), (4, _keyboard_utilities._ALT_VIRTUAL_KEY)):
@@ -83,7 +86,10 @@ def _send_key(key, key_released = False):
         if not key_released:
             inputs.append(
                 _Input(
-                    type = 1, keyboard_input = _create_keyboard_input(virtual_key_code, flags, layout)
+                    type = 1,
+                    keyboard_input = _create_keyboard_input(
+                        virtual_key_code, flags, layout, key if isinstance(key, str) else None
+                    )
                 )
             )
         input_array_type = _Input * len(inputs)

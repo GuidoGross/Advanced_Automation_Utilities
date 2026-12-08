@@ -134,7 +134,7 @@ def test_keyboard_backend_sends_physical_scan_codes_and_extended_key_flags(monke
         GetForegroundWindow = lambda: 123,
         GetKeyboardLayout = lambda _thread_id: 0x0409,
         MapVirtualKeyExW = lambda virtual_key, map_type, _layout: (
-            {0x10: 0x2A, 0x25: 0xE04B, 0x41: 0x1E}.get(virtual_key, 0)
+            {0x10: 0x2A, 0x25: 0x4B, 0x41: 0x1E}.get(virtual_key, 0)
             if map_type == keyboard_layout_backend._MAP_VIRTUAL_KEY_TO_VSC_EX else 0
         )
     )
@@ -157,6 +157,32 @@ def test_keyboard_backend_sends_physical_scan_codes_and_extended_key_flags(monke
         (0, 0x1E, keyboard_utilities_backend._SCAN_CODE | keyboard_utilities_backend._KEY_UP),
         (0, 0x2A, keyboard_utilities_backend._SCAN_CODE | keyboard_utilities_backend._KEY_UP)
     ]
+
+@pytest.mark.parametrize(
+    "key_name, scan_code",
+    [
+        ("page_up", 0x49),
+        ("page_down", 0x51),
+        ("end", 0x4F),
+        ("home", 0x47),
+        ("left_arrow", 0x4B),
+        ("up_arrow", 0x48),
+        ("right_arrow", 0x4D),
+        ("down_arrow", 0x50),
+        ("insert", 0x52),
+        ("delete", 0x53),
+        ("print_screen", 0x37),
+        ("num_lock", 0x45),
+        ("numpad_enter", 0x1C)
+    ]
+)
+def test_keyboard_layout_maps_extended_key_names_even_without_api_prefix(
+    key_name, scan_code, monkeypatch
+):
+    monkeypatch.setattr(
+        keyboard_utilities_backend, "_user32", SimpleNamespace(MapVirtualKeyExW = lambda *_: 0)
+    )
+    assert keyboard_layout_backend._get_scan_code_by_virtual_key(0, 0, key_name) == (scan_code, True)
 
 def test_keyboard_backend_releases_a_key_using_the_layout_from_key_down(monkeypatch):
     user32 = _KeyboardUser32()

@@ -41,7 +41,7 @@ class Keyboard(_QueueableController):
 
         **Description:**
 
-        Sends a physical DOWN signal for the key without releasing it.
+        Sends a physical DOWN signal and keeps the key down until `release_key()` is called.
 
         **Arguments:**
 
@@ -69,7 +69,7 @@ class Keyboard(_QueueableController):
 
         **Description:**
 
-        Sends the physical UP signal for the key.
+        Sends a physical UP signal and releases the key held down by `hold_key()`.
 
         **Arguments:**
 

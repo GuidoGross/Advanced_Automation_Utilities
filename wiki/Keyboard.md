@@ -16,7 +16,7 @@ Holds a key down.
 
 **Description:**
 
-Sends a physical DOWN signal for the key without releasing it.
+Sends a physical DOWN signal and keeps the key down until `release_key()` is called.
 
 **Arguments:**
 
@@ -43,7 +43,7 @@ Releases a previously held key.
 
 **Description:**
 
-Sends the physical UP signal for the key.
+Sends a physical UP signal and releases the key held down by `hold_key()`.
 
 **Arguments:**
 

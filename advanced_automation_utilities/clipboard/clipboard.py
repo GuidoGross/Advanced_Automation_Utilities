@@ -107,5 +107,9 @@ class Clipboard(_QueueableController):
         Clipboard().set(content = "Temporary content", format = None)
         Clipboard().set(content = snapshot, format = None)
         ```
+
+        **Warning:**
+
+        Snapshots omit clipboard formats that are unsupported or cannot be read, so restoring one may not reproduce all original clipboard data.
         """
         return self._execute_query(_GetSnapshot())

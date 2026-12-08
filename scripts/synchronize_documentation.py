@@ -782,21 +782,35 @@ def _sync_class_intro(lines, entity):
         (section_lines for section_name, section_lines in sections if section_name == "Description"), []
     )
     if not description: return lines
+    alerts = []
+    for section_name, section_lines in sections:
+        if section_name not in ("Note", "Tip", "Warning", "Important", "Caution"): continue
+        if alerts: alerts.append("")
+        alerts.extend(_render_alert(section_name, section_lines))
     try:
         container_start = next(index for index, line in enumerate(lines) if line.startswith("<div"))
         container_end = next(
             index for index in range(container_start + 1, len(lines))
             if lines[index].startswith("</div>")
         )
+        separator_index = next(
+            index for index in range(container_end + 1, len(lines)) if lines[index].strip() == "---"
+        )
     except StopIteration: return lines
     for line_index in range(container_start + 1, container_end):
         if lines[line_index].startswith("# **"):
             lines[line_index] = f"# **{entity["name"]}**"
             break
+    description_index = None
     for line_index in range(container_start + 1, container_end):
         if lines[line_index].startswith("**") and lines[line_index].endswith("**"):
             lines[line_index] = f"**{" ".join(description)}**"
+            description_index = line_index
             break
+    lines[container_end + 1: separator_index] = [""]
+    if description_index is not None:
+        alert_lines = ["", *alerts, ""] if alerts else [""]
+        lines[description_index + 1: container_end] = alert_lines
     return lines
 
 def _sync_dataclass_section(lines, entity):

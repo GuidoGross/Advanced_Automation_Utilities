@@ -98,3 +98,6 @@ snapshot = Clipboard().snapshot
 Clipboard().set(content = "Temporary content", format = None)
 Clipboard().set(content = snapshot, format = None)
 ```
+
+> [!WARNING]
+> Snapshots omit clipboard formats that are unsupported or cannot be read, so restoring one may not reproduce all original clipboard data.

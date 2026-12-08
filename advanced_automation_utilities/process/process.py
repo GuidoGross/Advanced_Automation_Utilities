@@ -43,7 +43,7 @@ class Process(_QueueableController):
 
         **Description:**
 
-        Terminates a process by name. When `force` is false, requests graceful termination.
+        Finds running processes whose names match the requested name (case-insensitively) and attempts to terminate each match.
 
         **Arguments:**
 
@@ -59,6 +59,14 @@ class Process(_QueueableController):
         ```python
         Process().kill(process = "notepad.exe", force = True)
         ```
+
+        **Note:**
+
+        On Windows, `force = False` calls `terminate()`, which is equivalent to `kill()` and does not request a normal application close.
+
+        **Warning:**
+
+        A process name can match multiple instances, and unsaved work may be lost. Use `id()` to inspect matching process IDs before calling.
         """
         return self._execute_or_queue(_Kill(process = process, force = force))
 

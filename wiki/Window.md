@@ -6,6 +6,9 @@
 
 **Finds visible windows by their exact title and provides operations to change their size and position, adjust their display state, bring them to the foreground, or request their closure.**
 
+> [!NOTE]
+> If multiple visible windows share a title, operations target the first match.
+
 </div>
 
 ---
@@ -182,6 +185,9 @@ Finds a visible window with the specified title and sends a graceful close reque
 ```python
 Window().close(window_title = "Untitled - Notepad")
 ```
+
+> [!NOTE]
+> This sends a close request instead of forcibly terminating the process. The application may prompt to save work or decline the request.
 
 ---
 

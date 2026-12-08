@@ -143,5 +143,9 @@ class File(_QueueableController):
         ```python
         File().delete(path = "temporary-output")
         ```
+
+        **Warning:**
+
+        This permanently deletes the target; deleting a folder also removes all its contents. Items are not moved to the Recycle Bin, so verify the path before calling.
         """
         return self._execute_or_queue(_Delete(path = path))
