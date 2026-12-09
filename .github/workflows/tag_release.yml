@@ -29,9 +29,7 @@ jobs:
               run_id: context.payload.workflow_run.id,
               per_page: 100
             });
-            const publishJob = data.jobs.find(
-              job => ["publish", "Publish to PyPI"].includes(job.name)
-            );
+            const publishJob = data.jobs.find(job => ["publish", "Publish to PyPI"].includes(job.name));
             const published = publishJob?.conclusion === "success";
             if (!published) {
               core.info(`Publish job conclusion: ${publishJob?.conclusion ?? "not found"}.`);
@@ -89,7 +87,7 @@ jobs:
         run: |
           git fetch --tags origin
           tag_name="v$PACKAGE_VERSION"
-          if git tag --list "$tag_name" | grep -Fxq "$tag_name"; then
+          if grep -Fxq "$tag_name" < <(git tag --list "$tag_name"); then
             echo "Tag $tag_name already exists."
             exit 0
           fi
@@ -112,7 +110,7 @@ jobs:
               exit "$push_status"
             fi
             git fetch --tags origin
-            if git tag --list "$tag_name" | grep -Fxq "$tag_name"; then
+            if grep -Fxq "$tag_name" < <(git tag --list "$tag_name"); then
               echo "Tag $tag_name was created despite the push error."
               exit 0
             fi

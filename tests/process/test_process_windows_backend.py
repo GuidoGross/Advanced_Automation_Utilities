@@ -66,8 +66,7 @@ def test_process_backend_starts_executable_with_its_parent_as_working_directory(
 def test_process_backend_rejects_invalid_or_missing_process_paths(tmp_path):
     document_path = tmp_path / "document.txt"
     document_path.touch()
-    with pytest.raises(ValueError, match = "extension"):
-        process_backend._start_process(str(document_path))
+    with pytest.raises(ValueError, match = "extension"): process_backend._start_process(str(document_path))
     with pytest.raises(FileNotFoundError, match = "could not be found"):
         process_backend._start_process(str(tmp_path / "missing.exe"))
 

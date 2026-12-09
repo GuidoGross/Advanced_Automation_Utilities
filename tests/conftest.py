@@ -28,9 +28,7 @@ settings.load_profile(os.getenv("HYPOTHESIS_PROFILE", "development"))
 
 class _FakeSystemUser32:
     def __init__(self):
-        self.windows = {
-            1: ("near match", True), 2: ("wanted", True), 3: ("wanted", False), 4: ("", True)
-        }
+        self.windows = {1: ("near match", True), 2: ("wanted", True), 3: ("wanted", False), 4: ("", True)}
         self.active_window = 2
         self.clipboard_handle = 0
         self.clipboard_data = {}
@@ -86,8 +84,7 @@ class _FakeSystemUser32:
         if not self.set_clipboard_result: return 0
         self.clipboard_handle = memory_handle
         self.clipboard_data[clipboard_format] = memory_handle
-        if clipboard_format not in self.clipboard_formats:
-            self.clipboard_formats.append(clipboard_format)
+        if clipboard_format not in self.clipboard_formats: self.clipboard_formats.append(clipboard_format)
         return memory_handle
 
     def EnumClipboardFormats(self, previous_format):

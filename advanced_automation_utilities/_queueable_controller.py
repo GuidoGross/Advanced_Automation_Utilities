@@ -6,16 +6,31 @@ from ._kill_switch_event import KILL_SWITCH_EVENT
 from .exceptions import KillSwitchTriggered
 from contextvars import ContextVar
 from typing import Optional, Any, Callable, Self
+from types import TracebackType
 import queue
 import threading
 import inspect
 
-_ACTIVE_WORKER_TASK: ContextVar[Optional[tuple[Any, Task]]] = ContextVar(
-    "_ACTIVE_WORKER_TASK", default = None
-)
+_ACTIVE_WORKER_TASK = ContextVar("_ACTIVE_WORKER_TASK", default = None)
 
 class _QueueableController:
-    def __init__(self):
+    """
+    **`_QueueableController`:** Provides shared queued execution for controllers.
+
+    **Description:**
+
+    Manages task queues, background workers, execution synchronization, and context-manager cleanup.
+    """
+    def __init__(self) -> None:
+        """
+        **Description:**
+
+        Initializes the controller's task queue, worker state, and execution locks.
+
+        **Returns:**
+
+        **`None`**
+        """
         self._task_queue: queue.Queue[Optional[Task]] = queue.Queue()
         self._worker_thread: Optional[threading.Thread] = None
         self._worker_lock = threading.Lock()
@@ -23,10 +38,39 @@ class _QueueableController:
         self.results: list[Any] = []
         self.last_result: Any = None
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
+        """
+        **Description:**
+
+        Returns this controller instance for use in a `with` statement.
+
+        **Returns:**
+
+        **`Self`**
+        """
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(
+        self,
+        exc_type: Optional[type[BaseException]],
+        exc_val: Optional[BaseException],
+        exc_tb: Optional[TracebackType]
+    ) -> None:
+        """
+        **Description:**
+
+        Closes the controller's worker when the `with` statement exits without suppressing exceptions.
+
+        **Arguments:**
+
+        - **`exc_type` (`Optional[type[BaseException]]`)**
+        - **`exc_val` (`Optional[BaseException]`)**
+        - **`exc_tb` (`Optional[TracebackType]`)**
+
+        **Returns:**
+
+        **`None`**
+        """
         self._close()
 
     def asynchronous(self, function: Callable[[], Any]) -> Task:
@@ -48,9 +92,7 @@ class _QueueableController:
         **Example:**
 
         ```python
-        def move_mouse():
-            mouse.move(x = 250, y = 500)
-            mouse.click(x = 250, y = 500, button = "left", clicks = 1)
+        def move_mouse(): mouse.move(x = 250, y = 500).click(x = 250, y = 500, button = "left", clicks = 1)
 
         mouse_task = mouse.asynchronous(move_mouse)
         ```

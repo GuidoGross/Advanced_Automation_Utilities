@@ -7,5 +7,4 @@ class _Move(_FileAction):
         self.destination = destination
         self.overwrite = overwrite
 
-    def execute(self):
-        _move_file(self.path, self.destination, self.overwrite)
+    def execute(self): _move_file(self.path, self.destination, self.overwrite)

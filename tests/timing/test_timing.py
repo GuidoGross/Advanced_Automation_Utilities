@@ -31,11 +31,7 @@ def test_timing_facade_and_wait_random(monkeypatch):
     )
     assert timing_module.Timing().wait_random(1, 2) is None
     assert timing_module.Timing().wait_until(lambda: True, additional_wait = 0.5) is True
-    monkeypatch.setattr(
-        timing_module,
-        "_GetTime",
-        lambda: SimpleNamespace(execute = lambda: 1.5)
-    )
+    monkeypatch.setattr(timing_module, "_GetTime", lambda: SimpleNamespace(execute = lambda: 1.5))
     assert timing_module.Timing().time == 1.5
     assert recorded_waits == [((), {"minimum_duration": 1, "maximum_duration": 2})]
     assert recorded_wait_until[0]["additional_wait"] == 0.5
@@ -113,13 +109,9 @@ def test_wait_until_applies_additional_wait_after_the_condition_is_met(monkeypat
 
     fake_clock = FakeClock((0, 0, 2))
     monkeypatch.setattr(
-        wait_until_module,
-        "_GetTime",
-        lambda: SimpleNamespace(execute = lambda: fake_clock.time)
+        wait_until_module, "_GetTime", lambda: SimpleNamespace(execute = lambda: fake_clock.time)
     )
-    result = _WaitUntil(
-        lambda: False, timeout = 1, additional_wait = 0.5, poll_interval = 0.1
-    ).execute()
+    result = _WaitUntil(lambda: False, timeout = 1, additional_wait = 0.5, poll_interval = 0.1).execute()
     assert result is False
     assert waits == [(0.1, None)]
     with pytest.raises(ValueError, match = "Additional wait cannot be negative"):
@@ -136,9 +128,7 @@ def test_wait_until_stops_early_when_its_stop_event_is_set():
     stop_event = threading.Event()
     threading.Timer(0.1, stop_event.set).start()
     start_time = time.perf_counter()
-    result = _WaitUntil(
-        lambda: False, timeout = 0, poll_interval = 0.01
-    ).execute(stop_event = stop_event)
+    result = _WaitUntil(lambda: False, timeout = 0, poll_interval = 0.01).execute(stop_event = stop_event)
     elapsed = time.perf_counter() - start_time
     assert result is False
     assert elapsed < 0.5

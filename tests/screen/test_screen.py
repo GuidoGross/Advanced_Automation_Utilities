@@ -29,9 +29,8 @@ class FakeScreen:
         class MockResult: lines = []
         return MockResult()
 
-    def locate_image(
-        self, image_path, confidence, match_limit, region, monitor_index, highlight_matches
-    ): return self.mock_image_location
+    def locate_image(self, image_path, confidence, match_limit, region, monitor_index, highlight_matches):
+        return self.mock_image_location
 
     def get_pixel_color(self, x, y):
         left, top = self.virtual_screen["left"], self.virtual_screen["top"]
@@ -51,12 +50,7 @@ def fake_screen(monkeypatch):
 
 def test_screen_facade_delegates_to_actions(monkeypatch):
     recorded_calls = []
-    for action_attribute, action_name in (
-        ("_TakeScreenshot", "screenshot"),
-        ("_LocateImage", "image"),
-        ("_ReadText", "read"),
-        ("_LocateText", "text")
-    ):
+    for action_attribute, action_name in (("_TakeScreenshot", "screenshot"), ("_LocateImage", "image"), ("_ReadText", "read"), ("_LocateText", "text")):
         monkeypatch.setattr(
             screen_module,
             action_attribute,
@@ -115,9 +109,7 @@ def test_screen_pixel_and_on_screen_methods(monkeypatch):
     monkeypatch.setattr(
         pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (10, 20, 30)
     )
-    monkeypatch.setattr(
-        on_screen_module, "mss", SimpleNamespace(MSS = FakeMssCapture)
-    )
+    monkeypatch.setattr(on_screen_module, "mss", SimpleNamespace(MSS = FakeMssCapture))
     screen = Screen()
     assert screen.pixel_color(1, 2, "hexadecimal") == "#0a141e"
     assert screen.pixel_matches_color(1, 2, "#0a141e") is True
@@ -156,9 +148,7 @@ def test_pixel_matches_color_accepts_an_iterable_of_rgb_colors(monkeypatch):
         pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (127, 127, 127)
     )
     expected_colors = ((0, 0, 0), (255, 255, 255), (127, 127, 127))
-    assert Screen().pixel_matches_color(
-        0, 0, (color for color in expected_colors), tolerance = 1
-    ) is True
+    assert Screen().pixel_matches_color(0, 0, (color for color in expected_colors), tolerance = 1) is True
 
 def test_pixel_matches_color_accepts_hexadecimal_strings_and_rejects_integers(monkeypatch):
     monkeypatch.setattr(
@@ -333,9 +323,7 @@ def test_locate_text_exact_match_true_positive(monkeypatch):
         "_run_ocr_on_region",
         lambda region, monitor_index: SimpleNamespace(lines = [_create_mock_line(("Submit", 0, 80))])
     )
-    coordinates = locate_text_module._LocateText(
-        "Submit", match_limit = 1, exact_match = True
-    ).execute()
+    coordinates = locate_text_module._LocateText("Submit", match_limit = 1, exact_match = True).execute()
     assert coordinates == (40, 20)
 
 def test_locate_text_exact_match_requires_the_whole_line_not_a_substring(monkeypatch):
@@ -358,8 +346,7 @@ def test_locate_text_returns_multiple_matches_up_to_match_limit(monkeypatch):
             x_coordinate, width = 30, y_coordinate = y_coordinate
         )
         return SimpleNamespace(
-            text = "target",
-            words = [SimpleNamespace(text = "target", bounding_rect = bounding_rectangle)]
+            text = "target", words = [SimpleNamespace(text = "target", bounding_rect = bounding_rectangle)]
         )
 
     lines = [make_matching_line(10, 10), make_matching_line(50, 40), make_matching_line(90, 70)]
@@ -383,8 +370,7 @@ def test_locate_text_line_and_word_filtering(monkeypatch):
     bounding_box = SimpleNamespace(x = 2, y = 3, width = 4, height = 5)
     unmatched_line = SimpleNamespace(text = "other", words = [])
     candidate_line_without_word_match = SimpleNamespace(
-        text = "contains target",
-        words = [SimpleNamespace(text = "other", bounding_rect = bounding_box)]
+        text = "contains target", words = [SimpleNamespace(text = "other", bounding_rect = bounding_box)]
     )
     matching_line = SimpleNamespace(
         text = "target", words = [SimpleNamespace(text = "target", bounding_rect = bounding_box)]
@@ -396,9 +382,7 @@ def test_locate_text_line_and_word_filtering(monkeypatch):
             lines = [unmatched_line, candidate_line_without_word_match, matching_line]
         )
     )
-    monkeypatch.setattr(
-        locate_text_module, "_adjust_coordinates_for_region", lambda x, y, *args: (x, y)
-    )
+    monkeypatch.setattr(locate_text_module, "_adjust_coordinates_for_region", lambda x, y, *args: (x, y))
     assert locate_text_module._LocateText("target", match_limit = 0).execute() == [(4, 5.5)]
     exact_mismatch_line = SimpleNamespace(text = "almost", words = [])
     exact_match_line = SimpleNamespace(
@@ -471,10 +455,7 @@ def _create_mock_word(text, x_coordinate, width = 60):
 
 def _create_mock_line(*word_definitions):
     normalized_word_definitions = [
-        (
-            word_definition[0], word_definition[1], word_definition[2]
-            if len(word_definition) > 2 else 60
-        )
+        (word_definition[0], word_definition[1], word_definition[2] if len(word_definition) > 2 else 60)
         for word_definition in word_definitions
     ]
     return SimpleNamespace(

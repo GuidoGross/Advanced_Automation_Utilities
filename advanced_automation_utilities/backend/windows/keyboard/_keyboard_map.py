@@ -21,8 +21,7 @@ class _KeyboardMap:
 
     def _get_neighboring_keys(self, scan_code, maximum_distance = 0.25):
         source_key = self._get_key_by_scan_code(scan_code)
-        if source_key is None:
-            return ()
+        if source_key is None: return ()
         neighbors = []
         for key in self.keys:
             if key is source_key or key.cluster != source_key.cluster: continue
@@ -46,9 +45,7 @@ class _KeyboardMap:
             candidates.append((key, state, distance))
         if not candidates: return None
         sigma = 1 / math.sqrt(-2 * math.log(0.05))
-        weights = [
-            math.exp(-(distance * distance) / (2 * sigma * sigma)) for _, _, distance in candidates
-        ]
+        weights = [math.exp(-(distance * distance) / (2 * sigma * sigma)) for _, _, distance in candidates]
         return random.choices(candidates, weights = weights, k = 1)[0][0]
 
     def _get_characters_by_scan_code(self, scan_code):

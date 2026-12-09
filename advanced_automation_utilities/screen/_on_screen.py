@@ -3,13 +3,7 @@ from .._utilities import _validate_between_range, _validate_region
 lazy import mss
 
 class _IsOnScreen(_ScreenAction):
-    def __init__(
-        self,
-        x,
-        y,
-        region = None,
-        monitor_index = 0
-    ):
+    def __init__(self, x, y, region = None, monitor_index = 0):
         self.x = x
         self.y = y
         self.region = region

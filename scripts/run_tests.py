@@ -83,14 +83,10 @@ def main():
     if run_all_tests: selected_tests = set(all_test_files)
     ordered_test_files = sorted(selected_tests)
     if run_all_tests:
-        print(
-            f" Running all unit tests with the {arguments.hypothesis_profile} profile.",
-            bold = True
-        )
+        print(f" Running all unit tests with the {arguments.hypothesis_profile} profile.", bold = True)
     elif ordered_test_files:
         print(
-            f" Running selected unit tests with the {arguments.hypothesis_profile} profile:",
-            bold = True
+            f" Running selected unit tests with the {arguments.hypothesis_profile} profile:", bold = True
         )
         for test_file in ordered_test_files: print(f"    - {test_file}")
     else:
@@ -106,9 +102,7 @@ def main():
         check = False
     )
     if result.returncode:
-        print(
-            f"Unit tests failed with exit code: {result.returncode}", color = "#ff0000", bold = True
-        )
+        print(f"Unit tests failed with exit code: {result.returncode}", color = "#ff0000", bold = True)
         return result.returncode
     duration = (time.perf_counter() - start_time) * 1000
     print([
@@ -136,8 +130,7 @@ def _select_tests(changed_files):
             return all_test_files, True
         if normalized_path in {"tests/conftest.py", "scripts/run_tests.py", "pyproject.toml", ".github/workflows/unit_tests.yml"}:
             return all_test_files, True
-        if normalized_path == "tests" or normalized_path.startswith("tests/"):
-            return all_test_files, True
+        if normalized_path == "tests" or normalized_path.startswith("tests/"): return all_test_files, True
         if not normalized_path.startswith("advanced_automation_utilities/"):
             has_non_test_changes = True
             continue
@@ -148,8 +141,9 @@ def _select_tests(changed_files):
         if module_match:
             module_name = module_match.group(1)
             _add_module_tests(selected_tests, (module_name,))
-            if module_name == "timing": _add_module_tests(selected_tests, QUEUEABLE_TEST_MODULES)
-            elif module_name == "screen": _add_module_tests(selected_tests, ("mouse",))
+            match module_name:
+                case "timing": _add_module_tests(selected_tests, QUEUEABLE_TEST_MODULES)
+                case "screen": _add_module_tests(selected_tests, ("mouse",))
             continue
         backend_match = re.match(
             r"advanced_automation_utilities/backend/windows/(clipboard|file|keyboard|kill_switch|mouse|power|process|screen|sound|window)/",
@@ -158,8 +152,9 @@ def _select_tests(changed_files):
         if backend_match:
             backend_module = backend_match.group(1)
             _add_module_tests(selected_tests, (backend_module, "windows_backend"))
-            if backend_module == "keyboard": _add_module_tests(selected_tests, ("kill_switch",))
-            elif backend_module == "screen": _add_module_tests(selected_tests, ("mouse",))
+            match backend_module:
+                case "keyboard": _add_module_tests(selected_tests, ("kill_switch",))
+                case "screen": _add_module_tests(selected_tests, ("mouse",))
             continue
         if normalized_path == "advanced_automation_utilities/backend/windows/_windows_backend_utilities.py":
             return all_test_files, True

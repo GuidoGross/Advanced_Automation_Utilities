@@ -20,7 +20,7 @@ class _FakeWindow:
 
     def _act(self, action, title):
         if title not in self.open_windows:
-            raise WindowNotFoundError(f'Window with title "{title}" not found.')
+            raise WindowNotFoundError(f"Window with title \"{title}\" not found.")
         self.calls.append((action, title))
 
 @pytest.fixture

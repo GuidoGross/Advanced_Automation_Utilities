@@ -114,16 +114,14 @@ def _clear_content(content):
     }
     changed_line_numbers = [
         line_number
-        for line_number in changed_line_numbers
-        if line_number not in removed_blank_line_numbers
+        for line_number in changed_line_numbers if line_number not in removed_blank_line_numbers
     ]
     return b"".join(cleaned_lines), changed_line_numbers, removed_lines
 
 def _print_changed_files(changed_files):
     for file_name, (changed_lines, removed_lines) in changed_files.items():
         print(f"  - {file_name}", bold = True)
-        for line_number in changed_lines:
-            print(f"    - Line {line_number}: trailing whitespace removed")
+        for line_number in changed_lines: print(f"    - Line {line_number}: trailing whitespace removed")
         for line_number, removal in removed_lines:
             print(f"    - Line {line_number}: {removal} removed", color = "#ff0000")
 

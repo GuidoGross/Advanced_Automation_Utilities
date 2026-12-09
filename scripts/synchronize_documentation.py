@@ -48,8 +48,7 @@ PRESET_SOURCE_TO_WIKI = {
         "prefix": "MOUSE_",
         "heading": "Mouse presets",
         "package_exports": [
-            "advanced_automation_utilities/mouse/__init__.py",
-            "advanced_automation_utilities/__init__.py"
+            "advanced_automation_utilities/mouse/__init__.py", "advanced_automation_utilities/__init__.py"
         ]
     },
     "advanced_automation_utilities/keyboard/presets.py": {
@@ -86,19 +85,11 @@ WIKI_EXCLUDED_ENTITIES = {
     },
     "wiki/Timing.md": {"TimingInfo().time"},
     "wiki/Clipboard.md": {
-        "ClipboardInfo().content()",
-        "ClipboardInfo().formats",
-        "ClipboardInfo().snapshot"
+        "ClipboardInfo().content()", "ClipboardInfo().formats", "ClipboardInfo().snapshot"
     },
     "wiki/Process.md": {"ProcessInfo().is_running()", "ProcessInfo().id()"},
     "wiki/Window.md": {"WindowInfo().active_window_title"},
-    "wiki/Asynchrony.md": {
-        "asynchronous()",
-        "wait()",
-        "wait_random()",
-        "wait_until()",
-        "Task().result"
-    }
+    "wiki/Asynchrony.md": {"asynchronous()", "wait()", "wait_random()", "wait_until()", "Task().result"}
 }
 SOURCE_FILES = [
     "advanced_automation_utilities/mouse/mouse.py",
@@ -273,11 +264,7 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
                 class_methods = wiki_entities.setdefault(wiki_relative_path, [])
                 if PRIMARY_CLASS_SOURCE_BY_WIKI.get(wiki_relative_path) == source_relative_path and class_docstring:
                     class_methods.append(
-                        {
-                            "kind": "class_intro",
-                            "name": class_name,
-                            "docstring": updated_class_docstring
-                        }
+                        {"kind": "class_intro", "name": class_name, "docstring": updated_class_docstring}
                     )
                 elif source_relative_path in DATACLASS_SOURCE_FILES and class_docstring:
                     class_methods.append({
@@ -360,7 +347,7 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
         wiki_path = repository_root / wiki_relative_path
         if not wiki_path.exists(): continue
         original_wiki = wiki_path.read_text(encoding = "utf-8")
-        updated_wiki = _sync_wiki_file(original_wiki, wiki_relative_path, entities)
+        updated_wiki = _sync_wiki_file(original_wiki, entities)
         updated_wiki = _remove_excluded_wiki_sections(
             updated_wiki, WIKI_EXCLUDED_ENTITIES.get(wiki_relative_path, set())
         )
@@ -482,9 +469,7 @@ def _normalized_docstring_lines(docstring):
     if indentation_candidates:
         indentation = min(indentation_candidates)
         if indentation:
-            lines = [
-                line[indentation:] if line.startswith(" " * indentation) else line for line in lines
-            ]
+            lines = [line[indentation:] if line.startswith(" " * indentation) else line for line in lines]
     else: lines = [line.lstrip() for line in lines]
     return lines
 
@@ -518,8 +503,7 @@ def _parse_docstring(docstring):
     for line in lines:
         section_match = SECTION_PATTERN.match(line.strip())
         if section_match:
-            if section_name is not None:
-                sections.append((section_name, _trim_blank_lines(section_lines)))
+            if section_name is not None: sections.append((section_name, _trim_blank_lines(section_lines)))
             elif _trim_blank_lines(section_lines): preamble = _trim_blank_lines(section_lines)
             section_name = section_match.group("name")
             section_lines = []
@@ -535,12 +519,13 @@ def _sync_docstring(docstring, api_name, parameters, return_type, ensure_title =
     found_arguments = False
     found_returns = False
     for section_name, section_lines in sections:
-        if section_name == "Arguments":
-            found_arguments = True
-            section_lines = _sync_argument_lines(section_lines, parameters)
-        elif section_name == "Returns":
-            found_returns = True
-            section_lines = _sync_return_lines(section_lines, return_type)
+        match section_name:
+            case "Arguments":
+                found_arguments = True
+                section_lines = _sync_argument_lines(section_lines, parameters)
+            case "Returns":
+                found_returns = True
+                section_lines = _sync_return_lines(section_lines, return_type)
         updated_sections.append((section_name, section_lines))
     if parameters and not found_arguments:
         arguments_section = ("Arguments", _sync_argument_lines([], parameters))
@@ -628,21 +613,22 @@ def _render_alert(alert_type, lines):
     rendered_lines.extend(f"> {line}" if line else ">" for line in lines)
     return rendered_lines
 
-def _sync_wiki_file(content, wiki_relative_path, entities):
+def _sync_wiki_file(content, entities):
     lines = content.splitlines()
     sections = _wiki_sections(lines)
     updated_lines = list(lines)
     missing_entities = []
     for entity in entities:
-        if entity["kind"] == "class_intro":
-            updated_lines = _sync_class_intro(updated_lines, entity)
-            continue
-        if entity["kind"] == "class":
-            updated_lines = _sync_dataclass_section(updated_lines, entity)
-            continue
-        if entity["kind"] == "presets":
-            updated_lines = _sync_preset_sections(updated_lines, entity["groups"])
-            continue
+        match entity["kind"]:
+            case "class_intro":
+                updated_lines = _sync_class_intro(updated_lines, entity)
+                continue
+            case "class":
+                updated_lines = _sync_dataclass_section(updated_lines, entity)
+                continue
+            case "presets":
+                updated_lines = _sync_preset_sections(updated_lines, entity["groups"])
+                continue
         matching_sections = _find_entity_sections(sections, entity)
         if not matching_sections:
             missing_entities.append(entity)
@@ -698,9 +684,7 @@ def _reorder_wiki_function_sections(lines, entities):
     for group_index in reversed(list(function_sections_by_group)):
         function_sections = function_sections_by_group[group_index]
         if len(function_sections) < 2: continue
-        section_slots = [
-            (start_index, end_index) for start_index, end_index, _, _ in function_sections
-        ]
+        section_slots = [(start_index, end_index) for start_index, end_index, _, _ in function_sections]
         ordered_blocks = [
             block for _, _, _, block in sorted(function_sections, key = lambda section: section[2])
         ]
@@ -716,9 +700,7 @@ def _sync_preset_sections(lines, groups):
         replacement.append(f"## **{group["heading"]}**")
         for preset in group["presets"]:
             rendered_docstring = _render_docstring(preset["docstring"])
-            replacement.extend([
-                "", f"### **`{preset["name"]}`**", "", *rendered_docstring.splitlines()
-            ])
+            replacement.extend(["", f"### **`{preset["name"]}`**", "", *rendered_docstring.splitlines()])
     existing_index = next((index for index, line in enumerate(lines) if line in headings), None)
     if existing_index is None:
         if lines and lines[-1].strip(): lines.extend(["", "---", ""])
@@ -739,8 +721,7 @@ def _wiki_sections(lines):
         heading_match = WIKI_HEADING_PATTERN.match(line)
         if heading_match is None: continue
         end_index = line_index + 1
-        while end_index < len(lines) and not lines[end_index].startswith(("### ", "## ")):
-            end_index += 1
+        while end_index < len(lines) and not lines[end_index].startswith(("### ", "## ")): end_index += 1
         content_end_index = end_index
         while content_end_index > line_index + 1 and not lines[content_end_index - 1].strip():
             content_end_index -= 1
@@ -790,8 +771,7 @@ def _sync_class_intro(lines, entity):
     try:
         container_start = next(index for index, line in enumerate(lines) if line.startswith("<div"))
         container_end = next(
-            index for index in range(container_start + 1, len(lines))
-            if lines[index].startswith("</div>")
+            index for index in range(container_start + 1, len(lines)) if lines[index].startswith("</div>")
         )
     except StopIteration: return lines
     for line_index in range(container_start + 1, container_end):
@@ -804,8 +784,7 @@ def _sync_class_intro(lines, entity):
             lines[line_index] = f"**{" ".join(description)}**"
             description_index = line_index
             break
-    if description_index is not None:
-        lines[description_index + 1: container_end] = [""]
+    if description_index is not None: lines[description_index + 1: container_end] = [""]
     container_end = next(
         index for index in range(container_start + 1, len(lines)) if lines[index].startswith("</div>")
     )
@@ -893,9 +872,7 @@ def _extract_dependency_note(readme):
 
 def _render_dependency_sections(project, configuration, dependency_note):
     lines = ["### **Dependencies**", ""]
-    lines.extend(
-        f"- {_render_requirement(dependency)}" for dependency in project.get("dependencies", [])
-    )
+    lines.extend(f"- {_render_requirement(dependency)}" for dependency in project.get("dependencies", []))
     lines.extend(["", "### **Optional dependencies**", ""])
     optional_dependencies = project.get("optional-dependencies", {})
     lines.extend(
@@ -923,8 +900,7 @@ def _minimum_requirement_version(requirement):
     requirement_match = re.fullmatch(
         r"\s*setuptools\s*>=\s*(?P<version>[^\s;]+)\s*", requirement, re.IGNORECASE
     )
-    if requirement_match is None:
-        raise ValueError(f"Unsupported build requirement format: {requirement}")
+    if requirement_match is None: raise ValueError(f"Unsupported build requirement format: {requirement}")
     return f"{requirement_match.group("version")} or higher"
 
 def _minimum_python_version(requires_python):
@@ -935,9 +911,7 @@ def _minimum_python_version(requires_python):
 def _sync_contributing(
     contributing, readme, profiles, default_profile, pre_commit_profile, post_commit_profile
 ):
-    contributing = _remove_lines_starting_with(
-        contributing, "For questions about contributing, contact "
-    )
+    contributing = _remove_lines_starting_with(contributing, "For questions about contributing, contact ")
     contributing = _remove_extra_blank_lines_after(contributing, "</div>")
     operating_system = _markdown_section_body(readme, "### **Operating System**").rstrip(".")
     python_version = _markdown_section_body(readme, "### **Python version**")
@@ -949,9 +923,7 @@ def _sync_contributing(
     profile_note = (
         f"> The test runner uses the `{default_profile}` profile by default ({decimal_format(profiles[default_profile], decimals = 0)} examples). The pre-commit hook uses the `{pre_commit_profile}` profile ({decimal_format(profiles[pre_commit_profile], decimals = 0)} examples). The GitHub Actions workflow uses the `{post_commit_profile}` profile ({decimal_format(profiles[post_commit_profile], decimals = 0)} examples)."
     )
-    contributing = _replace_line_starting_with(
-        contributing, "> The test runner uses the ", profile_note
-    )
+    contributing = _replace_line_starting_with(contributing, "> The test runner uses the ", profile_note)
     contributing = _replace_profile_instructions(
         contributing, tuple(dict.fromkeys(profile_names)), default_profile
     )
@@ -1023,9 +995,7 @@ def _sync_hypothesis_profiles(repository_root, check_mode, changed_files):
     workflow_path = repository_root / UNIT_TESTS_WORKFLOW_PATH
     configured_hook_profile = _configured_hypothesis_profile(hook_path)
     configured_workflow_profile = _configured_hypothesis_profile(workflow_path)
-    pre_commit_profile = (
-        configured_hook_profile if configured_hook_profile in profiles else None
-    )
+    pre_commit_profile = (configured_hook_profile if configured_hook_profile in profiles else None)
     post_commit_profile = (
         configured_workflow_profile if configured_workflow_profile in profiles else None
     )
@@ -1033,10 +1003,8 @@ def _sync_hypothesis_profiles(repository_root, check_mode, changed_files):
         profile for profile in profiles
         if profile != default_profile and profile not in {pre_commit_profile, post_commit_profile}
     ]
-    if pre_commit_profile is None and remaining_profiles:
-        pre_commit_profile = remaining_profiles.pop(0)
-    if post_commit_profile is None and remaining_profiles:
-        post_commit_profile = remaining_profiles.pop()
+    if pre_commit_profile is None and remaining_profiles: pre_commit_profile = remaining_profiles.pop(0)
+    if post_commit_profile is None and remaining_profiles: post_commit_profile = remaining_profiles.pop()
     if pre_commit_profile is None or post_commit_profile is None or pre_commit_profile == post_commit_profile:
         raise ValueError(
             f"Expected a default, pre-commit, and workflow Hypothesis profile in {test_configuration_path}; found {list(profiles)}."
@@ -1068,12 +1036,7 @@ def _sync_hypothesis_profiles(repository_root, check_mode, changed_files):
         raise ValueError(f"Could not update the Hypothesis profile in {workflow_path}.")
     if updated_workflow != original_workflow:
         _record_file_update(
-            repository_root,
-            workflow_path,
-            original_workflow,
-            updated_workflow,
-            check_mode,
-            changed_files
+            repository_root, workflow_path, original_workflow, updated_workflow, check_mode, changed_files
         )
     return profiles, default_profile, pre_commit_profile, post_commit_profile
 
@@ -1083,10 +1046,7 @@ def _sync_profile_argument(
     configuration_path = repository_root / relative_path
     original_configuration = configuration_path.read_text(encoding = "utf-8")
     updated_configuration, replacements = re.subn(
-        pattern,
-        lambda match: f"{match.group(1)}{profile}",
-        original_configuration,
-        count = 1
+        pattern, lambda match: f"{match.group(1)}{profile}", original_configuration, count = 1
     )
     if replacements != 1:
         raise ValueError(f"Could not find a Hypothesis profile argument in {configuration_path}.")

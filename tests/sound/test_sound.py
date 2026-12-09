@@ -34,19 +34,13 @@ def fake_sound(monkeypatch):
         lambda sound_name: sound.system_sounds.append(sound_name)
     )
     monkeypatch.setattr(
-        _play_audio_module,
-        "_play_audio",
-        lambda audio_path: sound.audio_played.append(audio_path)
+        _play_audio_module, "_play_audio", lambda audio_path: sound.audio_played.append(audio_path)
     )
     return sound
 
 def test_sound_facade_delegates_to_actions(monkeypatch):
     recorded_calls = []
-    for action_attribute, action_name in (
-        ("_PlaySystemSound", "system-sound"),
-        ("_PlayAudio", "audio"),
-        ("_Speak", "speak")
-    ):
+    for action_attribute, action_name in (("_PlaySystemSound", "system-sound"), ("_PlayAudio", "audio"), ("_Speak", "speak")):
         monkeypatch.setattr(
             sound_module,
             action_attribute,
@@ -79,9 +73,7 @@ def test_play_beep_sound_converts_seconds_to_milliseconds(frequency, duration, f
     assert captured_duration_ms == int(duration * 1000)
 
 @given(
-    sound_type = strategies.sampled_from(
-        ["info", "warning", "error", "question", "ok", "INFO", "Warning"]
-    )
+    sound_type = strategies.sampled_from(["info", "warning", "error", "question", "ok", "INFO", "Warning"])
 )
 def test_play_system_sound_accepts_every_valid_type_any_case(sound_type, monkeypatch):
     monkeypatch.setattr(_play_system_sound_module, "_play_system_sound", lambda sound_type: None)

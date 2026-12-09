@@ -21,19 +21,14 @@ def test_process_delegates_actions(monkeypatch):
     )
     Process().start("program.exe").kill("program.exe", force = False)
     assert calls == [
-        ("start", {"executable_path": "program.exe"}),
-        ("kill", {"process": "program.exe", "force": False})
+        ("start", {"executable_path": "program.exe"}), ("kill", {"process": "program.exe", "force": False})
     ]
 
 def test_process_actions_execute_backend_operations(monkeypatch):
     calls = []
+    monkeypatch.setattr(_start_action_module, "_start_process", lambda path: calls.append(("start", path)))
     monkeypatch.setattr(
-        _start_action_module, "_start_process", lambda path: calls.append(("start", path))
-    )
-    monkeypatch.setattr(
-        _kill_action_module,
-        "_kill_process",
-        lambda process, force: calls.append(("kill", process, force))
+        _kill_action_module, "_kill_process", lambda process, force: calls.append(("kill", process, force))
     )
     _start_action_module._Start("program.exe").execute()
     _kill_action_module._Kill("program.exe").execute()

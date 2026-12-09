@@ -54,9 +54,7 @@ class _Move(_MouseAction):
             return
         readjust_duration = duration * self.physics.readjustment_duration_ratio
         if self.physics.inconsistency <= 0 or not (readjust_duration > 1e-6):
-            self._execute_movement_phase(
-                initial_x, initial_y, self.x, self.y, duration, speed, stop_event
-            )
+            self._execute_movement_phase(initial_x, initial_y, self.x, self.y, duration, speed, stop_event)
             return
         speed = distance / duration
         initial_movement_duration = duration * (1 - self.physics.readjustment_duration_ratio)
@@ -147,8 +145,7 @@ class _Move(_MouseAction):
             case 1: return [available_time]
             case 2:
                 split = random.uniform(
-                    self._MINIMUM_TIME_FRACTION_FOR_TWO_PHASES,
-                    self._MAXIMUM_TIME_FRACTION_FOR_TWO_PHASES
+                    self._MINIMUM_TIME_FRACTION_FOR_TWO_PHASES, self._MAXIMUM_TIME_FRACTION_FOR_TWO_PHASES
                 )
                 return [available_time * split, available_time * (1 - split)]
             case 3:
@@ -201,18 +198,14 @@ class _Move(_MouseAction):
         start_time = time.perf_counter()
         expected_time = start_time
         previous_x, previous_y = initial_x, initial_y
-        distortion_factor = random.uniform(
-            -self._MAXIMUM_EASE_DISTORTION, self._MAXIMUM_EASE_DISTORTION
-        )
+        distortion_factor = random.uniform(-self._MAXIMUM_EASE_DISTORTION, self._MAXIMUM_EASE_DISTORTION)
         for i in range(steps):
             progress = (i + 1) / steps
             ease = self._distorted_ease(progress, distortion_factor)
             index = int(ease * (steps - 1))
             current_x, current_y = path[index]
             if random.random() < tremor_chance and i < steps - 1:
-                tremor_x, tremor_y = self._calculate_tremor(
-                    current_x, current_y, final_x, final_y, speed
-                )
+                tremor_x, tremor_y = self._calculate_tremor(current_x, current_y, final_x, final_y, speed)
                 current_x += tremor_x
                 current_y += tremor_y
             _set_cursor_position(current_x, current_y)

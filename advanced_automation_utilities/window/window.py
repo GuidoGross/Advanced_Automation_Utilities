@@ -45,9 +45,7 @@ class Window(_QueueableController):
         Window().resize(window_title = "Untitled - Notepad", width = 800, height = 600)
         ```
         """
-        return self._execute_or_queue(
-            _Resize(window_title = window_title, width = width, height = height)
-        )
+        return self._execute_or_queue(_Resize(window_title = window_title, width = width, height = height))
 
     def move(self, window_title: str, x: int, y: int) -> Self:
         """

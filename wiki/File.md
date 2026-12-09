@@ -131,7 +131,7 @@ Deletes a file or permanently removes a folder and all of its contents.
 **Example:**
 
 ```python
-File().delete(path = "temporary-output")
+File().delete(path = "temporary_output")
 ```
 
 > [!WARNING]

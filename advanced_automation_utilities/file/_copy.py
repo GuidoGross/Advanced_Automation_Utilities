@@ -7,5 +7,4 @@ class _Copy(_FileAction):
         self.destination = destination
         self.overwrite = overwrite
 
-    def execute(self):
-        _copy_file(self.path, self.destination, self.overwrite)
+    def execute(self): _copy_file(self.path, self.destination, self.overwrite)

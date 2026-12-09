@@ -64,8 +64,7 @@ def test_file_backend_file_copy_move_and_destination_collisions(tmp_path):
     file_backend._copy_file(str(source_path), str(destination_folder))
     copied_path = destination_folder / source_path.name
     assert copied_path.read_text(encoding = "utf-8") == "contents"
-    with pytest.raises(FileExistsError):
-        file_backend._copy_file(str(source_path), str(destination_folder))
+    with pytest.raises(FileExistsError): file_backend._copy_file(str(source_path), str(destination_folder))
     with pytest.raises(FileExistsError): file_backend._copy_file(str(source_path), str(copied_path))
     copied_path.write_text("old contents", encoding = "utf-8")
     file_backend._copy_file(str(source_path), str(copied_path), overwrite = True)

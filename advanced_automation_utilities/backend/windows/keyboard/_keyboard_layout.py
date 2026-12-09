@@ -59,19 +59,14 @@ if hasattr(_user32, "ToUnicodeEx"):
 
 def _get_active_keyboard_layout():
     get_foreground_window = getattr(_keyboard_utilities._user32, "GetForegroundWindow", None)
-    get_window_thread_process_id = getattr(
-        _keyboard_utilities._user32, "GetWindowThreadProcessId", None
-    )
+    get_window_thread_process_id = getattr(_keyboard_utilities._user32, "GetWindowThreadProcessId", None)
     get_keyboard_layout = getattr(_keyboard_utilities._user32, "GetKeyboardLayout", None)
-    if get_foreground_window is None or get_keyboard_layout is None:
-        return 0
+    if get_foreground_window is None or get_keyboard_layout is None: return 0
     foreground_window = get_foreground_window()
-    if not foreground_window or get_window_thread_process_id is None:
-        return get_keyboard_layout(0)
+    if not foreground_window or get_window_thread_process_id is None: return get_keyboard_layout(0)
     process_id = wintypes.DWORD()
     thread_id = get_window_thread_process_id(foreground_window, ctypes.byref(process_id))
-    if not thread_id:
-        return get_keyboard_layout(0)
+    if not thread_id: return get_keyboard_layout(0)
     return get_keyboard_layout(thread_id)
 
 def _get_scan_code_by_virtual_key(virtual_key, layout, key_name = None):
@@ -142,11 +137,9 @@ def _get_character_action(character, layout = None):
         virtual_key = virtual_key_scan_extended(character, layout)
     else:
         virtual_key = _keyboard_utilities._user32.VkKeyScanW(character)
-    if virtual_key == -1:
-        return None
+    if virtual_key == -1: return None
     modifiers = (virtual_key >> 8) & 0xFF
-    if modifiers & 8:
-        return None
+    if modifiers & 8: return None
     return virtual_key & 0xFF, modifiers
 
 def _is_caps_lock_active():

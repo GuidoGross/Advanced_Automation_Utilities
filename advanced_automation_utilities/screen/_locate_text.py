@@ -46,9 +46,7 @@ class _LocateText(_ScreenAction):
                     minimum_x = min(minimum_x, bounding_rectangle.x)
                     minimum_y = min(minimum_y, bounding_rectangle.y)
                     maximum_right = max(maximum_right, bounding_rectangle.x + bounding_rectangle.width)
-                    maximum_bottom = max(
-                        maximum_bottom, bounding_rectangle.y + bounding_rectangle.height
-                    )
+                    maximum_bottom = max(maximum_bottom, bounding_rectangle.y + bounding_rectangle.height)
                     found_any = True
             if found_any:
                 x = minimum_x + (maximum_right - minimum_x) / 2

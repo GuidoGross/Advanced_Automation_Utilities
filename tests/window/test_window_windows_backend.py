@@ -55,7 +55,7 @@ def test_window_backend_reports_missing_or_unavailable_windows(fake_windows_apis
     ]
 )
 def test_window_backend_reports_failed_window_operations(
-    monkeypatch, operation, result_attribute, message, fake_windows_apis
+    operation, result_attribute, message, fake_windows_apis
 ):
     user32, _ = fake_windows_apis
     setattr(user32, result_attribute, False)

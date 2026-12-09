@@ -14,6 +14,15 @@ class Task:
     Represents a function submitted to a controller's background worker. It records results from operations performed through its controller, and re-raises exceptions from the function when waiting on the task.
     """
     def __init__(self) -> None:
+        """
+        **Description:**
+
+        Initializes the task's execution, cancellation, and result state.
+
+        **Returns:**
+
+        **`None`**
+        """
         self._function: Optional[Callable[[], Any]] = None
         self._cancel_event: threading.Event = threading.Event()
         self._done_event: threading.Event = threading.Event()
@@ -59,14 +68,14 @@ class Task:
 
         ```python
         mouse_task = mouse.asynchronous(lambda: mouse.move(x = 500, y = 500))
-        completed = mouse_task.wait(timeout = 5)
+        is_task_done = mouse_task.wait(timeout = 5)
         ```
         """
         if timeout is not None: _validate_between_range(timeout = timeout)
-        completed = self._done_event.wait(timeout = timeout)
+        is_task_done = self._done_event.wait(timeout = timeout)
         if self._exception:
             raise self._exception
-        return completed
+        return is_task_done
 
     def cancel(self) -> None:
         """
@@ -88,7 +97,7 @@ class Task:
             image_path = "error.png",
             confidence = 0.9,
             match_limit = 1,
-            region = [250, 250, 500, 500],
+            region = (250, 250, 500, 500),
             monitor_index = 0
         )
         if image_found != (None, None): mouse_task.cancel()

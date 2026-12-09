@@ -1,7 +1,7 @@
 from ._mouse_action import _MouseAction
 from .._utilities import _validate_between_range, _validate_options, _apply_variation
-from ..timing import Timing
 from ..backend.windows.mouse._mouse_input import _scroll
+from ..timing import Timing
 
 class _Scroll(_MouseAction):
     def __init__(self, amount, direction = "down", physics = None):

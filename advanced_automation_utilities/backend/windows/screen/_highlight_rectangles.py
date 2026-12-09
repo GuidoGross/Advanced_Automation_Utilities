@@ -53,9 +53,7 @@ def _show_highlight_rectangles(rectangles):
     root.wm_attributes("-transparentcolor", _TRANSPARENT_COLOR)
     root.configure(background = _TRANSPARENT_COLOR)
     root.geometry(f"{right - left}x{bottom - top}{left:+d}{top:+d}")
-    canvas = tkinter.Canvas(
-        root, background = _TRANSPARENT_COLOR, borderwidth = 0, highlightthickness = 0
-    )
+    canvas = tkinter.Canvas(root, background = _TRANSPARENT_COLOR, borderwidth = 0, highlightthickness = 0)
     canvas.pack(fill = "both", expand = True)
     rectangle_ids = [
         canvas.create_rectangle(

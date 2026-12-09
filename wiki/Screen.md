@@ -32,9 +32,7 @@ Takes a blazing-fast screenshot using `mss`. Optionally saves it to a file.
 
 ```python
 screenshot = Screen().take_screenshot(
-    region = (250, 250, 500, 500),
-    monitor_index = 0,
-    save_path = "screenshot.png"
+    region = (250, 250, 500, 500), monitor_index = 0, save_path = "screenshot.png"
 )
 ```
 
@@ -278,9 +276,7 @@ Verifies that the specified coordinates fall inside the designated screen or reg
 **Example:**
 
 ```python
-is_visible = Screen().on_screen(
-    x = 250, y = 500, region = (250, 250, 500, 500), monitor_index = 0
-)
+is_visible = Screen().on_screen(x = 250, y = 500, region = (250, 250, 500, 500), monitor_index = 0)
 ```
 
 ---

@@ -98,7 +98,7 @@ class MousePhysics:
     wander_distance_ratio: float = 0
     wander_distance_ratio_variation: float = 0
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         _validate_between_range(
             speed = self.speed,
             minimum_speed = self.minimum_speed,

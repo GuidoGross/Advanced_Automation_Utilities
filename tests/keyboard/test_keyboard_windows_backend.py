@@ -77,10 +77,7 @@ def test_keyboard_backend_sends_keys_unicode_and_tracks_state(monkeypatch):
     user32.sent_inputs.clear()
     monkeypatch.setattr(keyboard_utilities_backend, "_get_virtual_key_code", lambda _: (0x41, 1))
     keyboard_backend._send_key("A")
-    assert user32.sent_inputs == [
-        (keyboard_backend._SHIFT_VIRTUAL_KEY, 0, 0),
-        (0x41, 0, 0)
-    ]
+    assert user32.sent_inputs == [(keyboard_backend._SHIFT_VIRTUAL_KEY, 0, 0), (0x41, 0, 0)]
     user32.sent_inputs.clear()
     keyboard_backend._send_unicode_key_down("A😀")
     assert [(key, scan, flags) for key, scan, flags in user32.sent_inputs] == [
@@ -114,8 +111,7 @@ def test_keyboard_backend_sends_keys_unicode_and_tracks_state(monkeypatch):
     with pytest.raises(TypeError): keyboard_backend._get_character_key_code("ab")
     assert keyboard_backend._get_virtual_key_code("not-a-key") is None
     monkeypatch.setattr(
-        keyboard_utilities_backend, "_get_virtual_key_code",
-        lambda key: None if key == "bad" else (42, 0)
+        keyboard_utilities_backend, "_get_virtual_key_code", lambda key: None if key == "bad" else (42, 0)
     )
     monkeypatch.setattr(keyboard_hook_backend, "_key_states", {})
     assert keyboard_backend._is_pressed("bad") is False
@@ -176,9 +172,7 @@ def test_keyboard_backend_sends_physical_scan_codes_and_extended_key_flags(monke
         ("numpad_enter", 0x1C)
     ]
 )
-def test_keyboard_layout_maps_extended_key_names_even_without_api_prefix(
-    key_name, scan_code, monkeypatch
-):
+def test_keyboard_layout_maps_extended_key_names_even_without_api_prefix(key_name, scan_code, monkeypatch):
     monkeypatch.setattr(
         keyboard_utilities_backend, "_user32", SimpleNamespace(MapVirtualKeyExW = lambda *_: 0)
     )
@@ -417,9 +411,7 @@ def test_keyboard_map_finds_valid_neighbors_and_ignores_invalid_candidates(monke
     source = keyboard_map_backend._PhysicalKey("a", 1, ((0, 0, 1, 1),), "main")
     nearby = keyboard_map_backend._PhysicalKey("b", 2, ((2, 0, 1, 1),), "main")
     nearby_without_characters = keyboard_map_backend._PhysicalKey("c", 3, ((0, 2, 1, 1),), "main")
-    nearby_non_character = keyboard_map_backend._PhysicalKey(
-        "shift", 4, ((0, 1, 1, 1),), "main", False
-    )
+    nearby_non_character = keyboard_map_backend._PhysicalKey("shift", 4, ((0, 1, 1, 1),), "main", False)
     other_cluster = keyboard_map_backend._PhysicalKey("function", 5, ((0, 1, 1, 1),), "function")
     malformed_characters = keyboard_map_backend._PhysicalKey("d", 6, ((0, 3, 1, 1),), "main")
     far_key = keyboard_map_backend._PhysicalKey("e", 7, ((20, 0, 1, 1),), "main")
@@ -567,9 +559,9 @@ def test_keyboard_backend_blocking_kill_switch_and_hook_lifecycle(monkeypatch):
     monkeypatch.setattr(keyboard_hook_backend, "_hook_thread", None)
     monkeypatch.setattr(keyboard_hook_backend, "_hook_id", 0)
     monkeypatch.setattr(keyboard_hook_backend, "_hook_error", 1460)
-    with pytest.raises(OSError, match = "Failed to install low-level keyboard hook") as exc_info:
+    with pytest.raises(OSError, match = "Failed to install low-level keyboard hook") as hook_installation_error:
         keyboard_backend._ensure_hook()
-    assert exc_info.value.args[0] == 1460
+    assert hook_installation_error.value.args[0] == 1460
 
     class LiveThread:
         def is_alive(self): return True

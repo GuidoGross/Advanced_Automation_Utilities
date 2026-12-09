@@ -88,8 +88,7 @@ def _get_virtual_key_code(key):
     return None
 
 def _get_character_key_code(character):
-    if ord(character) > 0xFFFF:
-        return None
+    if ord(character) > 0xFFFF: return None
     virtual_key = _user32.VkKeyScanW(character)
     if virtual_key == -1: return None
     return virtual_key & 0xFF, virtual_key >> 8

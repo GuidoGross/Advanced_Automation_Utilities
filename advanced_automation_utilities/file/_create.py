@@ -7,5 +7,4 @@ class _Create(_FileAction):
         self.folder = folder
         self.create_parents = create_parents
 
-    def execute(self):
-        _create_file(self.path, self.folder, self.create_parents)
+    def execute(self): _create_file(self.path, self.folder, self.create_parents)

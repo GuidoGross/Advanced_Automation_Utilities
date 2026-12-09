@@ -6,5 +6,4 @@ class _Kill(_ProcessAction):
         self.process = process
         self.force = force
 
-    def execute(self):
-        _kill_process(self.process, self.force)
+    def execute(self): _kill_process(self.process, self.force)

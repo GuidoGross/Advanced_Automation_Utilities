@@ -2,9 +2,7 @@ import os
 
 def _ensure_windows():
     if os.name != "nt":
-        raise NotImplementedError(
-            "Advanced Automation Utilities is currently only supported on Windows."
-        )
+        raise NotImplementedError("Advanced Automation Utilities is currently only supported on Windows.")
 
 _ensure_windows()
 

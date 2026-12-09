@@ -63,15 +63,7 @@ def fake_keyboard(monkeypatch):
 
 def test_keyboard_facade_and_key_state_query(monkeypatch):
     recorded_calls = []
-    for action_attribute, action_name in (
-        ("_HoldKey", "hold"),
-        ("_ReleaseKey", "release"),
-        ("_PressKey", "press"),
-        ("_Hotkey", "hotkey"),
-        ("_BlockKey", "block"),
-        ("_UnblockKey", "unblock"),
-        ("_Write", "write")
-    ):
+    for action_attribute, action_name in (("_HoldKey", "hold"), ("_ReleaseKey", "release"), ("_PressKey", "press"), ("_Hotkey", "hotkey"), ("_BlockKey", "block"), ("_UnblockKey", "unblock"), ("_Write", "write")):
         monkeypatch.setattr(
             keyboard_module,
             action_attribute,
@@ -113,9 +105,7 @@ def test_keyboard_physics_is_immutable():
     physics = KeyboardPhysics(typing_error_chance = 0.05)
     with pytest.raises(FrozenInstanceError): setattr(physics, "typing_error_chance", 1)
 
-@pytest.mark.parametrize(
-    "field_name", ("typing_modifier_error_chance", "typing_caps_lock_error_chance")
-)
+@pytest.mark.parametrize("field_name", ("typing_modifier_error_chance", "typing_caps_lock_error_chance"))
 def test_keyboard_physics_rejects_out_of_range_typing_error_probabilities(field_name):
     with pytest.raises(ValueError): KeyboardPhysics(**{field_name: -0.1})
     with pytest.raises(ValueError): KeyboardPhysics(**{field_name: 1.1})
@@ -211,9 +201,7 @@ def test_write_does_not_overlap_transitions_with_modifiers(monkeypatch):
     monkeypatch.setattr(write_module, "Timing", FakeTiming)
     monkeypatch.setattr(write_module, "_is_caps_lock_active", lambda: False)
     monkeypatch.setattr(
-        write_module,
-        "_get_character_action",
-        lambda character: (65, 1) if character == "A" else (65, 0)
+        write_module, "_get_character_action", lambda character: (65, 1) if character == "A" else (65, 0)
     )
     monkeypatch.setattr(write_module, "_PressKey", FakePressKey)
     monkeypatch.setattr(
@@ -249,9 +237,7 @@ def test_write_unicode_fallback_breaks_key_overlapping(monkeypatch):
     monkeypatch.setattr(
         write_module,
         "_send_key",
-        lambda key, key_released = False: events.append(
-            ("key_up" if key_released else "key_down", key)
-        )
+        lambda key, key_released = False: events.append(("key_up" if key_released else "key_down", key))
     )
     monkeypatch.setattr(
         write_module,
@@ -259,9 +245,7 @@ def test_write_unicode_fallback_breaks_key_overlapping(monkeypatch):
         lambda character: events.append(("unicode_down", character))
     )
     monkeypatch.setattr(
-        write_module,
-        "_send_unicode_key_up",
-        lambda character: events.append(("unicode_up", character))
+        write_module, "_send_unicode_key_up", lambda character: events.append(("unicode_up", character))
     )
     monkeypatch.setattr(write_module.random, "random", lambda: 0)
     physics = KeyboardPhysics(
@@ -347,9 +331,7 @@ def test_write_press_key_falls_back_when_overlap_is_not_applicable(monkeypatch, 
 
     monkeypatch.setattr(write_module, "_PressKey", FakePressKey)
     monkeypatch.setattr(
-        write_module,
-        "_get_virtual_key_code",
-        lambda key: (ord(key), 1 if scenario == "modified" else 0)
+        write_module, "_get_virtual_key_code", lambda key: (ord(key), 1 if scenario == "modified" else 0)
     )
     press_duration = 0.6 if scenario == "auto-repeat" else 0.05
     physics = KeyboardPhysics(
@@ -431,9 +413,7 @@ def test_write_falls_back_when_overlap_start_time_has_passed(monkeypatch):
     writer._active_key_presses.append(previous_key_press)
     writer._last_key_press = previous_key_press
     writer._write_elapsed = 0.04
-
     writer._press_key("b", FakeTiming(), physics)
-
     assert events.index(("up", "a")) < events.index(("down", "b"))
     assert events[0][0] == "wait"
     assert events[0][1] == pytest.approx(0.01)
@@ -726,9 +706,7 @@ def test_unblock_key_rejects_an_invalid_key():
 def test_hold_key_does_not_wait_for_press_duration(monkeypatch):
     sent = []
     waits = []
-    monkeypatch.setattr(
-        hold_key_module, "_send_key", lambda key, key_released = False: sent.append(key)
-    )
+    monkeypatch.setattr(hold_key_module, "_send_key", lambda key, key_released = False: sent.append(key))
     monkeypatch.setattr(hold_key_module.Timing, "wait", lambda self, duration: waits.append(duration))
     physics = KeyboardPhysics(
         auto_repeat = False, press_delay = 0.1, press_delay_variation = 0, press_duration = 1.5
@@ -1382,9 +1360,7 @@ def test_write_applies_typing_errors_independently_to_chord_keys(monkeypatch, ra
     )
     random_values = iter(random_values)
     monkeypatch.setattr(write_module.random, "random", lambda: next(random_values))
-    writer = write_module._Write(
-        "/", physics = KeyboardPhysics(typing_error_chance = 0.5)
-    )
+    writer = write_module._Write("/", physics = KeyboardPhysics(typing_error_chance = 0.5))
     assert writer._get_typing_error_text("/") == expected
 
 def test_write_can_fall_back_to_unicode_for_unavailable_physical_mappings(monkeypatch):
@@ -1498,7 +1474,8 @@ def test_write_applies_typing_error_to_alt_gr_as_right_alt(monkeypatch):
         write_module,
         "_unicode_character_for_key_with_modifiers",
         lambda scan_code, _, modifiers: (
-            "€" if scan_code == 18 and modifiers == 6
+            "€"
+            if scan_code == 18 and modifiers == 6
             else "e" if scan_code == 18
             else "<" if scan_code == 285
             else None

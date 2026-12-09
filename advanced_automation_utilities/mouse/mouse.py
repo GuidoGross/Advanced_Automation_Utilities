@@ -130,9 +130,7 @@ class Mouse(_QueueableController):
         Mouse().release_click(x = 250, y = 500, button = "left")
         ```
         """
-        return self._execute_or_queue(
-            _ReleaseClick(x = x, y = y, button = button, physics = self.physics)
-        )
+        return self._execute_or_queue(_ReleaseClick(x = x, y = y, button = button, physics = self.physics))
 
     def click(
         self,
@@ -201,9 +199,7 @@ class Mouse(_QueueableController):
         """
         return self.click(x = x, y = y, button = button, clicks = 2)
 
-    def right_click(
-        self, x: Optional[int] = None, y: Optional[int] = None, clicks: int = 1
-    ) -> Self:
+    def right_click(self, x: Optional[int] = None, y: Optional[int] = None, clicks: int = 1) -> Self:
         """
         **`Mouse().right_click()`:** Performs a right click at specified coordinates.
 
@@ -229,9 +225,7 @@ class Mouse(_QueueableController):
         """
         return self.click(x = x, y = y, button = "right", clicks = clicks)
 
-    def middle_click(
-        self, x: Optional[int] = None, y: Optional[int] = None, clicks: int = 1
-    ) -> Self:
+    def middle_click(self, x: Optional[int] = None, y: Optional[int] = None, clicks: int = 1) -> Self:
         """
         **`Mouse().middle_click()`:** Performs a middle click at specified coordinates.
 
@@ -608,11 +602,7 @@ class Mouse(_QueueableController):
         **Example:**
 
         ```python
-        is_pointer_on_screen = Mouse().on_screen(
-            region = (250, 250, 500, 500), monitor_index = 0
-        )
+        is_pointer_on_screen = Mouse().on_screen(region = (250, 250, 500, 500), monitor_index = 0)
         ```
         """
-        return self._execute_query(
-            _IsOnScreen(region = region, monitor_index = monitor_index)
-        )
+        return self._execute_query(_IsOnScreen(region = region, monitor_index = monitor_index))

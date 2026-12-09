@@ -76,7 +76,7 @@ class KeyboardPhysics:
     typing_error_delayed_realization_chance: float = 0
     auto_repeat: bool = True
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         _validate_between_range(
             press_delay = self.press_delay,
             press_delay_variation = self.press_delay_variation,

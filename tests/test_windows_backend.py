@@ -40,10 +40,7 @@ def test_windows_backend_platform_guard_rejects_non_windows(monkeypatch):
             "backend/windows/screen/_text_recognition.py",
             "advanced_automation_utilities.backend.windows.screen"
         ),
-        (
-            "backend/windows/sound/_play_audio.py",
-            "advanced_automation_utilities.backend.windows.sound"
-        ),
+        ("backend/windows/sound/_play_audio.py", "advanced_automation_utilities.backend.windows.sound"),
         (
             "backend/windows/sound/_play_beep_sound.py",
             "advanced_automation_utilities.backend.windows.sound"
@@ -65,10 +62,7 @@ def test_windows_backend_platform_guard_rejects_non_windows(monkeypatch):
             "backend/windows/kill_switch/_kill_switch.py",
             "advanced_automation_utilities.backend.windows.kill_switch"
         ),
-        (
-            "backend/windows/_windows_backend_utilities.py",
-            "advanced_automation_utilities.backend.windows"
-        )
+        ("backend/windows/_windows_backend_utilities.py", "advanced_automation_utilities.backend.windows")
     )
     items = []
     for relative_path, package in modules:

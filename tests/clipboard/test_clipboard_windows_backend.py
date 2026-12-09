@@ -18,9 +18,7 @@ def test_clipboard_backend_snapshot_skips_unsupported_and_unreadable_formats(fak
     user32, kernel32 = fake_windows_apis
     user32.clipboard_formats = [2, 13, 17]
     user32.clipboard_data = {
-        2: kernel32.store_bytes(b"unsupported"),
-        13: 0,
-        17: kernel32.store_bytes(b"image")
+        2: kernel32.store_bytes(b"unsupported"), 13: 0, 17: kernel32.store_bytes(b"image")
     }
     assert clipboard_backend._get_clipboard_snapshot() == (("CF_DIBV5", b"image"),)
 
@@ -36,8 +34,10 @@ def test_clipboard_backend_snapshot_skips_duplicate_format_names(fake_windows_ap
 
 def test_clipboard_backend_captures_and_restores_supported_formats(fake_windows_apis):
     clipboard_backend._set_clipboard_formats(
-        (("plain_text", clipboard_backend._encode_unicode_text("snapshot text")),
-         ("application/example", b"\x01\x02"))
+        (
+            ("plain_text", clipboard_backend._encode_unicode_text("snapshot text")),
+            ("application/example", b"\x01\x02")
+        )
     )
     snapshot = clipboard_backend._get_clipboard_snapshot()
     clipboard_backend._set_clipboard_content(b"temporary", "application/example")
@@ -81,9 +81,7 @@ def test_clipboard_backend_reads_legacy_text_for_plain_text_format(fake_windows_
     user32.clipboard_formats.append(1)
     assert clipboard_backend._get_clipboard_content("plain_text") == "legacy text"
 
-def test_clipboard_backend_selects_requested_format_fallbacks_and_ignores_missing_data(
-    fake_windows_apis
-):
+def test_clipboard_backend_selects_requested_format_fallbacks_and_ignores_missing_data(fake_windows_apis):
     user32, kernel32 = fake_windows_apis
     html_id = user32.RegisterClipboardFormatW("HTML Format")
     rich_text_id = user32.RegisterClipboardFormatW("Rich Text Format")
@@ -100,7 +98,6 @@ def test_clipboard_backend_selects_requested_format_fallbacks_and_ignores_missin
     assert clipboard_backend._get_clipboard_content() == r"{\rtf1 text}"
 
 def test_clipboard_backend_round_trips_file_paths(fake_windows_apis):
-    user32, _ = fake_windows_apis
     paths = (Path("C:/first.txt"), Path("C:/second.txt"))
     clipboard_backend._set_clipboard_content(paths, None)
     assert clipboard_backend._get_clipboard_content() == paths
@@ -206,9 +203,7 @@ def test_clipboard_backend_encodes_single_paths_and_rejects_invalid_formats():
     assert clipboard_backend._clipboard_data("text", "CF_UNICODETEXT")[0][0] == "plain_text"
     assert clipboard_backend._clipboard_data(b"<b>html</b>", "html_text")[0][1] == b"<b>html</b>"
     assert clipboard_backend._clipboard_data(r"{\rtf1 text}", "rich_text_format")[0][1].endswith(b"\0")
-    assert clipboard_backend._clipboard_data(
-        "{\\rtf1 text}\0", "rich_text_format"
-    )[0][1].endswith(b"\0")
+    assert clipboard_backend._clipboard_data("{\\rtf1 text}\0", "rich_text_format")[0][1].endswith(b"\0")
     assert clipboard_backend._clipboard_data([Path("one.txt")], "CF_HDROP")[0][0] == "file_paths"
     assert clipboard_backend._clipboard_data(image, "image")[0][0] == "image"
     assert clipboard_backend._clipboard_data(image, "CF_DIB")[0][0] == "image"
@@ -242,8 +237,7 @@ def test_clipboard_backend_reports_registered_format_names_and_registration_erro
     assert clipboard_backend._clipboard_format_name(html_id) == "html_text"
     assert clipboard_backend._clipboard_format_name(rich_text_id) == "rich_text_format"
     assert clipboard_backend._clipboard_format_name(0xFFFF) == "CF_65535"
-    with pytest.raises(TypeError, match = "must be strings"):
-        clipboard_backend._clipboard_format_id(None)
+    with pytest.raises(TypeError, match = "must be strings"): clipboard_backend._clipboard_format_id(None)
     with pytest.raises(ValueError, match = "non-empty"): clipboard_backend._clipboard_format_id("")
     with pytest.raises(ValueError, match = "null characters"):
         clipboard_backend._clipboard_format_id("bad\0format")
@@ -253,8 +247,7 @@ def test_clipboard_backend_reports_registered_format_names_and_registration_erro
 def test_clipboard_backend_reports_global_memory_read_errors(fake_windows_apis):
     user32, kernel32 = fake_windows_apis
     user32.clipboard_data[0xC000] = 99999
-    with pytest.raises(OSError, match = "determine the size"):
-        clipboard_backend._read_global_data(0xC000)
+    with pytest.raises(OSError, match = "determine the size"): clipboard_backend._read_global_data(0xC000)
     user32.clipboard_data[0xC000] = kernel32.store_bytes(b"data")
     kernel32.fail_lock = True
     with pytest.raises(OSError, match = "Could not read"): clipboard_backend._read_global_data(0xC000)
@@ -266,13 +259,10 @@ def test_clipboard_backend_decodes_html_offsets_and_ansi_paths():
     assert clipboard_backend._html_offset("no fragment offset", "StartFragment") is None
     ansi_paths = struct.pack("<IiiII", 20, 0, 0, 0, 0) + b"first.txt\0second.txt\0\0"
     assert clipboard_backend._decode_file_paths(ansi_paths) == (Path("first.txt"), Path("second.txt"))
-    with pytest.raises(OSError, match = "invalid CF_HDROP"):
-        clipboard_backend._decode_file_paths(b"short")
+    with pytest.raises(OSError, match = "invalid CF_HDROP"): clipboard_backend._decode_file_paths(b"short")
 
 @pytest.mark.parametrize("bit_count, palette_size", [(1, 6), (24, 0)])
-def test_clipboard_backend_decodes_core_dib_header_offsets(
-    bit_count, palette_size, monkeypatch
-):
+def test_clipboard_backend_decodes_core_dib_header_offsets(bit_count, palette_size, monkeypatch):
     captured = {}
     image = SimpleNamespace(convert = lambda mode: ("converted", mode))
     monkeypatch.setattr(

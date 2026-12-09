@@ -48,9 +48,7 @@ class Screen:
 
         ```python
         screenshot = Screen().take_screenshot(
-            region = (250, 250, 500, 500),
-            monitor_index = 0,
-            save_path = "screenshot.png"
+            region = (250, 250, 500, 500), monitor_index = 0, save_path = "screenshot.png"
         )
         ```
         """
@@ -111,9 +109,7 @@ class Screen:
             highlight_matches = highlight_matches
         ).execute()
 
-    def read_text(
-        self, region: Optional[tuple[int, int, int, int]] = None, monitor_index: int = 0
-    ) -> str:
+    def read_text(self, region: Optional[tuple[int, int, int, int]] = None, monitor_index: int = 0) -> str:
         """
         **`Screen().read_text()`:** Uses OCR to extract all readable text from the screen or a specific region.
 
@@ -316,11 +312,7 @@ class Screen:
         return _PixelMatchesColor(x, y, expected_color, tolerance).execute()
 
     def on_screen(
-        self,
-        x: int,
-        y: int,
-        region: Optional[tuple[int, int, int, int]] = None,
-        monitor_index: int = 0
+        self, x: int, y: int, region: Optional[tuple[int, int, int, int]] = None, monitor_index: int = 0
     ) -> bool:
         """
         **`Screen().on_screen()`:** Checks whether coordinates are within a screen or region.
@@ -343,14 +335,10 @@ class Screen:
         **Example:**
 
         ```python
-        is_visible = Screen().on_screen(
-            x = 250, y = 500, region = (250, 250, 500, 500), monitor_index = 0
-        )
+        is_visible = Screen().on_screen(x = 250, y = 500, region = (250, 250, 500, 500), monitor_index = 0)
         ```
         """
-        return _IsOnScreen(
-            x, y, region = region, monitor_index = monitor_index
-        ).execute()
+        return _IsOnScreen(x, y, region = region, monitor_index = monitor_index).execute()
 
     @property
     def work_area(self) -> tuple[int, int, int, int]:

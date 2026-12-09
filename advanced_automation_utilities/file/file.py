@@ -90,9 +90,7 @@ class File(_QueueableController):
         File().copy(path = "report.txt", destination = "backups", overwrite = True)
         ```
         """
-        return self._execute_or_queue(
-            _Copy(path = path, destination = destination, overwrite = overwrite)
-        )
+        return self._execute_or_queue(_Copy(path = path, destination = destination, overwrite = overwrite))
 
     def move(self, path: str, destination: str, overwrite: bool = False) -> Self:
         """
@@ -118,9 +116,7 @@ class File(_QueueableController):
         File().move(path = "report.txt", destination = "archive", overwrite = True)
         ```
         """
-        return self._execute_or_queue(
-            _Move(path = path, destination = destination, overwrite = overwrite)
-        )
+        return self._execute_or_queue(_Move(path = path, destination = destination, overwrite = overwrite))
 
     def delete(self, path: str) -> Self:
         """
@@ -141,7 +137,7 @@ class File(_QueueableController):
         **Example:**
 
         ```python
-        File().delete(path = "temporary-output")
+        File().delete(path = "temporary_output")
         ```
 
         **Warning:**

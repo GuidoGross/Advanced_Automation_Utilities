@@ -263,18 +263,15 @@ class _Write(_KeyboardAction):
         error_chance = self.physics.typing_error_chance
         modifier_error_chance = self.physics.typing_modifier_error_chance
         if error_chance <= 0 and modifier_error_chance <= 0: return None
-        if self.use_unicode:
-            return self._get_unicode_typing_error_text(correct_character)
+        if self.use_unicode: return self._get_unicode_typing_error_text(correct_character)
         layout = _get_active_keyboard_layout()
         action = _get_character_action(correct_character, layout)
         if action is None: return self._get_unicode_typing_error_text(correct_character)
         keyboard_map = _get_keyboard_layout_map(layout)
-        if keyboard_map is None:
-            return self._get_unicode_typing_error_text(correct_character)
+        if keyboard_map is None: return self._get_unicode_typing_error_text(correct_character)
         virtual_key, modifiers = action
         source_key = _get_key_by_virtual_key(virtual_key, layout)
-        if source_key is None:
-            return self._get_unicode_typing_error_text(correct_character)
+        if source_key is None: return self._get_unicode_typing_error_text(correct_character)
         modifier_key_names = []
         shift_modifier = 1
         if modifiers & shift_modifier:
@@ -301,9 +298,7 @@ class _Write(_KeyboardAction):
         for key, _ in key_sequence:
             replacement = None
             if error_chance > 0 and random.random() < error_chance:
-                replacement = keyboard_map._select_neighbor(
-                    key.scan_code, keyboard_map.layout_characters
-                )
+                replacement = keyboard_map._select_neighbor(key.scan_code, keyboard_map.layout_characters)
             replacements.append(replacement)
         if not any(replacements) and not modifier_error: return None
         output = []
@@ -344,8 +339,7 @@ class _Write(_KeyboardAction):
             if self.use_unicode or next_character is None
             else (
                 _get_virtual_key_code(next_character)
-                if next_key_is_physical
-                else _get_character_action(next_character)
+                if next_key_is_physical else _get_character_action(next_character)
             )
         )
         if action is None:
@@ -461,9 +455,7 @@ class _Write(_KeyboardAction):
                 and self.physics.typing_key_overlap_chance > 0
             )
             if overlap_can_be_planned:
-                self._wait_press_delay(
-                    timing, next_character = next_character, has_next_character = True
-                )
+                self._wait_press_delay(timing, next_character = next_character, has_next_character = True)
         self._wait_special_character_delay(character, timing)
         if has_next_character and not overlap_can_be_planned: self._wait_press_delay(timing)
 
@@ -478,9 +470,7 @@ class _Write(_KeyboardAction):
         while current_index + 1 + extra_characters_typed < len(self.text):
             if random.random() < self.physics.typing_error_delayed_realization_chance:
                 next_character = self.text[current_index + 1 + extra_characters_typed]
-                self._wait_press_delay(
-                    timing, next_character = next_character, has_next_character = True
-                )
+                self._wait_press_delay(timing, next_character = next_character, has_next_character = True)
                 self._type_character(next_character, timing)
                 extra_characters_typed += 1
             else: break
@@ -616,9 +606,7 @@ class _Write(_KeyboardAction):
                     if next_typing_error_text is None
                     else next_typing_error_text[0] if next_typing_error_text else None
                 )
-                self._wait_press_delay(
-                    timing, next_character = next_character, has_next_character = True
-                )
+                self._wait_press_delay(timing, next_character = next_character, has_next_character = True)
         self._press_key("caps_lock", timing, self._physical_key_physics, allow_overlap = False)
         self._correct_with_backspace(
             self.text[error_start_index],

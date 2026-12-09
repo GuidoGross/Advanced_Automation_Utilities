@@ -12,13 +12,7 @@ class _Wander(_MouseAction):
     _CANDIDATES_PER_STEP = 8
     _GAUSSIAN_SIGMA_DIVISOR = 3
 
-    def __init__(
-        self,
-        duration,
-        region = None,
-        maximum_steps = None,
-        physics = None
-    ):
+    def __init__(self, duration, region = None, maximum_steps = None, physics = None):
         super().__init__(physics = physics)
         self.duration = duration
         self.region = region

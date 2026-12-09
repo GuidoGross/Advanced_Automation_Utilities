@@ -72,21 +72,12 @@ class FakeClock:
 def set_fake_clock(monkeypatch, time_values):
     fake_clock = FakeClock(time_values)
     monkeypatch.setattr(
-        timing_module,
-        "_GetTime",
-        lambda: SimpleNamespace(execute = lambda: fake_clock.time)
+        timing_module, "_GetTime", lambda: SimpleNamespace(execute = lambda: fake_clock.time)
     )
 
 def test_mouse_facade_and_query_delegation(monkeypatch):
     recorded_calls = []
-    for action_attribute, action_name in (
-        ("_Move", "move"),
-        ("_DragAndDrop", "drag"),
-        ("_Scroll", "scroll"),
-        ("_ScrollUntil", "scroll-until"),
-        ("_Wander", "wander"),
-        ("_WanderUntil", "wander-until")
-    ):
+    for action_attribute, action_name in (("_Move", "move"), ("_DragAndDrop", "drag"), ("_Scroll", "scroll"), ("_ScrollUntil", "scroll-until"), ("_Wander", "wander"), ("_WanderUntil", "wander-until")):
         monkeypatch.setattr(
             mouse_module,
             action_attribute,
@@ -111,9 +102,7 @@ def test_mouse_facade_and_query_delegation(monkeypatch):
     assert recorded_arguments["wander-until"]["additional_wait"] == 0.25
     monkeypatch.setattr(coordinates_module, "_get_cursor_position", lambda: (4, 5))
     monkeypatch.setattr(
-        mouse_module,
-        "_GetPixelColor",
-        lambda format: SimpleNamespace(execute = lambda: (4, 5, format))
+        mouse_module, "_GetPixelColor", lambda format: SimpleNamespace(execute = lambda: (4, 5, format))
     )
     captured_tolerances = []
     monkeypatch.setattr(
@@ -155,9 +144,7 @@ def test_mouse_query_actions_read_coordinates_and_delegate_to_screen(monkeypatch
             return True
 
     for module in (pixel_color_module, pixel_matches_color_module, on_screen_module):
-        monkeypatch.setattr(
-            module, "_GetCoordinates", lambda: SimpleNamespace(execute = lambda: (4, 5))
-        )
+        monkeypatch.setattr(module, "_GetCoordinates", lambda: SimpleNamespace(execute = lambda: (4, 5)))
         monkeypatch.setattr(module, "Screen", FakeScreen)
     assert pixel_color_module._GetPixelColor(format = "hexadecimal").execute() == "#040506"
     assert pixel_matches_color_module._PixelMatchesColor(
@@ -242,10 +229,7 @@ def test_move_arrives_within_target_radius(
 def test_inconsistent_move_reaches_target_without_readjustment_time(fake_mouse):
     fake_mouse.set_position(0, 0)
     physics = MousePhysics(
-        speed = 50,
-        inconsistency = 1,
-        target_radius = 0,
-        readjustment_duration_ratio = 0
+        speed = 50, inconsistency = 1, target_radius = 0, readjustment_duration_ratio = 0
     )
     _Move(0, 1, physics = physics).execute()
     assert fake_mouse.get_position() == (0, 1)
@@ -281,13 +265,9 @@ def test_move_helper_paths_and_time_limited_phase_execution(fake_mouse, monkeypa
     moved_positions = []
     phase_move = move_module._Move(1, 1, MousePhysics(minimum_speed = 1, maximum_speed = 10))
     monkeypatch.setattr(
-        phase_move,
-        "_generate_human_path",
-        lambda x1, y1, x2, y2, steps, speed: [(1000, 0)] * steps
+        phase_move, "_generate_human_path", lambda x1, y1, x2, y2, steps, speed: [(1000, 0)] * steps
     )
-    monkeypatch.setattr(
-        move_module, "_set_cursor_position", lambda x, y: moved_positions.append((x, y))
-    )
+    monkeypatch.setattr(move_module, "_set_cursor_position", lambda x, y: moved_positions.append((x, y)))
     monkeypatch.setattr(move_module.random, "uniform", lambda *args: 0)
     monkeypatch.setattr(move_module.random, "random", lambda: 1)
     counter = itertools.count(0, 100)
@@ -299,9 +279,7 @@ def test_move_helper_paths_and_time_limited_phase_execution(fake_mouse, monkeypa
     monkeypatch.setattr(
         speed_move, "_execute_movement_phase", lambda *arguments: executed_phases.append(arguments)
     )
-    monkeypatch.setattr(
-        move_module.random, "uniform", lambda minimum, maximum: (minimum + maximum) / 2
-    )
+    monkeypatch.setattr(move_module.random, "uniform", lambda minimum, maximum: (minimum + maximum) / 2)
     counter = itertools.count(0, 100)
     monkeypatch.setattr(move_module.time, "perf_counter", lambda: next(counter))
     speed_move._execute_readjustment_phases(1, 1, 1500, 1, 100, 100)
@@ -342,9 +320,7 @@ def test_move_uses_configured_steps_and_minimum_steps(duration, speed, expected_
         return [(1, 0)] * steps
 
     monkeypatch.setattr(action, "_generate_human_path", generate_path)
-    monkeypatch.setattr(
-        move_module, "_set_cursor_position", lambda x, y: moved_positions.append((x, y))
-    )
+    monkeypatch.setattr(move_module, "_set_cursor_position", lambda x, y: moved_positions.append((x, y)))
     monkeypatch.setattr(move_module.random, "uniform", lambda *_arguments: 0)
     monkeypatch.setattr(move_module.random, "random", lambda: 1)
     monkeypatch.setattr(move_module.time, "perf_counter", lambda: 0)
@@ -383,9 +359,7 @@ def test_move_stops_during_wait_when_cancelled(signal_name, monkeypatch):
         "_generate_human_path",
         lambda x1, y1, x2, y2, steps, speed: [(step, 0) for step in range(steps)]
     )
-    monkeypatch.setattr(
-        move_module, "_set_cursor_position", lambda x, y: moved_positions.append((x, y))
-    )
+    monkeypatch.setattr(move_module, "_set_cursor_position", lambda x, y: moved_positions.append((x, y)))
     monkeypatch.setattr(move_module.time, "perf_counter", lambda: 0)
 
     def activate_cancellation(timing, duration):
@@ -397,7 +371,6 @@ def test_move_stops_during_wait_when_cancelled(signal_name, monkeypatch):
     finally: KILL_SWITCH_EVENT.clear()
     assert len(wait_durations) == 1
     assert len(moved_positions) == 1
-
     stop_event.clear()
     moved_phases = []
     monkeypatch.setattr(move_action, "_execute_movement_phase", lambda *args: moved_phases.append(args))
@@ -488,9 +461,7 @@ def test_drag_and_drop_always_releases_even_if_interrupted_mid_drag(monkeypatch)
         calls.append("MOVE")
         if calls.count("MOVE") == 3: raise Interrupted()
 
-    monkeypatch.setattr(
-        hold_click_module, "_mouse_down", lambda button: calls.append(("DOWN", button))
-    )
+    monkeypatch.setattr(hold_click_module, "_mouse_down", lambda button: calls.append(("DOWN", button)))
     monkeypatch.setattr(release_click_module, "_mouse_up", lambda button: calls.append(("UP", button)))
     monkeypatch.setattr(_Move, "execute", move_that_interrupts)
     with pytest.raises(Interrupted):
@@ -582,18 +553,11 @@ def test_click_drag_and_scroll_variation_paths(monkeypatch):
     scroll_module._Scroll(
         2,
         physics = MousePhysics(
-            scroll_duration = 1,
-            scroll_duration_variation = 1,
-            scroll_pause_variation = 1
+            scroll_duration = 1, scroll_duration_variation = 1, scroll_pause_variation = 1
         )
     ).execute()
     scroll_module._Scroll(
-        2,
-        physics = MousePhysics(
-            scroll_speed = 2,
-            scroll_speed_variation = 1,
-            scroll_pause_variation = 1
-        )
+        2, physics = MousePhysics(scroll_speed = 2, scroll_speed_variation = 1, scroll_pause_variation = 1)
     ).execute()
     assert scroll_events == [(1, "down"), (1, "down"), (1, "down"), (1, "down")]
 
@@ -626,9 +590,7 @@ def test_scroll_animated_path_sends_the_full_amount_across_several_calls(
     assert all(call <= step for call in calls)
 
 def test_scroll_zero_amount_never_calls_the_backend(monkeypatch):
-    monkeypatch.setattr(
-        scroll_module, "_scroll", lambda *a, **k: pytest.fail("should not scroll at all")
-    )
+    monkeypatch.setattr(scroll_module, "_scroll", lambda *a, **k: pytest.fail("should not scroll at all"))
     _Scroll(amount = 0, direction = "down", physics = MousePhysics()).execute()
 
 def test_scroll_until_runs_and_cleans_up_for_all_exit_conditions(monkeypatch):
@@ -655,9 +617,7 @@ def test_scroll_until_runs_and_cleans_up_for_all_exit_conditions(monkeypatch):
     monkeypatch.setattr(
         scroll_until_module,
         "_Scroll",
-        lambda **keyword_arguments: _create_mock_action(
-            lambda: recorded_scrolls.append(keyword_arguments)
-        )
+        lambda **keyword_arguments: _create_mock_action(lambda: recorded_scrolls.append(keyword_arguments))
     )
     action = scroll_until_module._ScrollUntil(lambda: False, amount = 1, timeout = 1)
     assert action.execute() is False
@@ -724,9 +684,7 @@ def test_scroll_until_waits_after_the_condition_is_met(monkeypatch):
         "_Scroll",
         lambda **_keyword_arguments: _create_mock_action(lambda: events.append("scrolled"))
     )
-    action = scroll_until_module._ScrollUntil(
-        lambda: True, amount = 1, timeout = 1, additional_wait = 0.5
-    )
+    action = scroll_until_module._ScrollUntil(lambda: True, amount = 1, timeout = 1, additional_wait = 0.5)
     assert action.execute() is True
     assert events == ["scrolled", "joined", ("waited", 0.5)]
     events.clear()
@@ -807,9 +765,7 @@ def test_wander_covers_default_stop_variation_and_insufficient_time(monkeypatch)
     )
     monkeypatch.setattr(wander_module._Wander, "_get_next_target", lambda *args: (10, 20))
     monkeypatch.setattr(wander_module, "_apply_variation", lambda value, variation: value)
-    monkeypatch.setattr(
-        wander_module, "Screen", lambda: SimpleNamespace(work_area = (0, 0, 100, 100))
-    )
+    monkeypatch.setattr(wander_module, "Screen", lambda: SimpleNamespace(work_area = (0, 0, 100, 100)))
     wander_module._Wander(0).execute()
     set_fake_clock(monkeypatch, [0, 0, 1])
     default_region_wander = wander_module._Wander(1)
@@ -839,11 +795,7 @@ def test_wander_covers_default_stop_variation_and_insufficient_time(monkeypatch)
     ).execute()
     FakeTiming.waits.clear()
     set_fake_clock(monkeypatch, [0, 0])
-    wander_module._Wander(
-        0.1,
-        region = (0, 0, 10, 10),
-        physics = MousePhysics(duration = 1)
-    ).execute()
+    wander_module._Wander(0.1, region = (0, 0, 10, 10), physics = MousePhysics(duration = 1)).execute()
     assert FakeTiming.waits[-1] == pytest.approx(0.1)
     waits = []
     fake_event = SimpleNamespace(
@@ -851,9 +803,7 @@ def test_wander_covers_default_stop_variation_and_insufficient_time(monkeypatch)
     )
     set_fake_clock(monkeypatch, [0, 0])
     wander_module._Wander(
-        0.1,
-        region = (0, 0, 10, 10),
-        physics = MousePhysics(duration = 1)
+        0.1, region = (0, 0, 10, 10), physics = MousePhysics(duration = 1)
     ).execute(fake_event)
     assert waits == [pytest.approx(0.1)]
     assert recorded_moves
@@ -888,9 +838,7 @@ def test_wander_until_starts_the_inner_action_and_resolves_every_exit(monkeypatc
     monkeypatch.setattr(
         wander_until_module,
         "_Wander",
-        lambda **keyword_arguments: _create_mock_action(
-            lambda: recorded_runs.append(keyword_arguments)
-        )
+        lambda **keyword_arguments: _create_mock_action(lambda: recorded_runs.append(keyword_arguments))
     )
     assert wander_until_module._WanderUntil(lambda: False, timeout = 1).execute() is False
     assert recorded_runs[-1]["duration"] == 1

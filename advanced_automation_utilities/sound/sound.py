@@ -76,28 +76,28 @@ class Sound(_QueueableController):
         return self._execute_or_queue(_PlaySystemSound(sound_type = sound_type))
 
     def play_audio(self, file_path: str) -> Self:
-            """
-            **`Sound().play_audio()`:** Plays an audio file from the file system.
+        """
+        **`Sound().play_audio()`:** Plays an audio file from the file system.
 
-            **Description:**
+        **Description:**
 
-            Uses the native Windows MCI API for lightweight audio playback.
+        Uses the native Windows MCI API for lightweight audio playback.
 
-            **Arguments:**
+        **Arguments:**
 
-            - **`file_path` (`str`)**
+        - **`file_path` (`str`)**
 
-            **Returns:**
+        **Returns:**
 
-            **`Self`**
+        **`Self`**
 
-            **Example:**
+        **Example:**
 
-            ```python
-            Sound().play_audio(file_path = "alert.wav")
-            ```
-            """
-            return self._execute_or_queue(_PlayAudio(file_path = file_path))
+        ```python
+        Sound().play_audio(file_path = "alert.wav")
+        ```
+        """
+        return self._execute_or_queue(_PlayAudio(file_path = file_path))
 
     def speak(self, text: str) -> Self:
         """

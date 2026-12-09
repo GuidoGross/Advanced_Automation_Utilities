@@ -14,9 +14,7 @@ def _run_ocr_on_region(region = None, monitor_index = 0):
     width = screenshot.width
     height = screenshot.height
     image = numpy.array(screenshot, dtype = numpy.uint8)
-    software_bitmap = SoftwareBitmap(
-        BitmapPixelFormat.BGRA8, width, height, BitmapAlphaMode.PREMULTIPLIED
-    )
+    software_bitmap = SoftwareBitmap(BitmapPixelFormat.BGRA8, width, height, BitmapAlphaMode.PREMULTIPLIED)
     data_writer = DataWriter()
     data_writer.write_bytes(image.tobytes())
     buffer = data_writer.detach_buffer()

@@ -71,7 +71,7 @@ Waits for the function to finish, for cancellation to stop its work, or until th
 
 ```python
 mouse_task = mouse.asynchronous(lambda: mouse.move(x = 500, y = 500))
-completed = mouse_task.wait(timeout = 5)
+is_task_done = mouse_task.wait(timeout = 5)
 ```
 
 ### **`Task().cancel()`**
@@ -94,7 +94,7 @@ image_found = screen.locate_image(
     image_path = "error.png",
     confidence = 0.9,
     match_limit = 1,
-    region = [250, 250, 500, 500],
+    region = (250, 250, 500, 500),
     monitor_index = 0
 )
 if image_found != (None, None): mouse_task.cancel()

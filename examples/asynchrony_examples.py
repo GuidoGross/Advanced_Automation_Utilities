@@ -80,9 +80,7 @@ def test_cancel_task():
         timing = Timing()
         header("Cancel task")
         print([
-            ("Starting a ", {}),
-            ("10", {"color": "#00bfff"}),
-            (" second mouse wander...", {})
+            ("Starting a ", {}), ("10", {"color": "#00bfff"}), (" second mouse wander...", {})
         ], alignment = "center")
         mouse_task = mouse.asynchronous(lambda: mouse.wander(duration = 10))
         print([

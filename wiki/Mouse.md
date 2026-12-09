@@ -487,7 +487,5 @@ Verifies that the current pointer coordinates fall inside the designated screen 
 **Example:**
 
 ```python
-is_pointer_on_screen = Mouse().on_screen(
-    region = (250, 250, 500, 500), monitor_index = 0
-)
+is_pointer_on_screen = Mouse().on_screen(region = (250, 250, 500, 500), monitor_index = 0)
 ```

@@ -32,9 +32,7 @@ def fake_clipboard(monkeypatch):
         )
     )
     monkeypatch.setattr(_formats_module, "_get_clipboard_formats", lambda: clipboard.formats)
-    monkeypatch.setattr(
-        _snapshot_module, "_get_clipboard_snapshot", lambda: tuple(clipboard.data.items())
-    )
+    monkeypatch.setattr(_snapshot_module, "_get_clipboard_snapshot", lambda: tuple(clipboard.data.items()))
     return clipboard
 
 def test_clipboard_delegates_content_action(monkeypatch):

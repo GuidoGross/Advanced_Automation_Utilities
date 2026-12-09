@@ -32,8 +32,7 @@ def test_sound_backend_uses_safe_win32_commands_and_reports_open_errors(monkeypa
     winmm = _FakeWinMM()
     process_calls = []
     fake_subprocess = SimpleNamespace(
-        CREATE_NO_WINDOW = 73,
-        run = lambda arguments, **kwargs: process_calls.append((arguments, kwargs))
+        CREATE_NO_WINDOW = 73, run = lambda arguments, **kwargs: process_calls.append((arguments, kwargs))
     )
     monkeypatch.setattr(play_beep_sound_backend, "winsound", winsound)
     monkeypatch.setattr(play_system_sound_backend, "winsound", winsound)
@@ -47,10 +46,7 @@ def test_sound_backend_uses_safe_win32_commands_and_reports_open_errors(monkeypa
     assert beeps == [(440, 125)]
     assert system_sounds == [winsound.MB_ICONEXCLAMATION, winsound.MB_OK]
     assert winmm.commands == [
-        "close audio",
-        "open \"C:/music/test.wav\" alias audio",
-        "play audio wait",
-        "close audio"
+        "close audio", "open \"C:/music/test.wav\" alias audio", "play audio wait", "close audio"
     ]
     encoded = process_calls[0][0][-1]
     decoded = base64.b64decode(encoded).decode("utf-16-le")

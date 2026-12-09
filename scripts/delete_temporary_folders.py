@@ -28,9 +28,7 @@ def main():
         except OSError as error:  cleanup_errors.append((coverage_file, error))
     if cleanup_errors:
         for path, error in cleanup_errors:
-            print([
-                ("Could not remove:", {"bold": True}), (f" {path}. {error}", {})
-            ], color = "#ff0000")
+            print([("Could not remove:", {"bold": True}), (f" {path}. {error}", {})], color = "#ff0000")
         return 1
     duration = (time.perf_counter() - start_time) * 1000
     print([

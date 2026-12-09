@@ -88,8 +88,7 @@ def test_screen_capture_temporarily_hides_highlights(monkeypatch, fail):
 
 def test_screen_backend_adjusts_coordinates_and_locates_image_without_real_files(monkeypatch):
     capture = _Capture([
-        {"left": 0, "top": 0, "width": 1, "height": 1},
-        {"left": 100, "top": 200, "width": 1, "height": 1}
+        {"left": 0, "top": 0, "width": 1, "height": 1}, {"left": 100, "top": 200, "width": 1, "height": 1}
     ])
     monkeypatch.setattr(screen_capture_backend.mss, "MSS", lambda: capture)
     assert image_search_backend._adjust_coordinates_for_region(1.9, 2.1, (10, 20, 30, 40)) == (11, 22)
