@@ -227,7 +227,7 @@ def test_highlight_rectangles_runs_asynchronously_and_blinks_unfilled_outlines(m
     ]
     assert any(state == "hidden" for _, state in rectangle_states)
     assert rectangle_states[-1] == (2, "normal")
-    assert elapsed_milliseconds[0] == 2500
+    assert elapsed_milliseconds[0] == 2_500
     assert root_quit == [True]
     assert root_destroyed == [True]
     assert window_handles == [123]
@@ -303,13 +303,13 @@ def test_set_window_click_through_surfaces_set_style_failures(monkeypatch):
 
 def test_screen_backend_accounts_for_monitor_offsets_when_adjusting_coordinates(monkeypatch):
     capture = _Capture([
-        {"left": -1920, "top": 0, "width": 3840, "height": 1080},
-        {"left": -1920, "top": 0, "width": 1920, "height": 1080}
+        {"left": -1_920, "top": 0, "width": 3_840, "height": 1_080},
+        {"left": -1_920, "top": 0, "width": 1_920, "height": 1_080}
     ])
     monkeypatch.setattr(screen_capture_backend.mss, "MSS", lambda: capture)
     assert image_search_backend._adjust_coordinates_for_region(
         100, 50, region = None, monitor_index = 1
-    ) == (-1820, 50)
+    ) == (-1_820, 50)
 
 def test_screen_backend_runs_ocr_with_fake_winrt_objects(monkeypatch):
     screenshot = SimpleNamespace(width = 2, height = 3)

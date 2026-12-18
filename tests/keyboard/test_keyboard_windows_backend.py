@@ -558,10 +558,10 @@ def test_keyboard_backend_blocking_kill_switch_and_hook_lifecycle(monkeypatch):
     assert (event.clear_calls, event.wait_calls) == (1, 1)
     monkeypatch.setattr(keyboard_hook_backend, "_hook_thread", None)
     monkeypatch.setattr(keyboard_hook_backend, "_hook_id", 0)
-    monkeypatch.setattr(keyboard_hook_backend, "_hook_error", 1460)
+    monkeypatch.setattr(keyboard_hook_backend, "_hook_error", 1_460)
     with pytest.raises(OSError, match = "Failed to install low-level keyboard hook") as hook_installation_error:
         keyboard_backend._ensure_hook()
-    assert hook_installation_error.value.args[0] == 1460
+    assert hook_installation_error.value.args[0] == 1_460
 
     class LiveThread:
         def is_alive(self): return True
@@ -576,12 +576,12 @@ def test_keyboard_hook_worker_records_error_when_installation_fails(monkeypatch)
     monkeypatch.setattr(keyboard_utilities_backend, "_user32", user32)
     monkeypatch.setattr(keyboard_hook_backend, "_HookProcedure", lambda function: function)
     monkeypatch.setattr(keyboard_hook_backend, "_hook_ready_event", fake_event)
-    monkeypatch.setattr(keyboard_hook_backend.ctypes, "get_last_error", lambda: 1234)
+    monkeypatch.setattr(keyboard_hook_backend.ctypes, "get_last_error", lambda: 1_234)
     keyboard_hook_backend._hook_error = 0
     keyboard_hook_backend._hook_id = None
     keyboard_hook_backend._hook_worker()
     assert keyboard_hook_backend._hook_id == 0
-    assert keyboard_hook_backend._hook_error == 1234
+    assert keyboard_hook_backend._hook_error == 1_234
 
 def test_keyboard_hook_worker_handles_down_up_blocked_and_kill_switch_events(monkeypatch):
     user32 = _KeyboardUser32()
@@ -631,7 +631,7 @@ def test_keyboard_hook_worker_handles_down_up_blocked_and_kill_switch_events(mon
 def test_uninstalling_idle_keyboard_hook_joins_its_worker_thread(monkeypatch):
     class ThreadWithNativeId:
         def __init__(self):
-            self.native_id = 1234
+            self.native_id = 1_234
             self.joined = False
 
         def is_alive(self): return True
@@ -654,7 +654,7 @@ def test_uninstalling_idle_keyboard_hook_joins_its_worker_thread(monkeypatch):
     monkeypatch.setattr(kill_switch_backend, "_kill_switch_enabled", False)
     monkeypatch.setattr(keyboard_hook_backend, "_key_states", {65: True})
     keyboard_hook_backend._unhook_if_idle()
-    assert unhook_calls == [("unhook", 42), ("post", 1234, 0x0012)]
+    assert unhook_calls == [("unhook", 42), ("post", 1_234, 0x0012)]
     assert fake_thread.joined is True
     assert keyboard_hook_backend._hook_id is None
     assert keyboard_hook_backend._hook_thread is None

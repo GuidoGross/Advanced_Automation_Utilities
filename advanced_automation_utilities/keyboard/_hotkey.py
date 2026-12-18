@@ -1,6 +1,8 @@
 from ._keyboard_action import _KeyboardAction
 from ._hold_key import _HoldKey
 from ._release_key import _ReleaseKey
+from ..task import _ACTIVE_TASK
+from .._kill_switch_event import KILL_SWITCH_EVENT
 from .._utilities import _apply_variation
 from ..backend.windows.keyboard._keyboard_utilities import _get_virtual_key_code
 from ..timing import Timing
@@ -13,8 +15,11 @@ class _Hotkey(_KeyboardAction):
             if not _get_virtual_key_code(key):
                 raise KeyError(f"The \"{key}\" key is not valid or supported.")
 
-    def execute(self):
+    def execute(self, stop_event = None):
         timing = Timing()
+        task = _ACTIVE_TASK.get()
+        if (task is not None and not task._checkpoint(stop_event)) or (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set():
+            return
         keys_held = []
         try:
             for i, key in enumerate(self.keys):

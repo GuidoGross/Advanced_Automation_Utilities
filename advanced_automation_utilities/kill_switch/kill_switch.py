@@ -1,9 +1,9 @@
 from ._activate import _Activate
 from ._deactivate import _Deactivate
-from .._queueable_controller import _QueueableController
+from ..controller import Controller
 from typing import Self
 
-class KillSwitch(_QueueableController):
+class KillSwitch(Controller):
     """
     **`KillSwitch`:** Enables or disables the global automation kill switch.
 
@@ -34,7 +34,7 @@ class KillSwitch(_QueueableController):
         ```
         """
         if not keys: keys = ("ctrl", "shift", "alt", "k")
-        return self._execute_or_queue(_Activate(*keys))
+        return self._execute_action(_Activate(*keys))
 
     def deactivate(self) -> Self:
         """
@@ -54,4 +54,4 @@ class KillSwitch(_QueueableController):
         KillSwitch().deactivate()
         ```
         """
-        return self._execute_or_queue(_Deactivate())
+        return self._execute_action(_Deactivate())

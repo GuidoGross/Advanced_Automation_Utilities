@@ -36,7 +36,7 @@ def main():
             bold = True
         )
         return result.returncode
-    duration = (time.perf_counter() - start_time) * 1000
+    duration = (time.perf_counter() - start_time) * 1_000
     print([
         ("Coverage analysis completed successfully in:", {"bold": True}),
         (f" {decimal_format(duration, decimals = 0)}ms", {})

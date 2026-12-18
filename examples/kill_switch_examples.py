@@ -6,7 +6,8 @@ if script_directory in sys.path: sys.path.remove(script_directory)
 parent_directory = os.path.dirname(script_directory)
 if parent_directory not in sys.path: sys.path.insert(0, parent_directory)
 
-from advanced_automation_utilities import KillSwitch, KillSwitchTriggered, Timing
+from advanced_automation_utilities import KillSwitch, Timing
+from advanced_automation_utilities.exceptions import KillSwitchTriggered
 from tui_utilities import (
     set_window_title, maximize_window, menu, confirm_exit, header, print, success_message, error_message
 )

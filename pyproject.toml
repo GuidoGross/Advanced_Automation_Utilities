@@ -1,17 +1,15 @@
 [project]
 name = "advanced_automation_utilities"
-version = "1.4.7"
+version = "1.5.0"
 description = "A powerful, native Python library for Windows automation."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 keywords = [
-    "asynchrony",
     "automation",
     "clipboard",
     "file",
     "keyboard",
     "kill-switch",
-    "library",
     "macro",
     "mouse",
     "physics-simulation",
@@ -19,6 +17,7 @@ keywords = [
     "process",
     "python",
     "rpa",
+    "scheduler",
     "screen",
     "sound",
     "timing",

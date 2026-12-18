@@ -1,6 +1,7 @@
 from ._keyboard_hook import (
-    _KeyboardHookStruct,
     _block_key,
+    _unblock_key,
+    _KeyboardHookStruct,
     _blocked_keys,
     _ensure_hook,
     _hook_error,
@@ -9,7 +10,6 @@ from ._keyboard_hook import (
     _hook_ready_event,
     _hook_thread,
     _is_pressed,
-    _unblock_key,
     _unhook_if_idle
 )
 from ._keyboard_input import (

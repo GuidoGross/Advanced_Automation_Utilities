@@ -2,12 +2,12 @@ from ._set import _SetContent
 from ._content import _GetContent
 from ._formats import _GetFormats
 from ._snapshot import _GetSnapshot
-from .._queueable_controller import _QueueableController
+from ..controller import Controller
 from PIL import Image
 from pathlib import Path
 from typing import Optional, Self, Union
 
-class Clipboard(_QueueableController):
+class Clipboard(Controller):
     """
     **`Clipboard`:** Manages clipboard contents.
 
@@ -38,7 +38,7 @@ class Clipboard(_QueueableController):
         Clipboard().set(content = "Hello, world!", format = None)
         ```
         """
-        return self._execute_or_queue(_SetContent(content = content, format = format))
+        return self._execute_action(_SetContent(content = content, format = format))
 
     def content(
         self, format: Optional[str] = None

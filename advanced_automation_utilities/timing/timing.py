@@ -2,7 +2,7 @@ from ._wait import _Wait
 from ._wait_random import _WaitRandom
 from ._wait_until import _WaitUntil
 from ._time import _GetTime
-from typing import Callable
+from typing import Callable, Optional
 
 class Timing:
     """
@@ -18,7 +18,7 @@ class Timing:
 
         **Description:**
 
-        Pauses execution for an exact amount of seconds. It acts as a safe, responsive wrapper around standard sleep mechanisms, ensuring that long pauses can still be instantly interrupted if the global kill switch is triggered.
+        Pauses execution for the requested duration using a high-resolution waitable timer on Windows. The wait can be interrupted when the global kill switch is triggered.
 
         **Arguments:**
 
@@ -36,7 +36,7 @@ class Timing:
 
         **Note:**
 
-        This internally uses the global `KILL_SWITCH_EVENT`, meaning if the Kill Switch is triggered during a wait, the wait is aborted instantly.
+        This uses the global `KILL_SWITCH_EVENT`, so the wait can be interrupted when the Kill Switch is triggered.
         """
         return _Wait(duration = duration).execute()
 
@@ -70,7 +70,7 @@ class Timing:
     def wait_until(
         self,
         condition_function: Callable[[], bool],
-        timeout: float = 0,
+        timeout: Optional[float] = None,
         additional_wait: float = 0,
         poll_interval: float = 0.1
     ) -> bool:
@@ -84,7 +84,7 @@ class Timing:
         **Arguments:**
 
         - **`condition_function` (`Callable[[], bool]`)**
-        - **`timeout` (`float`):** Seconds. Must be ≥ 0.
+        - **`timeout` (`Optional[float]`):** Seconds. Must be ≥ 0.
         - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
         - **`poll_interval` (`float`):** Seconds. Must be > 0.
 

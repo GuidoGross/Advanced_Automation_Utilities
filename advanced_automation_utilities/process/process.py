@@ -2,10 +2,10 @@ from ._start import _Start
 from ._kill import _Kill
 from ._is_running import _IsRunning
 from ._id import _GetId
-from .._queueable_controller import _QueueableController
+from ..controller import Controller
 from typing import Self, Union
 
-class Process(_QueueableController):
+class Process(Controller):
     """
     **`Process`:** Provides process management capabilities.
 
@@ -35,7 +35,7 @@ class Process(_QueueableController):
         Process().start(executable_path = "notepad.exe")
         ```
         """
-        return self._execute_or_queue(_Start(executable_path = executable_path))
+        return self._execute_action(_Start(executable_path = executable_path))
 
     def kill(self, process: str, force: bool = True) -> Self:
         """
@@ -68,7 +68,7 @@ class Process(_QueueableController):
 
         A process name can match multiple instances, and unsaved work may be lost. Use `id()` to inspect matching process IDs before calling.
         """
-        return self._execute_or_queue(_Kill(process = process, force = force))
+        return self._execute_action(_Kill(process = process, force = force))
 
     def is_running(self, process: str) -> bool:
         """

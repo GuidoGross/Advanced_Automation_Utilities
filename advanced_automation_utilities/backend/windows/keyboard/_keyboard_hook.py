@@ -35,13 +35,6 @@ class _KeyboardHookStruct(ctypes.Structure):
         ("extra_information", ctypes.POINTER(ctypes.c_ulong))
     ]
 
-def _is_pressed(key):
-    virtual_key_result = _keyboard_utilities._get_virtual_key_code(key)
-    if not virtual_key_result: return False
-    virtual_key_code, _ = virtual_key_result
-    if _key_states.get(virtual_key_code, False): return True
-    return (_keyboard_utilities._user32.GetAsyncKeyState(virtual_key_code) & _keyboard_utilities._KEY_PRESSED) != 0
-
 def _block_key(key):
     virtual_key_result = _keyboard_utilities._get_virtual_key_code(key)
     if virtual_key_result:
@@ -55,6 +48,13 @@ def _unblock_key(key):
         virtual_key_code, _ = virtual_key_result
         if virtual_key_code in _blocked_keys: _blocked_keys.remove(virtual_key_code)
     _unhook_if_idle()
+
+def _is_pressed(key):
+    virtual_key_result = _keyboard_utilities._get_virtual_key_code(key)
+    if not virtual_key_result: return False
+    virtual_key_code, _ = virtual_key_result
+    if _key_states.get(virtual_key_code, False): return True
+    return (_keyboard_utilities._user32.GetAsyncKeyState(virtual_key_code) & _keyboard_utilities._KEY_PRESSED) != 0
 
 def _ensure_hook():
     global _hook_thread

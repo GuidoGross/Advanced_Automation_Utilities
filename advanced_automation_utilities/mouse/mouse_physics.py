@@ -43,7 +43,7 @@ class MousePhysics:
 
     ```python
     mouse_physics = MousePhysics(
-        speed = 1250,
+        speed = 1_250,
         minimum_speed = 0,
         maximum_speed = 0,
         speed_variation = 0.1,
@@ -58,7 +58,7 @@ class MousePhysics:
         click_delay_variation = 0.1,
         click_duration = 0.05,
         click_duration_variation = 0.1,
-        scroll_speed = 1000,
+        scroll_speed = 1_000,
         scroll_speed_variation = 0.1,
         scroll_duration = 0,
         scroll_duration_variation = 0,

@@ -252,7 +252,7 @@ Sends discrete mouse wheel signals to scroll the active window.
 **Example:**
 
 ```python
-Mouse().scroll(amount = 1000, direction = "down")
+Mouse().scroll(amount = 1_000, direction = "down")
 ```
 
 ---
@@ -270,7 +270,7 @@ Executes in a loop, scrolling step by step while periodically until either the `
 - **`condition_function` (`Callable[[], bool]`)**
 - **`amount` (`int`):** Must be ≥ 0.
 - **`direction` (`ScrollDirection`):** Valid options are `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
-- **`timeout` (`float`):** Seconds. Must be ≥ 0.
+- **`timeout` (`Optional[float]`):** Seconds. Must be ≥ 0.
 - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
 - **`poll_interval` (`float`):** Seconds. Must be > 0.
 
@@ -283,7 +283,7 @@ Executes in a loop, scrolling step by step while periodically until either the `
 ```python
 Mouse().scroll_until(
     condition_function = lambda: Keyboard().is_pressed(key = "shift"),
-    amount = 1000,
+    amount = 1_000,
     direction = "down",
     timeout = 5,
     additional_wait = 0.5,
@@ -335,7 +335,7 @@ Executes the wander logic until the `condition_function` is met or the `maximum_
 - **`condition_function` (`Callable[[], bool]`)**
 - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
 - **`maximum_steps` (`Optional[int]`):** Must be ≥ 0.
-- **`timeout` (`float`):** Seconds. Must be ≥ 0.
+- **`timeout` (`Optional[float]`):** Seconds. Must be ≥ 0.
 - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
 - **`poll_interval` (`float`):** Seconds. Must be > 0.
 

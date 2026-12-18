@@ -27,3 +27,5 @@ class KillSwitchTriggered(BaseException):
 
     Because it inherits directly from `BaseException` (rather than standard `Exception`), generic `except Exception:` blocks in your code will not accidentally swallow it. This design guarantees that the kill switch will always instantly and safely abort the automation sequence, no matter what your script is doing.
     """
+
+__all__ = ["WindowNotFoundError", "KillSwitchTriggered"]

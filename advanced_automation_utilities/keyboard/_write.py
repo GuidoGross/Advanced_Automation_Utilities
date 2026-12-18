@@ -14,6 +14,8 @@ from ..backend.windows.keyboard._keyboard_layout import (
     _get_key_by_virtual_key,
     _unicode_character_for_key_with_modifiers
 )
+from ..task import _ACTIVE_TASK
+from .._kill_switch_event import KILL_SWITCH_EVENT
 from .._utilities import _apply_variation
 from ..timing import Timing
 from dataclasses import replace
@@ -45,8 +47,9 @@ class _Write(_KeyboardAction):
         self._cached_typing_error_index = None
         self._cached_typing_error_text = None
 
-    def execute(self):
+    def execute(self, stop_event = None):
         timing = Timing()
+        task = _ACTIVE_TASK.get()
         self._active_key_presses.clear()
         self._last_key_press = None
         self._planned_key_press = None
@@ -57,6 +60,8 @@ class _Write(_KeyboardAction):
         initial_caps_lock = _is_caps_lock_active() if not self.use_unicode else False
         caps_lock_error = False
         try:
+            if self._should_stop(stop_event):
+                return
             if not self.use_unicode:
                 if initial_caps_lock:
                     _PressKey("caps_lock", physics = self._physical_key_physics).execute()
@@ -65,6 +70,7 @@ class _Write(_KeyboardAction):
                     caps_lock_error = True
             index = 0
             while index < len(self.text):
+                if not self._wait_if_paused_or_stopped(task, stop_event): break
                 if caps_lock_error:
                     index = self._simulate_caps_lock_error(
                         index, timing, correction_physics, fast_navigation_physics
@@ -113,7 +119,40 @@ class _Write(_KeyboardAction):
                 if not self.use_unicode and _is_caps_lock_active() != initial_caps_lock:
                     _PressKey("caps_lock", physics = self._physical_key_physics).execute()
 
+    def _should_stop(self, stop_event = None):
+        task = _ACTIVE_TASK.get()
+        if task is not None: return task._is_stop_requested(stop_event)
+        return (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set()
+
+    def _wait_if_paused_or_stopped(self, task, stop_event = None):
+        if task is not None:
+            if task._is_stop_requested(stop_event): return False
+            if task.is_paused:
+                self._planned_key_press = None
+                self._release_active_key_presses()
+                return task._checkpoint(stop_event)
+            return True
+        return not ((stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set())
+
+    def _wait_for_active_interval(self, timing, duration, task):
+        if task is None or not isinstance(timing, Timing):
+            timing.wait(duration)
+            return True
+        if not task._wait_with_pause(duration, return_on_pause = True):
+            if task.is_paused:
+                self._planned_key_press = None
+                self._release_active_key_presses()
+                return task._checkpoint()
+            return False
+        return True
+
     def _wait_and_release_due_keys(self, timing, duration):
+        task = _ACTIVE_TASK.get()
+        if task is not None and task.is_paused:
+            self._planned_key_press = None
+            self._release_active_key_presses()
+            if not task._checkpoint(): return
+        if self._should_stop(): return
         if self._planned_key_press is not None and self._planned_key_press["overlap"] and self._write_elapsed + duration > self._planned_key_press["start_time"]:
             duration = max(0, self._planned_key_press["start_time"] - self._write_elapsed)
         if not self._active_key_presses:
@@ -124,15 +163,19 @@ class _Write(_KeyboardAction):
         while True:
             self._release_due_key_presses()
             if not self._active_key_presses: break
+            if self._should_stop():
+                return
             next_release_time = min(key_press["release_time"] for key_press in self._active_key_presses)
             if next_release_time > target_time: break
             wait_duration = next_release_time - self._write_elapsed
             if wait_duration > 0:
-                timing.wait(wait_duration)
+                if not self._wait_for_active_interval(timing, wait_duration, task):
+                    return
+                if not self._active_key_presses: break
                 self._write_elapsed = next_release_time
         remaining_duration = target_time - self._write_elapsed
-        if remaining_duration > 0:
-            timing.wait(remaining_duration)
+        if remaining_duration > 0 and not self._should_stop():
+            if not self._wait_for_active_interval(timing, remaining_duration, task): return
             self._write_elapsed = target_time
         self._release_due_key_presses()
 
@@ -145,6 +188,9 @@ class _Write(_KeyboardAction):
 
     def _wait_for_key_releases(self, timing):
         while self._active_key_presses:
+            if self._should_stop():
+                self._release_active_key_presses()
+                return
             next_release_time = min(key_press["release_time"] for key_press in self._active_key_presses)
             self._wait_and_release_due_keys(timing, max(0, next_release_time - self._write_elapsed))
 
@@ -155,6 +201,8 @@ class _Write(_KeyboardAction):
             if key_press is self._last_key_press: self._last_key_press = None
 
     def _press_key(self, key, timing, physics, allow_overlap = True):
+        if self._should_stop():
+            return
         if self.physics.typing_key_overlap_chance <= 0:
             self._planned_key_press = None
             self._wait_for_key_releases(timing)
@@ -217,6 +265,8 @@ class _Write(_KeyboardAction):
         release_delay = physics.press_delay
         if physics.press_delay_variation > 0:
             release_delay = _apply_variation(release_delay, physics.press_delay_variation)
+        if self._should_stop():
+            return
         _send_key(key, key_released = False)
         key_press = {
             "key": key,
@@ -468,6 +518,8 @@ class _Write(_KeyboardAction):
     def _type_extra_characters(self, current_index, timing):
         extra_characters_typed = 0
         while current_index + 1 + extra_characters_typed < len(self.text):
+            if self._should_stop():
+                break
             if random.random() < self.physics.typing_error_delayed_realization_chance:
                 next_character = self.text[current_index + 1 + extra_characters_typed]
                 self._wait_press_delay(timing, next_character = next_character, has_next_character = True)
@@ -579,6 +631,8 @@ class _Write(_KeyboardAction):
     def _simulate_caps_lock_error(self, index, timing, correction_physics, fast_navigation_physics):
         error_start_index = index
         while index < len(self.text):
+            if self._should_stop():
+                break
             character = self.text[index]
             if self._cached_typing_error_index == index:
                 incorrect_text = self._cached_typing_error_text

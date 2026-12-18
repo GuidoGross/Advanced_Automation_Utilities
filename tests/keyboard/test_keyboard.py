@@ -1,6 +1,4 @@
-from advanced_automation_utilities.keyboard import (
-    KeyboardPhysics, KEYBOARD_SLOW, KEYBOARD_NORMAL, KEYBOARD_FAST, _write
-)
+from advanced_automation_utilities.keyboard import KeyboardPhysics, _write
 from advanced_automation_utilities.keyboard._block_key import _BlockKey
 from advanced_automation_utilities.keyboard._unblock_key import _UnblockKey
 from advanced_automation_utilities.keyboard._hold_key import _HoldKey
@@ -10,6 +8,7 @@ from advanced_automation_utilities.keyboard._hotkey import _Hotkey
 from advanced_automation_utilities.backend.windows.keyboard._keyboard_map import (
     _KeyboardMap, _PhysicalKey
 )
+from advanced_automation_utilities.presets import KEYBOARD_SLOW, KEYBOARD_NORMAL, KEYBOARD_FAST
 import advanced_automation_utilities.keyboard.keyboard as keyboard_module
 import advanced_automation_utilities.keyboard._keyboard_action as keyboard_action_module
 import advanced_automation_utilities.keyboard._is_pressed as is_pressed_module
@@ -63,7 +62,11 @@ def fake_keyboard(monkeypatch):
 
 def test_keyboard_facade_and_key_state_query(monkeypatch):
     recorded_calls = []
-    for action_attribute, action_name in (("_HoldKey", "hold"), ("_ReleaseKey", "release"), ("_PressKey", "press"), ("_Hotkey", "hotkey"), ("_BlockKey", "block"), ("_UnblockKey", "unblock"), ("_Write", "write")):
+    for action_attribute, action_name in (
+        ("_BlockKey", "block"), ("_UnblockKey", "unblock"), ("_HoldKey", "hold"),
+        ("_ReleaseKey", "release"), ("_PressKey", "press"), ("_Hotkey", "hotkey"),
+        ("_Write", "write")
+    ):
         monkeypatch.setattr(
             keyboard_module,
             action_attribute,
@@ -74,18 +77,18 @@ def test_keyboard_facade_and_key_state_query(monkeypatch):
             )
         )
     keyboard = keyboard_module.Keyboard()
+    assert keyboard.block_key("a") is keyboard
+    assert keyboard.unblock_key("a") is keyboard
     assert keyboard.hold_key("a") is keyboard
     assert keyboard.release_key("a") is keyboard
     assert keyboard.press_key("a") is keyboard
     assert keyboard.hotkey("ctrl", "a") is keyboard
-    assert keyboard.block_key("a") is keyboard
-    assert keyboard.unblock_key("a") is keyboard
     assert keyboard.write("hello") is keyboard
     assert recorded_calls[-1][2]["use_unicode"] is False
     assert keyboard.write("hello", use_unicode = True) is keyboard
     assert recorded_calls[-1][2]["use_unicode"] is True
     assert [name for name, _, _ in recorded_calls] == [
-        "hold", "release", "press", "hotkey", "block", "unblock", "write", "write"
+        "block", "unblock", "hold", "release", "press", "hotkey", "write", "write"
     ]
     monkeypatch.setattr(is_pressed_module, "_get_virtual_key_code", lambda key: key == "a")
     monkeypatch.setattr(is_pressed_module, "_read_pressed_state", lambda key: key == "a")
@@ -685,6 +688,168 @@ def test_write_waits_without_advancing_when_a_due_key_has_zero_remaining_time(mo
     assert release_calls > 1
     assert events == [("up", "due")]
 
+def test_write_stops_before_typing_when_cancelled(fake_keyboard):
+    stop_event = threading.Event()
+    stop_event.set()
+    write_module._Write("text", use_unicode = True).execute(stop_event = stop_event)
+    assert fake_keyboard.text == ""
+
+def test_write_releases_active_keys_at_a_pause_checkpoint(monkeypatch):
+    calls = []
+
+    class PausedTask:
+        is_paused = True
+
+        def _is_stop_requested(self, stop_event = None): return False
+
+        def _checkpoint(self, stop_event = None): return True
+
+    writer = write_module._Write("")
+    key_press = {"key": "a", "virtual_key": 65, "release_time": 1}
+    writer._active_key_presses.append(key_press)
+    writer._last_key_press = key_press
+    writer._planned_key_press = {"virtual_key": 66}
+    monkeypatch.setattr(
+        write_module, "_send_key", lambda key, key_released = False: calls.append((key, key_released))
+    )
+    assert writer._wait_if_paused_or_stopped(PausedTask()) is True
+    assert writer._planned_key_press is None
+    assert writer._active_key_presses == []
+    assert calls == [("a", True)]
+
+def test_write_wait_for_active_interval_completes_with_a_task():
+    class ReadyTask:
+        is_paused = False
+
+        def _wait_with_pause(self, duration, return_on_pause = False):
+            assert duration == 0.1
+            assert return_on_pause is True
+            return True
+
+    writer = write_module._Write("")
+    assert writer._wait_for_active_interval(write_module.Timing(), 0.1, ReadyTask()) is True
+
+def test_write_aborts_release_wait_when_paused_task_cannot_resume(monkeypatch):
+    calls = []
+
+    class PausedTask:
+        is_paused = True
+
+        def _checkpoint(self, stop_event = None): return False
+
+    task = PausedTask()
+    monkeypatch.setattr(write_module, "_ACTIVE_TASK", SimpleNamespace(get = lambda: task))
+    monkeypatch.setattr(
+        write_module, "_send_key", lambda key, key_released = False: calls.append((key, key_released))
+    )
+    writer = write_module._Write("")
+    writer._active_key_presses.append({"key": "a", "virtual_key": 65, "release_time": 1})
+    writer._planned_key_press = {"virtual_key": 66}
+    writer._wait_and_release_due_keys(SimpleNamespace(wait = lambda duration: None), 0.1)
+    assert writer._planned_key_press is None
+    assert writer._active_key_presses == []
+    assert calls == [("a", True)]
+
+def test_write_continues_release_wait_after_a_successful_pause_checkpoint(monkeypatch):
+    calls = []
+    task = SimpleNamespace(is_paused = True, _checkpoint = lambda *_: True)
+    monkeypatch.setattr(write_module, "_ACTIVE_TASK", SimpleNamespace(get = lambda: task))
+    monkeypatch.setattr(
+        write_module, "_send_key", lambda key, key_released = False: calls.append((key, key_released))
+    )
+    writer = write_module._Write("")
+    writer._active_key_presses.append({"key": "a", "virtual_key": 65, "release_time": 1})
+    monkeypatch.setattr(writer, "_should_stop", lambda: False)
+    waits = []
+    writer._wait_and_release_due_keys(
+        SimpleNamespace(wait = lambda duration: waits.append(duration)), 0.1
+    )
+    assert calls == [("a", True)]
+    assert waits == [0.1]
+    assert writer._write_elapsed == 0.1
+
+def test_write_stops_while_waiting_for_active_keys(monkeypatch):
+    writer = write_module._Write("")
+    key_press = {"key": "a", "virtual_key": 65, "release_time": 1}
+    writer._active_key_presses.append(key_press)
+    stop_checks = iter((False, True))
+    monkeypatch.setattr(writer, "_should_stop", lambda: next(stop_checks))
+    writer._wait_and_release_due_keys(SimpleNamespace(wait = lambda duration: None), 0.1)
+    assert writer._active_key_presses == [key_press]
+    assert writer._write_elapsed == 0
+
+def test_write_stops_when_an_active_key_interval_is_interrupted(monkeypatch):
+    class InterruptedTask:
+        is_paused = False
+
+        def _wait_with_pause(self, duration, return_on_pause = False): return False
+
+    task = InterruptedTask()
+    monkeypatch.setattr(write_module, "_ACTIVE_TASK", SimpleNamespace(get = lambda: task))
+    writer = write_module._Write("")
+    key_press = {"key": "a", "virtual_key": 65, "release_time": 1}
+    writer._active_key_presses.append(key_press)
+    monkeypatch.setattr(writer, "_should_stop", lambda: False)
+    writer._wait_and_release_due_keys(write_module.Timing(), 2)
+    assert writer._active_key_presses == [key_press]
+    assert writer._write_elapsed == 0
+
+def test_write_continues_waiting_after_active_keys_are_released(monkeypatch):
+    intervals = []
+    writer = write_module._Write("")
+    writer._active_key_presses.append({"key": "a", "virtual_key": 65, "release_time": 1})
+    monkeypatch.setattr(writer, "_should_stop", lambda: False)
+
+    def wait_for_interval(timing, duration, task):
+        intervals.append(duration)
+        writer._active_key_presses.clear()
+        return True
+
+    monkeypatch.setattr(writer, "_wait_for_active_interval", wait_for_interval)
+    writer._wait_and_release_due_keys(SimpleNamespace(wait = lambda duration: None), 2)
+    assert intervals == [1, 2]
+    assert writer._write_elapsed == 2
+
+def test_write_does_not_press_a_key_after_cancellation(monkeypatch):
+    sent_keys = []
+    writer = write_module._Write("")
+    monkeypatch.setattr(writer, "_should_stop", lambda: True)
+    monkeypatch.setattr(
+        write_module, "_send_key", lambda key, key_released = False: sent_keys.append(key)
+    )
+    writer._press_key("a", SimpleNamespace(wait = lambda duration: None), writer.physics)
+    assert sent_keys == []
+
+def test_write_stops_before_pressing_a_key_after_its_delay(monkeypatch):
+    sent_keys = []
+    checks = iter((False, True))
+    writer = write_module._Write(
+        "",
+        physics = KeyboardPhysics(
+            press_delay = 0, typing_key_overlap_chance = 1, typing_key_overlap_duration = 0.01
+        )
+    )
+    monkeypatch.setattr(writer, "_should_stop", lambda: next(checks))
+    monkeypatch.setattr(writer, "_wait_and_release_due_keys", lambda *args: None)
+    monkeypatch.setattr(write_module, "_get_virtual_key_code", lambda key: (65, 0))
+    monkeypatch.setattr(
+        write_module, "_send_key", lambda key, key_released = False: sent_keys.append(key)
+    )
+    writer._press_key("a", SimpleNamespace(wait = lambda duration: None), writer.physics)
+    assert sent_keys == []
+
+def test_write_stops_typing_extra_characters_when_cancelled(monkeypatch):
+    writer = write_module._Write("ab")
+    monkeypatch.setattr(writer, "_should_stop", lambda: True)
+    assert writer._type_extra_characters(0, SimpleNamespace()) == 0
+
+def test_write_stops_caps_lock_error_simulation_when_cancelled(monkeypatch):
+    writer = write_module._Write("a")
+    monkeypatch.setattr(writer, "_should_stop", lambda: True)
+    monkeypatch.setattr(writer, "_press_key", lambda *args, **kwargs: None)
+    monkeypatch.setattr(writer, "_correct_with_backspace", lambda *args: None)
+    assert writer._simulate_caps_lock_error(0, SimpleNamespace(), writer.physics, writer.physics) == 0
+
 def test_block_key_sends_the_key_to_the_backend(monkeypatch):
     blocked = []
     monkeypatch.setattr(block_key_module, "_block_key", lambda key: blocked.append(key))
@@ -959,6 +1124,17 @@ def test_hotkey_variation_paths(monkeypatch):
         )
     ).execute()
     assert held_keys == [("hold", "ctrl"), ("hold", "a"), ("release", "a"), ("release", "ctrl")]
+
+def test_hotkey_stops_before_holding_keys_when_cancelled(monkeypatch):
+    held_keys = []
+    stop_event = threading.Event()
+    stop_event.set()
+    monkeypatch.setattr(hotkey_module, "_get_virtual_key_code", lambda _: (65, 0))
+    monkeypatch.setattr(
+        hotkey_module, "_HoldKey", lambda *args: SimpleNamespace(execute = lambda: held_keys.append(args))
+    )
+    assert _Hotkey("a").execute(stop_event = stop_event) is None
+    assert held_keys == []
 
 def test_hotkey_rejects_invalid_key_name_up_front():
     with pytest.raises(KeyError): _Hotkey("ctrl", "not_a_real_key").execute()

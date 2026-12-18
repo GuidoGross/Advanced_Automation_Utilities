@@ -9,7 +9,7 @@ from ._pixel_color import _GetPixelColorAt
 from ._pixel_matches_color import _PixelMatchesColor
 from ._on_screen import _IsOnScreen
 from ._work_area import _GetWorkAreaBounds
-from .._typing import ColorFormat, PixelColor
+from ..types import ColorFormat, PixelColor
 from typing import Optional, Union, Iterable
 lazy import mss.base
 

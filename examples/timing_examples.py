@@ -51,8 +51,7 @@ def test_wait():
         alignment = "center"
     )
     timing.wait(waiting_time)
-    print("\nWait finished", alignment = "center")
-    wait_for_key()
+    success_message("Wait finished")
 
 def test_wait_random():
     timing = Timing()
@@ -72,7 +71,7 @@ def test_wait_random():
     end_time = timing_info.time
     print([
         ("\nWait finished in ", {}),
-        (f"{decimal_format((end_time - start_time) * 1000, decimals = 0)}ms", {"color": "#00bfff"})
+        (f"{decimal_format((end_time - start_time) * 1_000, decimals = 0)}ms", {"color": "#00bfff"})
     ], alignment = "center")
     wait_for_key()
 

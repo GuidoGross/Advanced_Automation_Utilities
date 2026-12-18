@@ -20,7 +20,7 @@ settings.register_profile(
 )
 settings.register_profile(
     "post_commit",
-    max_examples = 1000,
+    max_examples = 1_000,
     deadline = None,
     suppress_health_check = [HealthCheck.function_scoped_fixture]
 )

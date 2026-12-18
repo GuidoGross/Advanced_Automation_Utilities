@@ -25,7 +25,7 @@ def fake_sound(monkeypatch):
     monkeypatch.setattr(
         _play_beep_sound_module,
         "_play_beep_sound",
-        lambda frequency, duration: sound.beeps.append((frequency, int(duration * 1000)))
+        lambda frequency, duration: sound.beeps.append((frequency, int(duration * 1_000)))
     )
     monkeypatch.setattr(_speak_module, "_speak", lambda text: sound.spoken.append(text))
     monkeypatch.setattr(
@@ -63,14 +63,14 @@ def test_abstract_sound_action_probe():
     assert SoundActionProbe().execute() is None
 
 @given(
-    frequency = strategies.integers(37, 32767),
+    frequency = strategies.integers(37, 32_767),
     duration = strategies.floats(min_value = 0.001, max_value = 5, allow_nan = False)
 )
 def test_play_beep_sound_converts_seconds_to_milliseconds(frequency, duration, fake_sound):
     Sound().play_beep_sound(frequency = frequency, duration = duration)
     captured_frequency, captured_duration_ms = fake_sound.beeps[-1]
     assert captured_frequency == frequency
-    assert captured_duration_ms == int(duration * 1000)
+    assert captured_duration_ms == int(duration * 1_000)
 
 @given(
     sound_type = strategies.sampled_from(["info", "warning", "error", "question", "ok", "INFO", "Warning"])

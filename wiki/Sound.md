@@ -30,7 +30,7 @@ Plays a beep sound using the Windows API. Useful for audible notifications.
 **Example:**
 
 ```python
-Sound().play_beep_sound(frequency = 1000, duration = 0.5)
+Sound().play_beep_sound(frequency = 1_000, duration = 0.5)
 ```
 
 ---

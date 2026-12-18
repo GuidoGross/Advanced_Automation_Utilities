@@ -46,7 +46,7 @@ def test_process_reports_running_state(monkeypatch):
 
 def test_process_id_returns_process_ids(monkeypatch):
     calls = []
-    process_ids = [1234, 5678]
+    process_ids = [1_234, 5_678]
 
     def get_process_id(process):
         calls.append(process)

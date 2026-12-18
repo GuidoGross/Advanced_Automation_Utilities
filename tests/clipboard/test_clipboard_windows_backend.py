@@ -246,7 +246,7 @@ def test_clipboard_backend_reports_registered_format_names_and_registration_erro
 
 def test_clipboard_backend_reports_global_memory_read_errors(fake_windows_apis):
     user32, kernel32 = fake_windows_apis
-    user32.clipboard_data[0xC000] = 99999
+    user32.clipboard_data[0xC000] = 99_999
     with pytest.raises(OSError, match = "determine the size"): clipboard_backend._read_global_data(0xC000)
     user32.clipboard_data[0xC000] = kernel32.store_bytes(b"data")
     kernel32.fail_lock = True
@@ -276,7 +276,7 @@ def test_clipboard_backend_decodes_core_dib_header_offsets(bit_count, palette_si
 
 @pytest.mark.parametrize(
     "compression, bit_count, colors_used, expected_pixel_offset",
-    [(3, 8, 0, 40 + 12 + 1024), (6, 8, 2, 40 + 16 + 8), (0, 24, 0, 40)]
+    [(3, 8, 0, 40 + 12 + 1_024), (6, 8, 2, 40 + 16 + 8), (0, 24, 0, 40)]
 )
 def test_clipboard_backend_decodes_info_dib_header_offsets(
     compression, bit_count, colors_used, expected_pixel_offset, monkeypatch

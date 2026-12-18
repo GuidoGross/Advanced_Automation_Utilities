@@ -62,6 +62,10 @@ def test_windows_backend_platform_guard_rejects_non_windows(monkeypatch):
             "backend/windows/kill_switch/_kill_switch.py",
             "advanced_automation_utilities.backend.windows.kill_switch"
         ),
+        (
+            "backend/windows/timing/_waitable_timer.py",
+            "advanced_automation_utilities.backend.windows.timing"
+        ),
         ("backend/windows/_windows_backend_utilities.py", "advanced_automation_utilities.backend.windows")
     )
     items = []

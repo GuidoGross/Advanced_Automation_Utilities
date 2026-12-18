@@ -1,16 +1,16 @@
 from .keyboard_physics import KeyboardPhysics
+from ._block_key import _BlockKey
+from ._unblock_key import _UnblockKey
 from ._hold_key import _HoldKey
 from ._release_key import _ReleaseKey
 from ._press_key import _PressKey
 from ._hotkey import _Hotkey
-from ._block_key import _BlockKey
-from ._unblock_key import _UnblockKey
 from ._write import _Write
 from ._is_pressed import _IsPressed
-from .._queueable_controller import _QueueableController
+from ..controller import Controller
 from typing import Optional, Self
 
-class Keyboard(_QueueableController):
+class Keyboard(Controller):
     """
     **`Keyboard`:** Controls keyboard input, typing, hotkeys, and physical key blocking.
 
@@ -34,6 +34,58 @@ class Keyboard(_QueueableController):
         """
         super().__init__()
         self.physics = physics or KeyboardPhysics()
+
+    def block_key(self, key: str) -> Self:
+        """
+        **`Keyboard().block_key()`:** Blocks all physical input from a specific key.
+
+        **Description:**
+
+        Uses a low-level C hook to intercept and discard any hardware events from this key. Useful for preventing user interference during automation.
+
+        **Arguments:**
+
+        - **`key` (`str`)**
+
+        **Returns:**
+
+        **`Self`**
+
+        **Example:**
+
+        ```python
+        Keyboard().block_key(key = "esc")
+        ```
+
+        **Tip:**
+
+        This blocks physical input. The script can still simulate presses for this key perfectly fine.
+        """
+        return self._execute_action(_BlockKey(key = key))
+
+    def unblock_key(self, key: str) -> Self:
+        """
+        **`Keyboard().unblock_key()`:** Unblocks a previously blocked key.
+
+        **Description:**
+
+        Restores physical input functionality for the key.
+
+        **Arguments:**
+
+        - **`key` (`str`)**
+
+        **Returns:**
+
+        **`Self`**
+
+        **Example:**
+
+        ```python
+        Keyboard().unblock_key(key = "esc")
+        ```
+        """
+        return self._execute_action(_UnblockKey(key = key))
 
     def hold_key(self, key: str) -> Self:
         """
@@ -61,7 +113,7 @@ class Keyboard(_QueueableController):
 
         Make sure to call `release_key()` to prevent the key from getting physically stuck.
         """
-        return self._execute_or_queue(_HoldKey(key = key, physics = self.physics))
+        return self._execute_action(_HoldKey(key = key, physics = self.physics))
 
     def release_key(self, key: str) -> Self:
         """
@@ -85,7 +137,7 @@ class Keyboard(_QueueableController):
         Keyboard().release_key(key = "shift")
         ```
         """
-        return self._execute_or_queue(_ReleaseKey(key = key, physics = self.physics))
+        return self._execute_action(_ReleaseKey(key = key, physics = self.physics))
 
     def press_key(self, key: str) -> Self:
         """
@@ -109,7 +161,7 @@ class Keyboard(_QueueableController):
         Keyboard().press_key(key = "a")
         ```
         """
-        return self._execute_or_queue(_PressKey(key = key, physics = self.physics))
+        return self._execute_action(_PressKey(key = key, physics = self.physics))
 
     def hotkey(self, *keys: str) -> Self:
         """
@@ -133,59 +185,7 @@ class Keyboard(_QueueableController):
         Keyboard().hotkey("ctrl", "shift", "esc")
         ```
         """
-        return self._execute_or_queue(_Hotkey(*keys, physics = self.physics))
-
-    def block_key(self, key: str) -> Self:
-        """
-        **`Keyboard().block_key()`:** Blocks all physical input from a specific key.
-
-        **Description:**
-
-        Uses a low-level C hook to intercept and discard any hardware events from this key. Useful for preventing user interference during automation.
-
-        **Arguments:**
-
-        - **`key` (`str`)**
-
-        **Returns:**
-
-        **`Self`**
-
-        **Example:**
-
-        ```python
-        Keyboard().block_key(key = "esc")
-        ```
-
-        **Tip:**
-
-        This blocks PHYSICAL input. The script can still simulate presses for this key perfectly fine.
-        """
-        return self._execute_or_queue(_BlockKey(key = key))
-
-    def unblock_key(self, key: str) -> Self:
-        """
-        **`Keyboard().unblock_key()`:** Unblocks a previously blocked key.
-
-        **Description:**
-
-        Restores physical input functionality for the key.
-
-        **Arguments:**
-
-        - **`key` (`str`)**
-
-        **Returns:**
-
-        **`Self`**
-
-        **Example:**
-
-        ```python
-        Keyboard().unblock_key(key = "esc")
-        ```
-        """
-        return self._execute_or_queue(_UnblockKey(key = key))
+        return self._execute_action(_Hotkey(*keys, physics = self.physics))
 
     def write(self, text: str, use_unicode: bool = False) -> Self:
         """
@@ -210,9 +210,7 @@ class Keyboard(_QueueableController):
         Keyboard().write(text = "Hello, world!", use_unicode = False)
         ```
         """
-        return self._execute_or_queue(
-            _Write(text = text, physics = self.physics, use_unicode = use_unicode)
-        )
+        return self._execute_action(_Write(text = text, physics = self.physics, use_unicode = use_unicode))
 
     def is_pressed(self, key: str) -> bool:
         """

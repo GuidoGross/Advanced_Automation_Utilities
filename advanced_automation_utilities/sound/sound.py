@@ -2,11 +2,11 @@ from ._play_beep_sound import _PlayBeepSound
 from ._play_system_sound import _PlaySystemSound
 from ._play_audio import _PlayAudio
 from ._speak import _Speak
-from .._queueable_controller import _QueueableController
-from .._typing import SystemSound
+from ..controller import Controller
+from ..types import SystemSound
 from typing import Self
 
-class Sound(_QueueableController):
+class Sound(Controller):
     """
     **`Sound`:** Plays audio, triggers system sounds, and synthesizes speech.
 
@@ -46,10 +46,10 @@ class Sound(_QueueableController):
         **Example:**
 
         ```python
-        Sound().play_beep_sound(frequency = 1000, duration = 0.5)
+        Sound().play_beep_sound(frequency = 1_000, duration = 0.5)
         ```
         """
-        return self._execute_or_queue(_PlayBeepSound(frequency = frequency, duration = duration))
+        return self._execute_action(_PlayBeepSound(frequency = frequency, duration = duration))
 
     def play_system_sound(self, sound_type: SystemSound) -> Self:
         """
@@ -73,7 +73,7 @@ class Sound(_QueueableController):
         Sound().play_system_sound(sound_type = "warning")
         ```
         """
-        return self._execute_or_queue(_PlaySystemSound(sound_type = sound_type))
+        return self._execute_action(_PlaySystemSound(sound_type = sound_type))
 
     def play_audio(self, file_path: str) -> Self:
         """
@@ -97,7 +97,7 @@ class Sound(_QueueableController):
         Sound().play_audio(file_path = "alert.wav")
         ```
         """
-        return self._execute_or_queue(_PlayAudio(file_path = file_path))
+        return self._execute_action(_PlayAudio(file_path = file_path))
 
     def speak(self, text: str) -> Self:
         """
@@ -121,4 +121,4 @@ class Sound(_QueueableController):
         Sound().speak(text = "Automation task completed successfully.")
         ```
         """
-        return self._execute_or_queue(_Speak(text = text))
+        return self._execute_action(_Speak(text = text))

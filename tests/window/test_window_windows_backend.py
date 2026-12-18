@@ -33,7 +33,7 @@ def test_window_backend_activation_restores_a_minimized_window(fake_windows_apis
 def test_window_backend_operations_call_ensure_dpi_aware(monkeypatch):
     dpi_calls = []
     monkeypatch.setattr(window_backend, "_ensure_dpi_aware", lambda: dpi_calls.append("dpi"))
-    monkeypatch.setattr(window_backend, "_find_window", lambda title: 1234)
+    monkeypatch.setattr(window_backend, "_find_window", lambda title: 1_234)
     monkeypatch.setattr(window_backend._user32, "SetWindowPos", lambda *args: 1)
     window_backend._resize_window("title", 800, 600)
     window_backend._move_window("title", 100, 200)

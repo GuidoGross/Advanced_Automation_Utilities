@@ -1,5 +1,5 @@
-from .mouse import Mouse, MousePhysics, MOUSE_NORMAL, MOUSE_SLOW, MOUSE_FAST
-from .keyboard import Keyboard, KeyboardPhysics, KEYBOARD_NORMAL, KEYBOARD_SLOW, KEYBOARD_FAST
+from .mouse import Mouse, MousePhysics
+from .keyboard import Keyboard, KeyboardPhysics
 from .screen import Screen
 from .timing import Timing, measure_time
 from .sound import Sound
@@ -8,34 +8,24 @@ from .process import Process
 from .file import File
 from .window import Window
 from .power import Power
+from .scheduler import Scheduler
 from .kill_switch import KillSwitch
-from ._task import Task
-from .exceptions import WindowNotFoundError, KillSwitchTriggered
+from .lock import lock
 
 KillSwitch().activate()
 
 __all__ = [
-    "Mouse",
-    "MousePhysics",
-    "MOUSE_NORMAL",
-    "MOUSE_SLOW",
-    "MOUSE_FAST",
-    "Keyboard",
-    "KeyboardPhysics",
-    "KEYBOARD_NORMAL",
-    "KEYBOARD_SLOW",
-    "KEYBOARD_FAST",
+    "Mouse", "MousePhysics",
+    "Keyboard", "KeyboardPhysics",
     "Screen",
-    "Timing",
-    "measure_time",
+    "Timing", "measure_time",
     "Sound",
     "Clipboard",
     "Process",
     "File",
     "Window",
     "Power",
+    "Scheduler",
     "KillSwitch",
-    "Task",
-    "WindowNotFoundError",
-    "KillSwitchTriggered"
+    "lock"
 ]

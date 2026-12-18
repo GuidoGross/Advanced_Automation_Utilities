@@ -4,7 +4,6 @@ from advanced_automation_utilities.timing._wait_until import _WaitUntil
 from advanced_automation_utilities._kill_switch_event import KILL_SWITCH_EVENT
 import advanced_automation_utilities.timing.timing as timing_module
 import advanced_automation_utilities.timing._timing_action as timing_action_module
-import advanced_automation_utilities.timing._wait as wait_module
 import advanced_automation_utilities.timing._wait_random as wait_random_module
 import advanced_automation_utilities.timing._wait_until as wait_until_module
 from types import SimpleNamespace
@@ -37,32 +36,39 @@ def test_timing_facade_and_wait_random(monkeypatch):
     assert recorded_wait_until[0]["additional_wait"] == 0.5
     with pytest.raises(ValueError, match = "Minimum duration"): wait_random_module._WaitRandom(2, 1)
 
+def test_wait_random_executes_the_randomized_duration(monkeypatch):
+    durations = []
+    waits = []
+    stop_event = threading.Event()
+
+    class FakeWait:
+        def __init__(self, duration): durations.append(duration)
+
+        def execute(self, stop_event = None): waits.append(stop_event)
+
+    monkeypatch.setattr(wait_random_module.random, "uniform", lambda minimum, maximum: 1.5)
+    monkeypatch.setattr(wait_random_module, "_Wait", FakeWait)
+    assert wait_random_module._WaitRandom(1, 2).execute(stop_event) is None
+    assert durations == [1.5]
+    assert waits == [stop_event]
+
 def test_abstract_timing_action_probe():
     class TimingActionProbe(timing_action_module._TimingAction):
         def execute(self): return super().execute()
 
     assert TimingActionProbe().execute() is None
 
-def test_wait_executes_sub_margin_duration(): assert Timing().wait(0.001) is None
-
 def test_wait_stops_when_the_kill_switch_is_already_set():
     KILL_SWITCH_EVENT.set()
     try: _Wait(1).execute()
     finally: KILL_SWITCH_EVENT.clear()
 
-def test_wait_stops_when_cancelled_during_the_final_spin(monkeypatch):
-    class StopAfterFirstSpinCheck:
-        def __init__(self): self.checks = 0
-
-        def is_set(self):
-            self.checks += 1
-            return self.checks == 2
-
-    stop_event = StopAfterFirstSpinCheck()
-    clock_values = iter((0, 0, 0.0005))
-    monkeypatch.setattr(wait_module.time, "perf_counter", lambda: next(clock_values))
-    assert _Wait(0.001).execute(stop_event = stop_event) is None
-    assert stop_event.checks == 2
+def test_wait_stops_when_cancelled_by_an_external_event():
+    stop_event = threading.Event()
+    threading.Timer(0.05, stop_event.set).start()
+    start_time = time.perf_counter()
+    assert _Wait(5).execute(stop_event = stop_event) is None
+    assert time.perf_counter() - start_time < 0.5
 
 def test_wait_is_interrupted_promptly_by_the_kill_switch_instead_of_running_the_full_duration():
     threading.Timer(0.25, KILL_SWITCH_EVENT.set).start()
@@ -128,7 +134,9 @@ def test_wait_until_stops_early_when_its_stop_event_is_set():
     stop_event = threading.Event()
     threading.Timer(0.1, stop_event.set).start()
     start_time = time.perf_counter()
-    result = _WaitUntil(lambda: False, timeout = 0, poll_interval = 0.01).execute(stop_event = stop_event)
+    result = _WaitUntil(
+        lambda: False, timeout = None, poll_interval = 0.01
+    ).execute(stop_event = stop_event)
     elapsed = time.perf_counter() - start_time
     assert result is False
     assert elapsed < 0.5

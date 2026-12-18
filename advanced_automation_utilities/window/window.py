@@ -6,10 +6,10 @@ from ._activate import _Activate
 from ._maximize import _Maximize
 from ._close import _Close
 from ._active_window_title import _ActiveWindowTitle
-from .._queueable_controller import _QueueableController
+from ..controller import Controller
 from typing import Self
 
-class Window(_QueueableController):
+class Window(Controller):
     """
     **`Window`:** Activates and manages application windows.
 
@@ -45,7 +45,7 @@ class Window(_QueueableController):
         Window().resize(window_title = "Untitled - Notepad", width = 800, height = 600)
         ```
         """
-        return self._execute_or_queue(_Resize(window_title = window_title, width = width, height = height))
+        return self._execute_action(_Resize(window_title = window_title, width = width, height = height))
 
     def move(self, window_title: str, x: int, y: int) -> Self:
         """
@@ -71,7 +71,7 @@ class Window(_QueueableController):
         Window().move(window_title = "Untitled - Notepad", x = 250, y = 500)
         ```
         """
-        return self._execute_or_queue(_Move(window_title = window_title, x = x, y = y))
+        return self._execute_action(_Move(window_title = window_title, x = x, y = y))
 
     def minimize(self, window_title: str) -> Self:
         """
@@ -95,7 +95,7 @@ class Window(_QueueableController):
         Window().minimize(window_title = "Untitled - Notepad")
         ```
         """
-        return self._execute_or_queue(_Minimize(window_title = window_title))
+        return self._execute_action(_Minimize(window_title = window_title))
 
     def restore(self, window_title: str) -> Self:
         """
@@ -119,7 +119,7 @@ class Window(_QueueableController):
         Window().restore(window_title = "Untitled - Notepad")
         ```
         """
-        return self._execute_or_queue(_Restore(window_title = window_title))
+        return self._execute_action(_Restore(window_title = window_title))
 
     def activate(self, window_title: str) -> Self:
         """
@@ -147,7 +147,7 @@ class Window(_QueueableController):
 
         If the window is minimized, this action restores it before activation, so you do not need to call `Window().restore()` separately.
         """
-        return self._execute_or_queue(_Activate(window_title = window_title))
+        return self._execute_action(_Activate(window_title = window_title))
 
     def maximize(self, window_title: str) -> Self:
         """
@@ -171,7 +171,7 @@ class Window(_QueueableController):
         Window().maximize(window_title = "Untitled - Notepad")
         ```
         """
-        return self._execute_or_queue(_Maximize(window_title = window_title))
+        return self._execute_action(_Maximize(window_title = window_title))
 
     def close(self, window_title: str) -> Self:
         """
@@ -199,7 +199,7 @@ class Window(_QueueableController):
 
         This sends a close request instead of forcibly terminating the process. The application may prompt to save work or decline the request.
         """
-        return self._execute_or_queue(_Close(window_title = window_title))
+        return self._execute_action(_Close(window_title = window_title))
 
     @property
     def active_window_title(self) -> str:

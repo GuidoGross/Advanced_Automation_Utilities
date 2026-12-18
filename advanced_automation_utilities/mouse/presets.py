@@ -37,7 +37,7 @@ mouse = Mouse(physics = MOUSE_SLOW)
 """
 
 MOUSE_NORMAL: Final[MousePhysics] = MousePhysics(
-    speed = 1250,
+    speed = 1_250,
     speed_variation = 0.1,
     base_duration = 0.1,
     base_duration_variation = 0.1,
@@ -48,7 +48,7 @@ MOUSE_NORMAL: Final[MousePhysics] = MousePhysics(
     click_delay_variation = 0.1,
     click_duration = 0.05,
     click_duration_variation = 0.1,
-    scroll_speed = 1000,
+    scroll_speed = 1_000,
     scroll_speed_variation = 0.1,
     scroll_step = 120,
     scroll_pause_variation = 0.1,
@@ -72,7 +72,7 @@ mouse = Mouse(physics = MOUSE_NORMAL)
 """
 
 MOUSE_FAST: Final[MousePhysics] = MousePhysics(
-    speed = 2500,
+    speed = 2_500,
     speed_variation = 0.1,
     base_duration = 0.1,
     base_duration_variation = 0.1,
@@ -83,7 +83,7 @@ MOUSE_FAST: Final[MousePhysics] = MousePhysics(
     click_delay_variation = 0.1,
     click_duration = 0.025,
     click_duration_variation = 0.1,
-    scroll_speed = 2000,
+    scroll_speed = 2_000,
     scroll_speed_variation = 0.1,
     scroll_step = 120,
     scroll_pause_variation = 0.1,

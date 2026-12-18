@@ -1,0 +1,7 @@
+from .mouse.presets import MOUSE_SLOW, MOUSE_NORMAL, MOUSE_FAST
+from .keyboard.presets import KEYBOARD_SLOW, KEYBOARD_NORMAL, KEYBOARD_FAST
+
+__all__ = [
+    "MOUSE_SLOW", "MOUSE_NORMAL", "MOUSE_FAST",
+    "KEYBOARD_SLOW", "KEYBOARD_NORMAL", "KEYBOARD_FAST"
+]

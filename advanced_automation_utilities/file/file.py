@@ -3,10 +3,10 @@ from ._create import _Create
 from ._copy import _Copy
 from ._move import _Move
 from ._delete import _Delete
-from .._queueable_controller import _QueueableController
+from ..controller import Controller
 from typing import Self
 
-class File(_QueueableController):
+class File(Controller):
     """
     **`File`:** Opens and manages files and folders.
 
@@ -36,7 +36,7 @@ class File(_QueueableController):
         File().open(path = "document.txt")
         ```
         """
-        return self._execute_or_queue(_Open(path = path))
+        return self._execute_action(_Open(path = path))
 
     def create(self, path: str, folder: bool = False, create_parents: bool = True) -> Self:
         """
@@ -62,9 +62,7 @@ class File(_QueueableController):
         File().create(path = "reports/2026", folder = True, create_parents = True)
         ```
         """
-        return self._execute_or_queue(
-            _Create(path = path, folder = folder, create_parents = create_parents)
-        )
+        return self._execute_action(_Create(path = path, folder = folder, create_parents = create_parents))
 
     def copy(self, path: str, destination: str, overwrite: bool = False) -> Self:
         """
@@ -90,7 +88,7 @@ class File(_QueueableController):
         File().copy(path = "report.txt", destination = "backups", overwrite = True)
         ```
         """
-        return self._execute_or_queue(_Copy(path = path, destination = destination, overwrite = overwrite))
+        return self._execute_action(_Copy(path = path, destination = destination, overwrite = overwrite))
 
     def move(self, path: str, destination: str, overwrite: bool = False) -> Self:
         """
@@ -116,7 +114,7 @@ class File(_QueueableController):
         File().move(path = "report.txt", destination = "archive", overwrite = True)
         ```
         """
-        return self._execute_or_queue(_Move(path = path, destination = destination, overwrite = overwrite))
+        return self._execute_action(_Move(path = path, destination = destination, overwrite = overwrite))
 
     def delete(self, path: str) -> Self:
         """
@@ -144,4 +142,4 @@ class File(_QueueableController):
 
         This permanently deletes the target; deleting a folder also removes all its contents. Items are not moved to the Recycle Bin, so verify the path before calling.
         """
-        return self._execute_or_queue(_Delete(path = path))
+        return self._execute_action(_Delete(path = path))

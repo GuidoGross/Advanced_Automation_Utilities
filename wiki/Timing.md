@@ -16,7 +16,7 @@ Pauses execution for an exact amount of seconds.
 
 **Description:**
 
-Pauses execution for an exact amount of seconds. It acts as a safe, responsive wrapper around standard sleep mechanisms, ensuring that long pauses can still be instantly interrupted if the global kill switch is triggered.
+Pauses execution for the requested duration using a high-resolution waitable timer on Windows. The wait can be interrupted when the global kill switch is triggered.
 
 **Arguments:**
 
@@ -33,7 +33,7 @@ Timing().wait(duration = 2.5)
 ```
 
 > [!NOTE]
-> This internally uses the global `KILL_SWITCH_EVENT`, meaning if the Kill Switch is triggered during a wait, the wait is aborted instantly.
+> This uses the global `KILL_SWITCH_EVENT`, so the wait can be interrupted when the Kill Switch is triggered.
 
 ---
 
@@ -73,7 +73,7 @@ Continuously polls the condition function at a specified interval until is met o
 **Arguments:**
 
 - **`condition_function` (`Callable[[], bool]`)**
-- **`timeout` (`float`):** Seconds. Must be ≥ 0.
+- **`timeout` (`Optional[float]`):** Seconds. Must be ≥ 0.
 - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
 - **`poll_interval` (`float`):** Seconds. Must be > 0.
 

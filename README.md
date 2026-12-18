@@ -8,7 +8,7 @@
 [![Total downloads](https://img.shields.io/pepy/dt/advanced_automation_utilities?color=blue&labelColor=grey&label=Total%20downloads&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBmaWxsPSJ3aGl0ZSIgZD0iTTI4OCAzMmMwLTE3LjctMTQuMy0zMi0zMi0zMnMtMzIgMTQuMy0zMiAzMmwwIDI0Mi43LTczLjQtNzMuNGMtMTIuNS0xMi41LTMyLjgtMTIuNS00NS4zIDBzLTEyLjUgMzIuOCAwIDQ1LjNsMTI4IDEyOGMxMi41IDEyLjUgMzIuOCAxMi41IDQ1LjMgMGwxMjgtMTI4YzEyLjUtMTIuNSAxMi41LTMyLjggMC00NS4zcy0zMi44LTEyLjUtNDUuMyAwTDI4OCAyNzQuNyAyODggMzJ6TTY0IDM1MmMtMzUuMyAwLTY0IDI4LjctNjQgNjRsMCAzMmMwIDM1LjMgMjguNyA2NCA2NCA2NGwzODQgMGMzNS4zIDAgNjQtMjguNyA2NC02NGwwLTMyYzAtMzUuMy0yOC43LTY0LTY0LTY0bC0xMDEuNSAwLTQ1LjMgNDUuM2MtMjUgMjUtNjUuNSAyNS05MC41IDBMMTY1LjUgMzUyIDY0IDM1MnptMzY4IDU2YTI0IDI0IDAgMSAxIDAgNDggMjQgMjQgMCAxIDEgMC00OHoiLz48L3N2Zz4=&logoColor=white&style=flat-square)](https://pepy.tech/project/advanced_automation_utilities)
 [![Sponsor](https://img.shields.io/badge/Sponsor-Ko--fi-blue?labelColor=grey&logo=ko-fi&logoColor=white&style=flat-square)](https://ko-fi.com/guidoivangross)
 
-**A powerful, native Python library for Windows automation, featuring Context Manager-based asynchronous chaining, advanced human-like physics, and zero dependence on heavy automation libraries. It leverages native `ctypes` hooks for maximum speed, security, and lower overhead.**
+**A powerful, native Python library for Windows automation, featuring scheduled asynchronous execution, advanced human-like physics, and zero dependence on heavy automation libraries. It leverages native `ctypes` hooks for maximum speed, security, and lower overhead.**
 
 </div>
 
@@ -93,14 +93,31 @@ from advanced_automation_utilities import (
     Mouse, MousePhysics,
     Keyboard, KeyboardPhysics,
     Screen,
-    Timing,
+    Timing, measure_time,
     Sound,
     Clipboard,
     Process,
     File,
     Window,
     Power,
-    KillSwitch
+    Scheduler,
+    KillSwitch,
+    lock
+)
+from advanced_automation_utilities.presets import (
+    MOUSE_NORMAL, MOUSE_SLOW, MOUSE_FAST,
+    KEYBOARD_NORMAL, KEYBOARD_SLOW, KEYBOARD_FAST
+)
+from advanced_automation_utilities.exceptions import WindowNotFoundError, KillSwitchTriggered
+from advanced_automation_utilities.types import (
+    Controller,
+    Task,
+    MouseButton,
+    ScrollDirection,
+    ColorFormat,
+    PixelColor,
+    SystemSound,
+    IntervalMode
 )
 ```
 
@@ -120,8 +137,9 @@ The full documentation, API references, and examples are in the **[GitHub Wiki](
 - **[File](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/File)**: open, create, delete, copy and move files or folders.
 - **[Window](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Window)**: activate and manage application windows.
 - **[Power](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Power)**: control Windows session and power state.
+- **[Scheduler](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Scheduler)**: scheduled non-blocking executions, task control, and controller locking.
+- **[Types](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Types)**: public runtime classes and type aliases used across the API.
 - **[KillSwitch](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/KillSwitch)**: interrupt automation with an emergency shortcut active by default.
-- **[Asynchrony](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Asynchrony)**: non-blocking parallel executions.
 - **[Physics](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Physics)**: human-like mouse and keyboard behaviors.
 - **[Exceptions](https://github.com/GuidoGross/Advanced_Automation_Utilities/wiki/Exceptions)**: library-specific errors.
 

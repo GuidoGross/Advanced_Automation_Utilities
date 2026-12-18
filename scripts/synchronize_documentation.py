@@ -21,9 +21,9 @@ CLASS_SOURCE_TO_WIKI = {
     "advanced_automation_utilities/file/file.py": "wiki/File.md",
     "advanced_automation_utilities/window/window.py": "wiki/Window.md",
     "advanced_automation_utilities/power/power.py": "wiki/Power.md",
-    "advanced_automation_utilities/kill_switch/kill_switch.py": "wiki/KillSwitch.md",
-    "advanced_automation_utilities/_queueable_controller.py": "wiki/Asynchrony.md",
-    "advanced_automation_utilities/_task.py": "wiki/Asynchrony.md"
+    "advanced_automation_utilities/scheduler/scheduler.py": "wiki/Scheduler.md",
+    "advanced_automation_utilities/task.py": "wiki/Scheduler.md",
+    "advanced_automation_utilities/kill_switch/kill_switch.py": "wiki/KillSwitch.md"
 }
 PRIMARY_CLASS_SOURCE_BY_WIKI = {
     "wiki/Mouse.md": "advanced_automation_utilities/mouse/mouse.py",
@@ -36,6 +36,7 @@ PRIMARY_CLASS_SOURCE_BY_WIKI = {
     "wiki/File.md": "advanced_automation_utilities/file/file.py",
     "wiki/Window.md": "advanced_automation_utilities/window/window.py",
     "wiki/Power.md": "advanced_automation_utilities/power/power.py",
+    "wiki/Scheduler.md": "advanced_automation_utilities/scheduler/scheduler.py",
     "wiki/KillSwitch.md": "advanced_automation_utilities/kill_switch/kill_switch.py"
 }
 DATACLASS_SOURCE_FILES = {
@@ -47,21 +48,36 @@ PRESET_SOURCE_TO_WIKI = {
         "wiki": "wiki/Physics.md",
         "prefix": "MOUSE_",
         "heading": "Mouse presets",
-        "package_exports": [
-            "advanced_automation_utilities/mouse/__init__.py", "advanced_automation_utilities/__init__.py"
-        ]
+        "package_exports": []
     },
     "advanced_automation_utilities/keyboard/presets.py": {
         "wiki": "wiki/Physics.md",
         "prefix": "KEYBOARD_",
         "heading": "Keyboard presets",
-        "package_exports": [
-            "advanced_automation_utilities/keyboard/__init__.py",
-            "advanced_automation_utilities/__init__.py"
-        ]
+        "package_exports": []
     }
 }
-FUNCTION_TO_WIKI = {"measure_time": ("wiki/Timing.md", "@measure_time")}
+TYPE_ALIAS_SOURCE_TO_WIKI = {
+    "advanced_automation_utilities/types.py": {
+        "wiki": "wiki/Types.md",
+        "names": (
+            "MouseButton",
+            "ScrollDirection",
+            "ColorFormat",
+            "PixelColor",
+            "SystemSound",
+            "IntervalMode"
+        )
+    }
+}
+TYPE_CLASS_SOURCE_TO_WIKI = {
+    "advanced_automation_utilities/controller.py": "wiki/Types.md",
+    "advanced_automation_utilities/task.py": "wiki/Types.md"
+}
+FUNCTION_TO_WIKI = {
+    "measure_time": ("wiki/Timing.md", "@measure_time"),
+    "lock": ("wiki/Scheduler.md", "lock()")
+}
 WIKI_EXCLUDED_ENTITIES = {
     "wiki/Mouse.md": {
         "Keyboard Utilities (keyboard)",
@@ -88,8 +104,7 @@ WIKI_EXCLUDED_ENTITIES = {
         "ClipboardInfo().content()", "ClipboardInfo().formats", "ClipboardInfo().snapshot"
     },
     "wiki/Process.md": {"ProcessInfo().is_running()", "ProcessInfo().id()"},
-    "wiki/Window.md": {"WindowInfo().active_window_title"},
-    "wiki/Asynchrony.md": {"asynchronous()", "wait()", "wait_random()", "wait_until()", "Task().result"}
+    "wiki/Window.md": {"WindowInfo().active_window_title"}
 }
 SOURCE_FILES = [
     "advanced_automation_utilities/mouse/mouse.py",
@@ -107,9 +122,12 @@ SOURCE_FILES = [
     "advanced_automation_utilities/file/file.py",
     "advanced_automation_utilities/window/window.py",
     "advanced_automation_utilities/power/power.py",
+    "advanced_automation_utilities/scheduler/scheduler.py",
     "advanced_automation_utilities/kill_switch/kill_switch.py",
-    "advanced_automation_utilities/_queueable_controller.py",
-    "advanced_automation_utilities/_task.py"
+    "advanced_automation_utilities/lock.py",
+    "advanced_automation_utilities/controller.py",
+    "advanced_automation_utilities/task.py",
+    "advanced_automation_utilities/types.py"
 ]
 README_PATH = "README.md"
 CONTRIBUTING_PATH = "CONTRIBUTING.md"
@@ -165,7 +183,7 @@ def main():
             return 0
         print(f"Synchronized {changed_file_count} {file_word}:", bold = True)
         _print_changed_files(changed_files_paths)
-    duration = (time.perf_counter() - start_time) * 1000
+    duration = (time.perf_counter() - start_time) * 1_000
     print([
         ("Documentation synchronization completed successfully in:", {"bold": True}),
         (f" {decimal_format(duration, decimals = 0)}ms", {})
@@ -208,6 +226,40 @@ def _preset_definitions(syntax_tree, prefix, source_relative_path):
             })
     return definitions
 
+def _type_alias_definitions(syntax_tree, names, source_relative_path):
+    expected_names = set(names)
+    definitions = {}
+    for node_index, node in enumerate(syntax_tree.body):
+        if isinstance(node, ast.Assign): targets = node.targets
+        elif isinstance(node, ast.AnnAssign): targets = [node.target]
+        else: continue
+        for target in targets:
+            if not isinstance(target, ast.Name) or target.id not in expected_names: continue
+            docstring_node = (
+                syntax_tree.body[node_index + 1] if node_index + 1 < len(syntax_tree.body) else None
+            )
+            if not isinstance(docstring_node, ast.Expr) or not isinstance(docstring_node.value, ast.Constant) or not isinstance(docstring_node.value.value, str):
+                raise ValueError(f"No docstring follows type alias {target.id} in {source_relative_path}")
+            docstring = docstring_node.value.value
+            title, summary, preamble, sections = _parse_docstring(docstring)
+            section_names = [section_name for section_name, _ in sections]
+            if title != target.id or not summary or preamble or section_names != ["Description"] or not sections[0][1]:
+                raise ValueError(
+                    f"Invalid type-alias docstring for {target.id} in {source_relative_path}"
+                )
+            definitions[target.id] = {"name": target.id, "docstring": docstring}
+    missing_names = expected_names - definitions.keys()
+    if missing_names:
+        raise ValueError(
+            f"Missing documented type aliases in {source_relative_path}: {", ".join(sorted(missing_names))}"
+        )
+    return [definitions[name] for name in names]
+
+def _rename_identifiers(source, renames):
+    alternatives = "|".join(re.escape(name) for name in sorted(renames, key = len, reverse = True))
+    pattern = re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)")
+    return pattern.sub(lambda match: renames[match.group()], source)
+
 def _sync_all(check_mode = False, repository_root = Path.cwd()):
     changed_files = {}
     wiki_entities = {}
@@ -247,13 +299,35 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
                     for preset in preset_definitions
                 ]
             })
+        type_alias_configuration = TYPE_ALIAS_SOURCE_TO_WIKI.get(source_relative_path)
+        if type_alias_configuration is not None:
+            type_aliases = _type_alias_definitions(
+                syntax_tree, type_alias_configuration["names"], source_relative_path
+            )
+            wiki_entities.setdefault(type_alias_configuration["wiki"], []).extend({
+                "kind": "type",
+                "name": type_alias["name"],
+                "docstring": type_alias["docstring"],
+                "wiki_name": type_alias["name"],
+                "alias": type_alias["name"]
+            } for type_alias in type_aliases)
         for node in syntax_tree.body:
             if isinstance(node, ast.ClassDef):
                 class_name = node.name
                 wiki_relative_path = CLASS_SOURCE_TO_WIKI.get(source_relative_path)
-                if wiki_relative_path is None: continue
-                fields = _class_fields(node)
+                type_wiki_relative_path = TYPE_CLASS_SOURCE_TO_WIKI.get(source_relative_path)
                 class_docstring = ast.get_docstring(node, clean = False)
+                if wiki_relative_path is None:
+                    if type_wiki_relative_path is not None and class_docstring:
+                        wiki_entities.setdefault(type_wiki_relative_path, []).append({
+                            "kind": "type",
+                            "name": class_name,
+                            "docstring": class_docstring,
+                            "wiki_name": class_name,
+                            "alias": _docstring_name(class_docstring) or class_name
+                        })
+                    continue
+                fields = _class_fields(node)
                 updated_class_docstring = class_docstring
                 if class_docstring:
                     updated_class_docstring = _sync_docstring(class_docstring, class_name, fields, None)
@@ -274,6 +348,14 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
                         "fields": fields,
                         "wiki_name": class_name,
                         "alias": _docstring_name(class_docstring) or class_name
+                    })
+                if type_wiki_relative_path is not None and updated_class_docstring:
+                    wiki_entities.setdefault(type_wiki_relative_path, []).append({
+                        "kind": "type",
+                        "name": class_name,
+                        "docstring": updated_class_docstring,
+                        "wiki_name": class_name,
+                        "alias": _docstring_name(updated_class_docstring) or class_name
                     })
                 for member_node in node.body:
                     if not isinstance(member_node, (ast.FunctionDef, ast.AsyncFunctionDef)): continue
@@ -361,71 +443,6 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
     _sync_project_documentation(repository_root, check_mode, changed_files)
     return dict(sorted(changed_files.items()))
 
-def _rename_identifiers(source, renames):
-    alternatives = "|".join(re.escape(name) for name in sorted(renames, key = len, reverse = True))
-    pattern = re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)")
-    return pattern.sub(lambda match: renames[match.group()], source)
-
-def _sync_project_documentation(repository_root, check_mode, changed_files):
-    profiles, default_profile, pre_commit_profile, post_commit_profile = (
-        _sync_hypothesis_profiles(repository_root, check_mode, changed_files)
-    )
-    configuration_path = repository_root / "pyproject.toml"
-    configuration = tomllib.loads(configuration_path.read_text(encoding = "utf-8"))
-    project = configuration["project"]
-    readme_path = repository_root / README_PATH
-    original_readme = readme_path.read_text(encoding = "utf-8")
-    updated_readme = _sync_readme_requirements(original_readme, project, configuration)
-    if updated_readme != original_readme:
-        _record_file_update(
-            repository_root, readme_path, original_readme, updated_readme, check_mode, changed_files
-        )
-    updated_home = _home_from_readme(updated_readme)
-    home_path = repository_root / WIKI_HOME_PATH
-    original_home = home_path.read_text(encoding = "utf-8")
-    if updated_home != original_home:
-        _record_file_update(
-            repository_root, home_path, original_home, updated_home, check_mode, changed_files
-        )
-    footer_path = repository_root / WIKI_FOOTER_PATH
-    original_footer = footer_path.read_text(encoding = "utf-8")
-    updated_footer = _extract_markdown_section(updated_readme, "## **Support**")
-    if updated_footer != original_footer:
-        _record_file_update(
-            repository_root, footer_path, original_footer, updated_footer, check_mode, changed_files
-        )
-    security_path = repository_root / SECURITY_PATH
-    original_security = security_path.read_text(encoding = "utf-8")
-    updated_security = _sync_security_email(original_security, project)
-    if updated_security != original_security:
-        _record_file_update(
-            repository_root,
-            security_path,
-            original_security,
-            updated_security,
-            check_mode,
-            changed_files
-        )
-    contributing_path = repository_root / CONTRIBUTING_PATH
-    original_contributing = contributing_path.read_text(encoding = "utf-8")
-    updated_contributing = _sync_contributing(
-        original_contributing,
-        updated_readme,
-        profiles,
-        default_profile,
-        pre_commit_profile,
-        post_commit_profile
-    )
-    if updated_contributing != original_contributing:
-        _record_file_update(
-            repository_root,
-            contributing_path,
-            original_contributing,
-            updated_contributing,
-            check_mode,
-            changed_files
-        )
-
 def _class_fields(class_node):
     fields = {}
     for member_node in class_node.body:
@@ -456,7 +473,6 @@ def _api_name(class_name, function_node):
         isinstance(decorator, ast.Name) and decorator.id == "property"
         for decorator in function_node.decorator_list
     )
-    if class_name == "_QueueableController": return f"{function_node.name}()"
     if is_property: return f"{class_name}().{function_node.name}"
     return f"{class_name}().{function_node.name}()"
 
@@ -829,6 +845,66 @@ def _collapse_blank_lines(lines):
         collapsed_lines.append(line)
     return collapsed_lines
 
+def _sync_project_documentation(repository_root, check_mode, changed_files):
+    profiles, default_profile, pre_commit_profile, post_commit_profile = (
+        _sync_hypothesis_profiles(repository_root, check_mode, changed_files)
+    )
+    configuration_path = repository_root / "pyproject.toml"
+    configuration = tomllib.loads(configuration_path.read_text(encoding = "utf-8"))
+    project = configuration["project"]
+    readme_path = repository_root / README_PATH
+    original_readme = readme_path.read_text(encoding = "utf-8")
+    updated_readme = _sync_readme_requirements(original_readme, project, configuration)
+    if updated_readme != original_readme:
+        _record_file_update(
+            repository_root, readme_path, original_readme, updated_readme, check_mode, changed_files
+        )
+    updated_home = _home_from_readme(updated_readme)
+    home_path = repository_root / WIKI_HOME_PATH
+    original_home = home_path.read_text(encoding = "utf-8")
+    if updated_home != original_home:
+        _record_file_update(
+            repository_root, home_path, original_home, updated_home, check_mode, changed_files
+        )
+    footer_path = repository_root / WIKI_FOOTER_PATH
+    original_footer = footer_path.read_text(encoding = "utf-8")
+    updated_footer = _extract_markdown_section(updated_readme, "## **Support**")
+    if updated_footer != original_footer:
+        _record_file_update(
+            repository_root, footer_path, original_footer, updated_footer, check_mode, changed_files
+        )
+    security_path = repository_root / SECURITY_PATH
+    original_security = security_path.read_text(encoding = "utf-8")
+    updated_security = _sync_security_email(original_security, project)
+    if updated_security != original_security:
+        _record_file_update(
+            repository_root,
+            security_path,
+            original_security,
+            updated_security,
+            check_mode,
+            changed_files
+        )
+    contributing_path = repository_root / CONTRIBUTING_PATH
+    original_contributing = contributing_path.read_text(encoding = "utf-8")
+    updated_contributing = _sync_contributing(
+        original_contributing,
+        updated_readme,
+        profiles,
+        default_profile,
+        pre_commit_profile,
+        post_commit_profile
+    )
+    if updated_contributing != original_contributing:
+        _record_file_update(
+            repository_root,
+            contributing_path,
+            original_contributing,
+            updated_contributing,
+            check_mode,
+            changed_files
+        )
+
 def _sync_readme_requirements(readme, project, configuration):
     operating_system_heading = "### **Operating System**"
     operating_system_requirements = _markdown_section_body(readme, operating_system_heading)
@@ -907,6 +983,32 @@ def _minimum_python_version(requires_python):
     version_match = re.fullmatch(r">=\s*(\d+(?:\.\d+)*)", requires_python)
     if version_match is None: raise ValueError(f"Unsupported requires-python value: {requires_python}")
     return version_match.group(1)
+
+def _replace_profile_instructions(content, profiles, default_profile):
+    lines = content.splitlines()
+    heading = "**To run each profile locally:**"
+    stop_heading = "**To run the full test suite with line and branch coverage:**"
+    start_index = next((index for index, line in enumerate(lines) if line == heading), None)
+    if start_index is None: raise ValueError(f"Could not find CONTRIBUTING.md heading: {heading}")
+    end_index = next(
+        (index for index in range(start_index + 1, len(lines)) if lines[index] == stop_heading), None
+    )
+    if end_index is None: raise ValueError(f"Could not find CONTRIBUTING.md heading: {stop_heading}")
+    profile_lines = []
+    for profile in profiles:
+        profile_lines.extend([
+            f"- **`{profile}`:**",
+            "",
+            "    ```powershell",
+            (
+                "    python .\\scripts\\run_tests.py"
+                if profile == default_profile
+                else f"    python .\\scripts\\run_tests.py --hypothesis-profile {profile}"
+            ),
+            "    ```",
+        ])
+    lines[start_index + 1:end_index] = ["", *profile_lines, ""]
+    return "\n".join(lines) + ("\n" if content.endswith("\n") else "")
 
 def _sync_contributing(
     contributing, readme, profiles, default_profile, pre_commit_profile, post_commit_profile
@@ -1084,32 +1186,6 @@ def _sync_profile_runner(
         _record_file_update(
             repository_root, runner_path, original_runner, updated_runner, check_mode, changed_files
         )
-
-def _replace_profile_instructions(content, profiles, default_profile):
-    lines = content.splitlines()
-    heading = "**To run each profile locally:**"
-    stop_heading = "**To run the full test suite with line and branch coverage:**"
-    start_index = next((index for index, line in enumerate(lines) if line == heading), None)
-    if start_index is None: raise ValueError(f"Could not find CONTRIBUTING.md heading: {heading}")
-    end_index = next(
-        (index for index in range(start_index + 1, len(lines)) if lines[index] == stop_heading), None
-    )
-    if end_index is None: raise ValueError(f"Could not find CONTRIBUTING.md heading: {stop_heading}")
-    profile_lines = []
-    for profile in profiles:
-        profile_lines.extend([
-            f"- **`{profile}`:**",
-            "",
-            "    ```powershell",
-            (
-                "    python .\\scripts\\run_tests.py"
-                if profile == default_profile
-                else f"    python .\\scripts\\run_tests.py --hypothesis-profile {profile}"
-            ),
-            "    ```",
-        ])
-    lines[start_index + 1:end_index] = ["", *profile_lines, ""]
-    return "\n".join(lines) + ("\n" if content.endswith("\n") else "")
 
 def _replace_line_starting_with(content, prefix, replacement):
     lines = content.splitlines()

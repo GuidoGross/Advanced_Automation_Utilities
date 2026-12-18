@@ -1,4 +1,5 @@
 from ._mouse_action import _MouseAction
+from ..task import _ACTIVE_TASK
 from .._utilities import _apply_variation
 from ..backend.windows.mouse._cursor import _get_cursor_position, _set_cursor_position
 from ..timing import Timing
@@ -11,8 +12,8 @@ class _Move(_MouseAction):
     _REFERENCE_SPEED = 500
     _OVERSHOOT_DISTANCE_MULTIPLIER = 0.05
     _OVERSHOOT_ANGLE_DEVIATION = math.pi / 4
-    _SPEED_THRESHOLD_FOR_THREE_PHASES = 2500
-    _SPEED_THRESHOLD_FOR_TWO_PHASES = 1250
+    _SPEED_THRESHOLD_FOR_THREE_PHASES = 2_500
+    _SPEED_THRESHOLD_FOR_TWO_PHASES = 1_250
     _MINIMUM_PAUSE_DURATION_SECONDS = 0.025
     _MAXIMUM_PAUSE_DURATION_SECONDS = 0.1
     _MINIMUM_TIME_FRACTION_FOR_TWO_PHASES = 0.4
@@ -23,7 +24,7 @@ class _Move(_MouseAction):
     _PHASE_TARGET_FRACTION_VARIATION = 0.1
     _THREE_PHASES_FIRST_TARGET_FRACTION = 0.5
     _THREE_PHASES_SECOND_TARGET_FRACTION = 0.75
-    _STEPS_PER_SECOND = 1000
+    _STEPS_PER_SECOND = 1_000
     _MAXIMUM_PIXELS_PER_STEP = 5
     _MINIMUM_STEPS = 90
     _BASE_TREMOR_PROBABILITY = 0.25
@@ -123,7 +124,12 @@ class _Move(_MouseAction):
             number_of_phases, pauses, available_time = 1, [], readjust_duration
         phase_times = self._calculate_phase_times(number_of_phases, available_time)
         error_fractions = self._calculate_error_fractions(number_of_phases)
+        task = _ACTIVE_TASK.get()
         for i in range(number_of_phases):
+            if task is not None and not task._checkpoint(stop_event):
+                return
+            if (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set():
+                return
             fraction = error_fractions[i]
             target_x = self.x + error_x * (1 - fraction)
             target_y = self.y + error_y * (1 - fraction)
@@ -131,6 +137,10 @@ class _Move(_MouseAction):
             self._execute_movement_phase(
                 current_x, current_y, target_x, target_y, phase_times[i], speed * 0.5, stop_event
             )
+            if task is not None and not task._checkpoint(stop_event):
+                return
+            if (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set():
+                return
             if self.physics.target_radius > 0:
                 latest_x, latest_y = _get_cursor_position()
                 if math.hypot(latest_x - original_target_x, latest_y - original_target_y) <= self.physics.target_radius:
@@ -195,11 +205,19 @@ class _Move(_MouseAction):
         path = self._generate_human_path(initial_x, initial_y, final_x, final_y, steps, speed)
         speed_factor = max(1, speed / self._REFERENCE_SPEED)
         tremor_chance = self._BASE_TREMOR_PROBABILITY * self.physics.inconsistency / speed_factor
+        task = _ACTIVE_TASK.get()
         start_time = time.perf_counter()
         expected_time = start_time
         previous_x, previous_y = initial_x, initial_y
         distortion_factor = random.uniform(-self._MAXIMUM_EASE_DISTORTION, self._MAXIMUM_EASE_DISTORTION)
         for i in range(steps):
+            if task is not None:
+                paused_before = task._total_paused_seconds()
+                if not task._checkpoint(stop_event):
+                    return
+                expected_time += task._total_paused_seconds() - paused_before
+            if (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set():
+                return
             progress = (i + 1) / steps
             ease = self._distorted_ease(progress, distortion_factor)
             index = int(ease * (steps - 1))
@@ -219,7 +237,9 @@ class _Move(_MouseAction):
             expected_time += step_duration
             remaining_time = expected_time - time.perf_counter()
             if remaining_time > 0:
+                paused_before = task._total_paused_seconds() if task is not None else 0.0
                 Timing().wait(remaining_time)
+                if task is not None: expected_time += task._total_paused_seconds() - paused_before
                 if (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set():
                     return
             previous_x, previous_y = current_x, current_y

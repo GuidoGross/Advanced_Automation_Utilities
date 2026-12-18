@@ -23,7 +23,7 @@ class FakeScreen:
     def __init__(self):
         self.mock_image_location = None
         self.mock_pixel_color = (255, 255, 255)
-        self.virtual_screen = {"left": 0, "top": 0, "width": 1920, "height": 1080}
+        self.virtual_screen = {"left": 0, "top": 0, "width": 1_920, "height": 1_080}
 
     def run_ocr_on_region(self, *args, **kwargs):
         class MockResult: lines = []
@@ -79,13 +79,13 @@ def test_abstract_screen_action_probe():
 
 def test_screen_simple_properties(monkeypatch):
     for module in (resolution_module, width_module, height_module):
-        monkeypatch.setattr(module, "_get_screen_resolution", lambda: (1920, 1080))
-    monkeypatch.setattr(work_area_module, "_get_work_area", lambda: (0, 0, 1920, 1040))
+        monkeypatch.setattr(module, "_get_screen_resolution", lambda: (1_920, 1_080))
+    monkeypatch.setattr(work_area_module, "_get_work_area", lambda: (0, 0, 1_920, 1_040))
     screen = Screen()
-    assert screen.resolution == (1920, 1080)
-    assert screen.width == 1920
-    assert screen.height == 1080
-    assert screen.work_area == (0, 0, 1920, 1040)
+    assert screen.resolution == (1_920, 1_080)
+    assert screen.width == 1_920
+    assert screen.height == 1_080
+    assert screen.work_area == (0, 0, 1_920, 1_040)
 
 def test_screen_returns_positive_resolution():
     width, height = Screen().resolution
@@ -234,7 +234,7 @@ def test_take_screenshot_with_region_delegates_correctly(monkeypatch):
     assert captured_screenshots == [((0, 0, 1, 1), 0, None)]
 
 def test_take_screenshot_rejects_a_non_string_save_path():
-    with pytest.raises(ValueError): _TakeScreenshot(save_path = 12345)
+    with pytest.raises(ValueError): _TakeScreenshot(save_path = 12_345)
 
 def test_locate_image_delegates_with_every_argument(tmp_path, monkeypatch):
     dummy_image_path = tmp_path / "dummy_image.png"

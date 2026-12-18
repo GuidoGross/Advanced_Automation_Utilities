@@ -4,10 +4,10 @@ from ._sign_out import _SignOut
 from ._hibernate import _Hibernate
 from ._shutdown import _Shutdown
 from ._restart import _Restart
-from .._queueable_controller import _QueueableController
+from ..controller import Controller
 from typing import Self
 
-class Power(_QueueableController):
+class Power(Controller):
     """
     **`Power`:** Manages the current session and computer power state.
 
@@ -33,7 +33,7 @@ class Power(_QueueableController):
         Power().lock_screen()
         ```
         """
-        return self._execute_or_queue(_LockScreen())
+        return self._execute_action(_LockScreen())
 
     def sign_out(self) -> Self:
         """
@@ -53,7 +53,7 @@ class Power(_QueueableController):
         Power().sign_out()
         ```
         """
-        return self._execute_or_queue(_SignOut())
+        return self._execute_action(_SignOut())
 
     def sleep(self) -> Self:
         """
@@ -73,7 +73,7 @@ class Power(_QueueableController):
         Power().sleep()
         ```
         """
-        return self._execute_or_queue(_Sleep())
+        return self._execute_action(_Sleep())
 
     def hibernate(self) -> Self:
         """
@@ -93,7 +93,7 @@ class Power(_QueueableController):
         Power().hibernate()
         ```
         """
-        return self._execute_or_queue(_Hibernate())
+        return self._execute_action(_Hibernate())
 
     def shutdown(self, delay: int = 0) -> Self:
         """
@@ -117,7 +117,7 @@ class Power(_QueueableController):
         Power().shutdown(delay = 60)
         ```
         """
-        return self._execute_or_queue(_Shutdown(delay = delay))
+        return self._execute_action(_Shutdown(delay = delay))
 
     def restart(self, delay: int = 0) -> Self:
         """
@@ -141,4 +141,4 @@ class Power(_QueueableController):
         Power().restart(delay = 60)
         ```
         """
-        return self._execute_or_queue(_Restart(delay = delay))
+        return self._execute_action(_Restart(delay = delay))

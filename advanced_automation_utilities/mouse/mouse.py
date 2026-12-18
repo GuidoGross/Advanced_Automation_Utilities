@@ -14,11 +14,11 @@ from ._y import _GetY
 from ._pixel_color import _GetPixelColor
 from ._pixel_matches_color import _PixelMatchesColor
 from ._on_screen import _IsOnScreen
-from .._queueable_controller import _QueueableController
-from .._typing import ColorFormat, MouseButton, PixelColor, ScrollDirection
+from ..controller import Controller
+from ..types import ColorFormat, MouseButton, PixelColor, ScrollDirection
 from typing import Optional, Self, Callable, Union, Iterable
 
-class Mouse(_QueueableController):
+class Mouse(Controller):
     """
     **`Mouse`:** Controls mouse movement, clicks, scrolling, and cursor wandering.
 
@@ -70,7 +70,7 @@ class Mouse(_QueueableController):
 
         Because it uses Bézier curves, the mouse will naturally curve and accelerate/decelerate just like a real human hand.
         """
-        return self._execute_or_queue(_Move(x = x, y = y, physics = self.physics))
+        return self._execute_action(_Move(x = x, y = y, physics = self.physics))
 
     def hold_click(
         self, x: Optional[int] = None, y: Optional[int] = None, button: MouseButton = "left"
@@ -102,7 +102,7 @@ class Mouse(_QueueableController):
 
         Always ensure you eventually call `release_click()` to avoid leaving the system in a locked state.
         """
-        return self._execute_or_queue(_HoldClick(x = x, y = y, button = button, physics = self.physics))
+        return self._execute_action(_HoldClick(x = x, y = y, button = button, physics = self.physics))
 
     def release_click(
         self, x: Optional[int] = None, y: Optional[int] = None, button: MouseButton = "left"
@@ -130,7 +130,7 @@ class Mouse(_QueueableController):
         Mouse().release_click(x = 250, y = 500, button = "left")
         ```
         """
-        return self._execute_or_queue(_ReleaseClick(x = x, y = y, button = button, physics = self.physics))
+        return self._execute_action(_ReleaseClick(x = x, y = y, button = button, physics = self.physics))
 
     def click(
         self,
@@ -167,7 +167,7 @@ class Mouse(_QueueableController):
 
         Passing `x` and `y` automatically moves the pointer to that location before clicking. It is exactly equivalent to `Mouse().move().click()`.
         """
-        return self._execute_or_queue(
+        return self._execute_action(
             _Click(x = x, y = y, button = button, clicks = clicks, physics = self.physics)
         )
 
@@ -283,7 +283,7 @@ class Mouse(_QueueableController):
 
         Short pauses are automatically inserted before moving and before releasing to simulate a human confirming the grab and drop actions.
         """
-        return self._execute_or_queue(
+        return self._execute_action(
             _DragAndDrop(
                 start_x = start_x,
                 start_y = start_y,
@@ -314,10 +314,10 @@ class Mouse(_QueueableController):
         **Example:**
 
         ```python
-        Mouse().scroll(amount = 1000, direction = "down")
+        Mouse().scroll(amount = 1_000, direction = "down")
         ```
         """
-        return self._execute_or_queue(
+        return self._execute_action(
             _Scroll(amount = amount, direction = direction, physics = self.physics)
         )
 
@@ -326,7 +326,7 @@ class Mouse(_QueueableController):
         condition_function: Callable[[], bool],
         amount: int = 0,
         direction: ScrollDirection = "down",
-        timeout: float = 0,
+        timeout: Optional[float] = None,
         additional_wait: float = 0,
         poll_interval: float = 0.1
     ) -> Self:
@@ -342,7 +342,7 @@ class Mouse(_QueueableController):
         - **`condition_function` (`Callable[[], bool]`)**
         - **`amount` (`int`):** Must be ≥ 0.
         - **`direction` (`ScrollDirection`):** Valid options are `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
-        - **`timeout` (`float`):** Seconds. Must be ≥ 0.
+        - **`timeout` (`Optional[float]`):** Seconds. Must be ≥ 0.
         - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
         - **`poll_interval` (`float`):** Seconds. Must be > 0.
 
@@ -355,7 +355,7 @@ class Mouse(_QueueableController):
         ```python
         Mouse().scroll_until(
             condition_function = lambda: Keyboard().is_pressed(key = "shift"),
-            amount = 1000,
+            amount = 1_000,
             direction = "down",
             timeout = 5,
             additional_wait = 0.5,
@@ -363,7 +363,7 @@ class Mouse(_QueueableController):
         )
         ```
         """
-        return self._execute_or_queue(
+        return self._execute_action(
             _ScrollUntil(
                 condition_function = condition_function,
                 amount = amount,
@@ -408,14 +408,14 @@ class Mouse(_QueueableController):
 
         Although random, the movements generally tend toward the center of the region.
         """
-        return self._execute_or_queue(_Wander(duration, region, maximum_steps, physics = self.physics))
+        return self._execute_action(_Wander(duration, region, maximum_steps, physics = self.physics))
 
     def wander_until(
         self,
         condition_function: Callable[[], bool],
         region: Optional[tuple[int, int, int, int]] = None,
         maximum_steps: Optional[int] = None,
-        timeout: float = 0,
+        timeout: Optional[float] = None,
         additional_wait: float = 0,
         poll_interval: float = 0.1
     ) -> Self:
@@ -431,7 +431,7 @@ class Mouse(_QueueableController):
         - **`condition_function` (`Callable[[], bool]`)**
         - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
         - **`maximum_steps` (`Optional[int]`):** Must be ≥ 0.
-        - **`timeout` (`float`):** Seconds. Must be ≥ 0.
+        - **`timeout` (`Optional[float]`):** Seconds. Must be ≥ 0.
         - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
         - **`poll_interval` (`float`):** Seconds. Must be > 0.
 
@@ -452,7 +452,7 @@ class Mouse(_QueueableController):
         )
         ```
         """
-        return self._execute_or_queue(
+        return self._execute_action(
             _WanderUntil(
                 condition_function = condition_function,
                 region = region,

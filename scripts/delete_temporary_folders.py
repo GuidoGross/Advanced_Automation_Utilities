@@ -30,7 +30,7 @@ def main():
         for path, error in cleanup_errors:
             print([("Could not remove:", {"bold": True}), (f" {path}. {error}", {})], color = "#ff0000")
         return 1
-    duration = (time.perf_counter() - start_time) * 1000
+    duration = (time.perf_counter() - start_time) * 1_000
     print([
         ("Folder cleanup completed in:", {"bold": True}),
         (f" {decimal_format(duration, decimals = 0)}ms", {})

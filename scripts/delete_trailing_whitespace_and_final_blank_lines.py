@@ -52,7 +52,7 @@ def main():
     else:
         print("No trailing whitespace or final blank lines found.", color = "#00ff00", bold = True)
         return 0
-    duration = (time.perf_counter() - start_time) * 1000
+    duration = (time.perf_counter() - start_time) * 1_000
     print([
         ("Cleanup completed in:", {"bold": True}), (f" {decimal_format(duration, decimals = 0)}ms", {})
     ], color = "#00ff00")

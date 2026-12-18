@@ -16,7 +16,7 @@ TEST_FILES_BY_MODULE = {
     "mouse": ("tests/mouse/test_mouse.py", "tests/mouse/test_mouse_windows_backend.py"),
     "keyboard": ("tests/keyboard/test_keyboard.py", "tests/keyboard/test_keyboard_windows_backend.py"),
     "screen": ("tests/screen/test_screen.py", "tests/screen/test_screen_windows_backend.py"),
-    "timing": ("tests/timing/test_timing.py",),
+    "timing": ("tests/timing/test_timing.py", "tests/timing/test_timing_windows_backend.py"),
     "sound": ("tests/sound/test_sound.py", "tests/sound/test_sound_windows_backend.py"),
     "clipboard": (
         "tests/clipboard/test_clipboard.py", "tests/clipboard/test_clipboard_windows_backend.py"
@@ -25,10 +25,10 @@ TEST_FILES_BY_MODULE = {
     "file": ("tests/file/test_file.py", "tests/file/test_file_windows_backend.py"),
     "window": ("tests/window/test_window.py", "tests/window/test_window_windows_backend.py"),
     "power": ("tests/power/test_power.py", "tests/power/test_power_windows_backend.py"),
+    "scheduler": ("tests/scheduler/test_scheduler.py",),
     "kill_switch": (
         "tests/kill_switch/test_kill_switch.py", "tests/kill_switch/test_kill_switch_windows_backend.py"
     ),
-    "asynchrony": ("tests/test_asynchrony.py",),
     "utilities": ("tests/test_utilities.py",),
     "windows_backend": ("tests/test_windows_backend.py",)
 }
@@ -43,12 +43,12 @@ COMMON_MODULE_TEST_MODULES = (
     "file",
     "window",
     "power",
+    "scheduler",
     "kill_switch",
-    "asynchrony",
     "utilities",
     "windows_backend"
 )
-QUEUEABLE_TEST_MODULES = (
+CONTROLLER_TEST_MODULES = (
     "mouse",
     "keyboard",
     "sound",
@@ -57,8 +57,8 @@ QUEUEABLE_TEST_MODULES = (
     "file",
     "window",
     "power",
-    "kill_switch",
-    "asynchrony"
+    "scheduler",
+    "kill_switch"
 )
 
 def main():
@@ -104,7 +104,7 @@ def main():
     if result.returncode:
         print(f"Unit tests failed with exit code: {result.returncode}", color = "#ff0000", bold = True)
         return result.returncode
-    duration = (time.perf_counter() - start_time) * 1000
+    duration = (time.perf_counter() - start_time) * 1_000
     print([
         ("Unit tests completed successfully in:", {"bold": True}),
         (f" {decimal_format(duration, decimals = 0)}ms", {})
@@ -135,14 +135,14 @@ def _select_tests(changed_files):
             has_non_test_changes = True
             continue
         module_match = re.match(
-            r"advanced_automation_utilities/(clipboard|file|keyboard|kill_switch|mouse|power|process|screen|sound|timing|window)/",
+            r"advanced_automation_utilities/(clipboard|file|keyboard|kill_switch|mouse|power|process|scheduler|screen|sound|timing|window)/",
             normalized_path
         )
         if module_match:
             module_name = module_match.group(1)
             _add_module_tests(selected_tests, (module_name,))
             match module_name:
-                case "timing": _add_module_tests(selected_tests, QUEUEABLE_TEST_MODULES)
+                case "timing": _add_module_tests(selected_tests, CONTROLLER_TEST_MODULES)
                 case "screen": _add_module_tests(selected_tests, ("mouse",))
             continue
         backend_match = re.match(
@@ -158,14 +158,17 @@ def _select_tests(changed_files):
             continue
         if normalized_path == "advanced_automation_utilities/backend/windows/_windows_backend_utilities.py":
             return all_test_files, True
-        if re.fullmatch(r"advanced_automation_utilities/_(queueable_controller|asynchronous_context|task)\.py", normalized_path):
-            _add_module_tests(selected_tests, QUEUEABLE_TEST_MODULES)
+        if re.fullmatch(r"advanced_automation_utilities/(controller|lock|task)\.py", normalized_path):
+            _add_module_tests(selected_tests, CONTROLLER_TEST_MODULES)
             continue
         if normalized_path == "advanced_automation_utilities/_kill_switch_event.py":
-            _add_module_tests(selected_tests, QUEUEABLE_TEST_MODULES + ("timing", "windows_backend"))
+            _add_module_tests(selected_tests, CONTROLLER_TEST_MODULES + ("timing", "windows_backend"))
             continue
-        if normalized_path in {"advanced_automation_utilities/_utilities.py", "advanced_automation_utilities/_typing.py", "advanced_automation_utilities/exceptions.py", "advanced_automation_utilities/__init__.py"}:
+        if normalized_path in {"advanced_automation_utilities/_utilities.py", "advanced_automation_utilities/types.py", "advanced_automation_utilities/exceptions.py", "advanced_automation_utilities/__init__.py"}:
             _add_module_tests(selected_tests, COMMON_MODULE_TEST_MODULES)
+            continue
+        if normalized_path == "advanced_automation_utilities/presets.py":
+            _add_module_tests(selected_tests, ("mouse", "keyboard", "scheduler"))
             continue
         return all_test_files, True
     if selected_tests or has_non_test_changes: return selected_tests, False

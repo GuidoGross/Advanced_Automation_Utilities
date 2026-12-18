@@ -115,14 +115,14 @@ def test_process_backend_returns_one_or_multiple_matching_process_ids(monkeypatc
         process_iter = lambda _attributes: processes
     )
     monkeypatch.setattr(process_backend, "psutil", fake_psutil)
-    processes[:] = [_Process("NOTEPAD.EXE", pid = 4321)]
-    assert process_backend._get_process_id("notepad.exe") == 4321
+    processes[:] = [_Process("NOTEPAD.EXE", pid = 4_321)]
+    assert process_backend._get_process_id("notepad.exe") == 4_321
     processes[:] = [
-        _Process("notepad.exe", pid = 4321),
-        _Process("NOTEPAD.EXE", pid = 8765),
-        _Process("other.exe", pid = 9876)
+        _Process("notepad.exe", pid = 4_321),
+        _Process("NOTEPAD.EXE", pid = 8_765),
+        _Process("other.exe", pid = 9_876)
     ]
-    assert process_backend._get_process_id("notepad.exe") == [4321, 8765]
+    assert process_backend._get_process_id("notepad.exe") == [4_321, 8_765]
 
 def test_process_backend_returns_none_when_process_is_not_running(monkeypatch):
     processes = [_Process(None), _Process("other.exe")]
@@ -146,7 +146,7 @@ def test_process_backend_skips_unavailable_processes_when_getting_ids(monkeypatc
         _Process(error = NoSuchProcess()),
         _Process(error = AccessDenied()),
         _Process(error = ZombieProcess()),
-        _Process("notepad.exe", pid = 4321)
+        _Process("notepad.exe", pid = 4_321)
     ]
     fake_psutil = SimpleNamespace(
         NoSuchProcess = NoSuchProcess,
@@ -155,4 +155,4 @@ def test_process_backend_skips_unavailable_processes_when_getting_ids(monkeypatc
         process_iter = lambda _attributes: processes
     )
     monkeypatch.setattr(process_backend, "psutil", fake_psutil)
-    assert process_backend._get_process_id("notepad.exe") == 4321
+    assert process_backend._get_process_id("notepad.exe") == 4_321

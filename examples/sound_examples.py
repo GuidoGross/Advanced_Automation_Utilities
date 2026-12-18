@@ -34,7 +34,7 @@ def test_play_beep_sound():
     sound = Sound()
     header("Play beep sound")
     print("Playing beep sound...", alignment = "center")
-    sound.play_beep_sound(1000, 0.5)
+    sound.play_beep_sound(1_000, 0.5)
 
 def test_play_audio():
     sound = Sound()

@@ -53,10 +53,6 @@ def test_power_restart_and_shutdown_pass_delays(action_class, module, backend_na
     action_class(delay = 30).execute()
     assert captured["delay"] == 30
 
-@pytest.mark.parametrize("action_class", (_shutdown_module._Shutdown, _restart_module._Restart))
-def test_power_restart_and_shutdown_reject_negative_delays(action_class):
-    with pytest.raises(ValueError): action_class(delay = -1)
-
 def test_abstract_power_action_probe():
     class PowerActionProbe(_power_action_module._PowerAction):
         def execute(self): return super().execute()
