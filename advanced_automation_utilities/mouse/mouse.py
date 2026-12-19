@@ -305,7 +305,7 @@ class Mouse(Controller):
         **Arguments:**
 
         - **`amount` (`int`):** Must be ≥ 0.
-        - **`direction` (`ScrollDirection`):** Valid options are `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
+        - **`direction` (`ScrollDirection`):** Valid options: `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
 
         **Returns:**
 
@@ -341,7 +341,7 @@ class Mouse(Controller):
 
         - **`condition_function` (`Callable[[], bool]`)**
         - **`amount` (`int`):** Must be ≥ 0.
-        - **`direction` (`ScrollDirection`):** Valid options are `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
+        - **`direction` (`ScrollDirection`):** Valid options: `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
         - **`timeout` (`Optional[float]`):** Seconds. Must be ≥ 0.
         - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
         - **`poll_interval` (`float`):** Seconds. Must be > 0.

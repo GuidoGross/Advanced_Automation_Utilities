@@ -214,8 +214,10 @@ def test_move_arrives_within_target_radius(
     speed,
     inconsistency,
     readjustment_duration_ratio,
-    fake_mouse
+    fake_mouse,
+    monkeypatch
 ):
+    monkeypatch.setattr(move_module.Timing, "wait", lambda self, duration: None)
     fake_mouse.set_position(start_x, start_y)
     physics = MousePhysics(
         target_radius = target_radius,
@@ -858,13 +860,27 @@ def test_scroll_until_stops_its_background_thread_if_interrupted(monkeypatch):
 def test_wander_stays_within_bounds(start_x, start_y, region, fake_mouse, monkeypatch):
     fake_mouse.set_position(start_x, start_y)
 
+    class AdvancingFakeTiming:
+        current_time = 0
+        time_increment = 0.01
+
+        @property
+        def time(self):
+            current_time = type(self).current_time
+            type(self).current_time += type(self).time_increment
+            return current_time
+
+        def wait(self, duration): type(self).current_time += duration
+
     def mock_move_execute(self, stop_event = None):
         fake_mouse.set_position(self.x, self.y)
         assert region[0] <= self.x <= region[2]
         assert region[1] <= self.y <= region[3]
 
+    monkeypatch.setattr(wander_module, "Timing", AdvancingFakeTiming)
     monkeypatch.setattr(_Move, "execute", mock_move_execute)
     _wander._Wander(duration = 1, region = region).execute()
+    assert AdvancingFakeTiming.current_time >= 1
 
 def test_wander_covers_default_stop_variation_and_insufficient_time(monkeypatch):
     recorded_moves = []

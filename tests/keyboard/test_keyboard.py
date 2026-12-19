@@ -1164,7 +1164,8 @@ def test_hotkey_releases_only_the_keys_it_actually_held_in_reverse_order(monkeyp
     delayed_chance = strategies.floats(min_value = 0, max_value = 1, allow_nan = False)
 )
 @settings(deadline = None)
-def test_write_produces_correct_text(text, error_chance, delayed_chance, fake_keyboard):
+def test_write_produces_correct_text(text, error_chance, delayed_chance, fake_keyboard, monkeypatch):
+    monkeypatch.setattr(write_module.Timing, "wait", lambda self, duration: None)
     fake_keyboard.text = ""
     fake_keyboard.cursor = 0
     physics = KeyboardPhysics(

@@ -243,7 +243,7 @@ Sends discrete mouse wheel signals to scroll the active window.
 **Arguments:**
 
 - **`amount` (`int`):** Must be ≥ 0.
-- **`direction` (`ScrollDirection`):** Valid options are `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
+- **`direction` (`ScrollDirection`):** Valid options: `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
 
 **Returns:**
 
@@ -269,7 +269,7 @@ Executes in a loop, scrolling step by step while periodically until either the `
 
 - **`condition_function` (`Callable[[], bool]`)**
 - **`amount` (`int`):** Must be ≥ 0.
-- **`direction` (`ScrollDirection`):** Valid options are `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
+- **`direction` (`ScrollDirection`):** Valid options: `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
 - **`timeout` (`Optional[float]`):** Seconds. Must be ≥ 0.
 - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
 - **`poll_interval` (`float`):** Seconds. Must be > 0.
