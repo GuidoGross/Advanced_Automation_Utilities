@@ -122,7 +122,7 @@ class MousePhysics:
             wander_delay = self.wander_delay,
             wander_delay_variation = self.wander_delay_variation,
             wander_distance_ratio = self.wander_distance_ratio,
-            wander_distance_ratio_variation = self.wander_distance_ratio_variation,
+            wander_distance_ratio_variation = self.wander_distance_ratio_variation
         )
         _validate_between_range(0, 1, readjustment_duration_ratio = self.readjustment_duration_ratio)
         _validate_between_range(1, math.inf, scroll_step = self.scroll_step)

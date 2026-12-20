@@ -12,5 +12,4 @@ def _play_system_sound(sound_name):
         "question": winsound.MB_ICONQUESTION,
         "ok": winsound.MB_OK
     }
-    sound_flag = sounds.get(sound_name.lower(), winsound.MB_OK)
-    winsound.MessageBeep(sound_flag)
+    winsound.MessageBeep(sounds[sound_name])

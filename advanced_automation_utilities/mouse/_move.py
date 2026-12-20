@@ -1,12 +1,10 @@
 from ._mouse_action import _MouseAction
-from ..task import _ACTIVE_TASK
-from .._utilities import _apply_variation
+from .._utilities import _apply_variation, _MINIMUM_POSITIVE_VALUE
 from ..backend.windows.mouse._cursor import _get_cursor_position, _set_cursor_position
+from ..task import _get_active_time, _should_stop
 from ..timing import Timing
-from .._kill_switch_event import KILL_SWITCH_EVENT
 import math
 import random
-import time
 
 class _Move(_MouseAction):
     _REFERENCE_SPEED = 500
@@ -14,6 +12,7 @@ class _Move(_MouseAction):
     _OVERSHOOT_ANGLE_DEVIATION = math.pi / 4
     _SPEED_THRESHOLD_FOR_THREE_PHASES = 2_500
     _SPEED_THRESHOLD_FOR_TWO_PHASES = 1_250
+    _MINIMUM_PHASE_DURATION_SECONDS = 1e-6
     _MINIMUM_PAUSE_DURATION_SECONDS = 0.025
     _MAXIMUM_PAUSE_DURATION_SECONDS = 0.1
     _MINIMUM_TIME_FRACTION_FOR_TWO_PHASES = 0.4
@@ -45,8 +44,9 @@ class _Move(_MouseAction):
     def execute(self, stop_event = None):
         original_target_x, original_target_y = self.x, self.y
         initial_x, initial_y = _get_cursor_position()
-        if math.hypot(original_target_x - initial_x, original_target_y - initial_y) <= self.physics.target_radius:
-            return
+        if math.hypot(
+            original_target_x - initial_x, original_target_y - initial_y
+        ) <= self.physics.target_radius: return
         distance = math.hypot(self.x - initial_x, self.y - initial_y)
         speed, duration = self._calculate_speed_and_duration(distance)
         self._apply_target_radius()
@@ -54,7 +54,7 @@ class _Move(_MouseAction):
             _set_cursor_position(self.x, self.y)
             return
         readjust_duration = duration * self.physics.readjustment_duration_ratio
-        if self.physics.inconsistency <= 0 or not (readjust_duration > 1e-6):
+        if self.physics.inconsistency == 0 or readjust_duration <= self._MINIMUM_PHASE_DURATION_SECONDS:
             self._execute_movement_phase(initial_x, initial_y, self.x, self.y, duration, speed, stop_event)
             return
         speed = distance / duration
@@ -70,16 +70,15 @@ class _Move(_MouseAction):
     def _calculate_speed_and_duration(self, distance):
         speed = self.physics.speed
         duration = self.physics.duration
-        if duration <= 0 and speed > 0:
-            if self.physics.speed_variation > 0:
-                speed = max(1e-15, _apply_variation(speed, self.physics.speed_variation))
-            base_duration = self.physics.base_duration
-            if self.physics.base_duration_variation > 0:
-                base_duration = _apply_variation(base_duration, self.physics.base_duration_variation)
-            duration = base_duration + (distance / speed)
-        elif duration > 0 and self.physics.duration_variation > 0:
-            duration = max(1e-15, _apply_variation(duration, self.physics.duration_variation))
-        return speed, duration
+        if duration > 0:
+            return speed, self._apply_positive_variation(duration, self.physics.duration_variation)
+        if speed == 0: return speed, duration
+        speed = self._apply_positive_variation(speed, self.physics.speed_variation)
+        base_duration = _apply_variation(self.physics.base_duration, self.physics.base_duration_variation)
+        return speed, base_duration + distance / speed
+
+    def _apply_positive_variation(self, value, variation):
+        return max(_MINIMUM_POSITIVE_VALUE, _apply_variation(value, variation))
 
     def _apply_target_radius(self):
         if self.physics.target_radius > 0:
@@ -124,12 +123,8 @@ class _Move(_MouseAction):
             number_of_phases, pauses, available_time = 1, [], readjust_duration
         phase_times = self._calculate_phase_times(number_of_phases, available_time)
         error_fractions = self._calculate_error_fractions(number_of_phases)
-        task = _ACTIVE_TASK.get()
         for i in range(number_of_phases):
-            if task is not None and not task._checkpoint(stop_event):
-                return
-            if (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set():
-                return
+            if _should_stop(stop_event): return
             fraction = error_fractions[i]
             target_x = self.x + error_x * (1 - fraction)
             target_y = self.y + error_y * (1 - fraction)
@@ -137,18 +132,13 @@ class _Move(_MouseAction):
             self._execute_movement_phase(
                 current_x, current_y, target_x, target_y, phase_times[i], speed * 0.5, stop_event
             )
-            if task is not None and not task._checkpoint(stop_event):
-                return
-            if (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set():
-                return
+            if _should_stop(stop_event): return
             if self.physics.target_radius > 0:
                 latest_x, latest_y = _get_cursor_position()
-                if math.hypot(latest_x - original_target_x, latest_y - original_target_y) <= self.physics.target_radius:
-                    break
-            if i < number_of_phases - 1:
-                Timing().wait(pauses[i])
-                if (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set():
-                    return
+                if math.hypot(
+                    latest_x - original_target_x, latest_y - original_target_y
+                ) <= self.physics.target_radius: break
+            if i < number_of_phases - 1: Timing().wait(pauses[i])
 
     def _calculate_phase_times(self, phases, available_time):
         match phases:
@@ -192,7 +182,7 @@ class _Move(_MouseAction):
         self, initial_x, initial_y, final_x, final_y, duration, speed, stop_event = None
     ):
         if duration <= 0: return
-        if duration < 1e-6:
+        if duration < self._MINIMUM_PHASE_DURATION_SECONDS:
             _set_cursor_position(final_x, final_y)
             return
         distance = duration * speed
@@ -205,19 +195,11 @@ class _Move(_MouseAction):
         path = self._generate_human_path(initial_x, initial_y, final_x, final_y, steps, speed)
         speed_factor = max(1, speed / self._REFERENCE_SPEED)
         tremor_chance = self._BASE_TREMOR_PROBABILITY * self.physics.inconsistency / speed_factor
-        task = _ACTIVE_TASK.get()
-        start_time = time.perf_counter()
-        expected_time = start_time
+        expected_time = _get_active_time()
         previous_x, previous_y = initial_x, initial_y
         distortion_factor = random.uniform(-self._MAXIMUM_EASE_DISTORTION, self._MAXIMUM_EASE_DISTORTION)
         for i in range(steps):
-            if task is not None:
-                paused_before = task._total_paused_seconds()
-                if not task._checkpoint(stop_event):
-                    return
-                expected_time += task._total_paused_seconds() - paused_before
-            if (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set():
-                return
+            if _should_stop(stop_event): return
             progress = (i + 1) / steps
             ease = self._distorted_ease(progress, distortion_factor)
             index = int(ease * (steps - 1))
@@ -229,19 +211,14 @@ class _Move(_MouseAction):
             _set_cursor_position(current_x, current_y)
             step_distance = math.hypot(current_x - previous_x, current_y - previous_y)
             step_duration = duration / steps
-            instant_speed = step_distance / max(step_duration, 1e-15)
+            instant_speed = step_distance / max(step_duration, _MINIMUM_POSITIVE_VALUE)
             if self.physics.minimum_speed > 0 and instant_speed < self.physics.minimum_speed:
                 step_duration = step_distance / self.physics.minimum_speed
             if self.physics.maximum_speed > 0 and instant_speed > self.physics.maximum_speed:
                 step_duration = step_distance / self.physics.maximum_speed
             expected_time += step_duration
-            remaining_time = expected_time - time.perf_counter()
-            if remaining_time > 0:
-                paused_before = task._total_paused_seconds() if task is not None else 0.0
-                Timing().wait(remaining_time)
-                if task is not None: expected_time += task._total_paused_seconds() - paused_before
-                if (stop_event is not None and stop_event.is_set()) or KILL_SWITCH_EVENT.is_set():
-                    return
+            remaining_time = expected_time - _get_active_time()
+            if remaining_time > 0: Timing().wait(remaining_time)
             previous_x, previous_y = current_x, current_y
 
     def _generate_human_path(self, initial_x, initial_y, target_x, target_y, steps, speed):
@@ -272,8 +249,8 @@ class _Move(_MouseAction):
             segment_steps = int(steps * length_percentage)
             if i == segments - 1: segment_steps = remaining_steps
             remaining_steps -= segment_steps
-            direction_x = (segment_target_x - current_x) / max(segment_distance, 1e-15)
-            direction_y = (segment_target_y - current_y) / max(segment_distance, 1e-15)
+            direction_x = (segment_target_x - current_x) / max(segment_distance, _MINIMUM_POSITIVE_VALUE)
+            direction_y = (segment_target_y - current_y) / max(segment_distance, _MINIMUM_POSITIVE_VALUE)
             perpendicular_x, perpendicular_y = -direction_y, direction_x
             maximum_curve = segment_distance * adjusted_inconsistency
             control_point_1_x = current_x + (segment_target_x - current_x) * 1 / 3 + perpendicular_x * random.uniform(-maximum_curve, maximum_curve)

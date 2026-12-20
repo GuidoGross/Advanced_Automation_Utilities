@@ -13,7 +13,6 @@ class _Once(_SchedulerAction):
 
     def execute(self):
         task = Task()
-        task._function = self.callback
         return self._start_task(task, self._run, (task,), self.tasks, self.tasks_lock)
 
     def _run(self, task):
@@ -22,7 +21,6 @@ class _Once(_SchedulerAction):
                 return
             if not task._checkpoint():
                 return
-            self._execute_callback(task)
-        except BaseException as error:
-            task._exception = error
+            task._run_callback(self.callback)
+        except BaseException as error: task._fail(error)
         finally: self._finish_task(task, self.tasks, self.tasks_lock)

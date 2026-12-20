@@ -29,3 +29,6 @@ venv.bak/
 # Operating System
 .DS_Store
 Thumbs.db
+
+# Commit message
+commit_message.txt

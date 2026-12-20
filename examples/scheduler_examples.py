@@ -70,9 +70,7 @@ def test_repeating_task():
             (" seconds...", {})
         ], alignment = "center")
         play_beep_sound = scheduler.every(
-            2.5,
-            lambda: sound.play_beep_sound(1_000, 0.25),
-            interval_mode = "from_start"
+            2.5, lambda: sound.play_beep_sound(1_000, 0.25), interval_mode = "from_start"
         )
         timing.wait(5)
         play_beep_sound.cancel()

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import ctypes
 import pytest
 import numpy
-import io
+import cv2
 
 class _Capture:
     def __init__(self, monitors, screenshot = None):
@@ -51,17 +51,6 @@ def test_screen_backend_reads_pixels_work_areas_and_screenshots(monkeypatch):
     assert capture.grabs[-1] == capture.monitors[1]
     screen_capture_backend._take_screenshot(region = (1.2, 2.8, 10.9, 20.1))
     assert capture.grabs[-1] == {"left": 1, "top": 2, "width": 9, "height": 17}
-    image_writes = []
-    fake_numpy = SimpleNamespace(array = lambda value: "bgra")
-    fake_cv2 = SimpleNamespace(
-        COLOR_BGRA2BGR = 4,
-        cvtColor = lambda image, conversion: f"bgr:{image}:{conversion}",
-        imwrite = lambda path, image: image_writes.append((path, image))
-    )
-    monkeypatch.setattr(screen_capture_backend, "numpy", fake_numpy)
-    monkeypatch.setattr(screen_capture_backend, "cv2", fake_cv2)
-    assert screen_capture_backend._take_screenshot(save_path = "screen.png") is capture.screenshot
-    assert image_writes == [("screen.png", "bgr:bgra:4")]
 
 @pytest.mark.parametrize("fail", [False, True])
 def test_screen_capture_temporarily_hides_highlights(monkeypatch, fail):
@@ -77,7 +66,7 @@ def test_screen_capture_temporarily_hides_highlights(monkeypatch, fail):
     monkeypatch.setattr(highlight_module, "_ACTIVE_HIGHLIGHT_WINDOWS", {123})
     monkeypatch.setattr(highlight_module, "_show_window", lambda handle, command: (
         visible_windows.discard(handle)
-        if command == highlight_module._SW_HIDE else visible_windows.add(handle)
+        if command == highlight_module._HIDE_WINDOW else visible_windows.add(handle)
     ))
     monkeypatch.setattr(screen_capture_backend.mss, "MSS", lambda: capture)
     if fail:
@@ -86,58 +75,87 @@ def test_screen_capture_temporarily_hides_highlights(monkeypatch, fail):
     else: assert screen_capture_backend._take_screenshot() is capture.screenshot
     assert visible_windows == {123}
 
-def test_screen_backend_adjusts_coordinates_and_locates_image_without_real_files(monkeypatch):
+@pytest.mark.parametrize("file_name", ["screen.png", "captura_ñ_日本.png"])
+def test_screen_backend_saves_screenshots_with_any_file_name(file_name, tmp_path, monkeypatch):
+    pixels = numpy.full((4, 6, 4), (30, 20, 10, 255), numpy.uint8)
+    capture = _Capture([{"left": 0, "top": 0, "width": 6, "height": 4}], pixels)
+    monkeypatch.setattr(screen_capture_backend.mss, "MSS", lambda: capture)
+    screen_capture_backend._take_screenshot(save_path = str(tmp_path / file_name))
+    assert [path.name for path in tmp_path.iterdir()] == [file_name]
+    encoded_image = numpy.frombuffer((tmp_path / file_name).read_bytes(), numpy.uint8)
+    assert (cv2.imdecode(encoded_image, cv2.IMREAD_COLOR) == pixels[:, :, :3]).all()
+
+def test_screen_backend_reports_a_missing_screenshot_folder(tmp_path, monkeypatch):
+    capture = _Capture(
+        [{"left": 0, "top": 0, "width": 6, "height": 4}], numpy.zeros((4, 6, 4), numpy.uint8)
+    )
+    monkeypatch.setattr(screen_capture_backend.mss, "MSS", lambda: capture)
+    with pytest.raises(FileNotFoundError):
+        screen_capture_backend._take_screenshot(save_path = str(tmp_path / "missing" / "screen.png"))
+
+def test_screen_backend_reports_a_screenshot_that_cannot_be_encoded(tmp_path, monkeypatch):
+    capture = _Capture(
+        [{"left": 0, "top": 0, "width": 6, "height": 4}], numpy.zeros((4, 6, 4), numpy.uint8)
+    )
+    monkeypatch.setattr(screen_capture_backend.mss, "MSS", lambda: capture)
+    monkeypatch.setattr(screen_capture_backend.cv2, "imencode", lambda *_arguments: (False, None))
+    with pytest.raises(OSError, match = "Could not encode the screenshot"):
+        screen_capture_backend._take_screenshot(save_path = str(tmp_path / "screen.png"))
+    assert list(tmp_path.iterdir()) == []
+
+def test_screen_backend_adjusts_coordinates_for_regions_and_monitors(monkeypatch):
     capture = _Capture([
         {"left": 0, "top": 0, "width": 1, "height": 1}, {"left": 100, "top": 200, "width": 1, "height": 1}
     ])
     monkeypatch.setattr(screen_capture_backend.mss, "MSS", lambda: capture)
-    assert image_search_backend._adjust_coordinates_for_region(1.9, 2.1, (10, 20, 30, 40)) == (11, 22)
-    assert image_search_backend._adjust_coordinates_for_region(1.9, 2.1, None, 1) == (101, 202)
-    assert image_search_backend._adjust_coordinates_for_region(1.9, 2.1, None) == (1, 2)
-    template = numpy.zeros((4, 6, 3), dtype = numpy.uint8)
-    result = numpy.array([[0.95, 0.91], [0.99, 0.92]])
-    maximum = {"value": 0.95}
-    fake_cv2 = SimpleNamespace(
-        IMREAD_COLOR = 1,
-        COLOR_BGRA2BGR = 2,
-        TM_CCOEFF_NORMED = 3,
-        imdecode = lambda image, flag: template,
-        cvtColor = lambda image, flag: image,
-        matchTemplate = lambda image, matched_template, algorithm: result,
-        minMaxLoc = lambda matched_result: (0, maximum["value"], (0, 0), (3, 5))
-    )
-    monkeypatch.setattr(image_search_backend, "numpy", numpy)
-    monkeypatch.setattr(image_search_backend, "cv2", fake_cv2)
+    assert screen_capture_backend._adjust_coordinates_for_region(1.9, 2.1, (10, 20, 30, 40)) == (11, 22)
+    assert screen_capture_backend._adjust_coordinates_for_region(1.9, 2.1, None, 1) == (101, 202)
+    assert screen_capture_backend._adjust_coordinates_for_region(1.9, 2.1, None) == (1, 2)
+
+@pytest.fixture
+def screen_with_two_objects(tmp_path, monkeypatch):
+    image = numpy.full((200, 400, 3), 255, numpy.uint8)
+    cv2.circle(image, (100, 50), 20, (40, 90, 200), -1)
+    image = cv2.GaussianBlur(image, (9, 9), 0)
+    template = image[20:80, 70:130].copy()
+    image[120:180, 270:330] = template
+    image[130:140, 280:290] = (200, 200, 200)
+    image_path = tmp_path / "template.png"
+    image_path.write_bytes(cv2.imencode(".png", template)[1])
     monkeypatch.setattr(
-        image_search_backend, "open", lambda *_: io.BytesIO(b"not a real png"), raising = False
+        image_search_backend, "_take_screenshot", lambda *_: cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
     )
-    monkeypatch.setattr(image_search_backend, "_take_screenshot", lambda *_: object())
-    monkeypatch.setattr(
-        image_search_backend,
-        "_adjust_coordinates_for_region",
-        lambda x, y, region, monitor: (int(x), int(y))
-    )
-    assert image_search_backend._locate_image("ignored.png", 0.9, 1, None, 0) == (6, 7)
-    maximum["value"] = 0.89
-    assert image_search_backend._locate_image("ignored.png", 0.9, 1, None, 0) == (None, None)
-    assert image_search_backend._locate_image("ignored.png", 0.9, 2, None, 0) == [(3, 2), (4, 2)]
-    assert image_search_backend._locate_image("ignored.png", 0.9, 0, None, 0) == [
-        (3, 2), (4, 2), (3, 3), (4, 3)
-    ]
+    return str(image_path)
+
+@pytest.mark.parametrize(
+    "match_limit, expected_result",
+    [(None, [(100, 50), (300, 150)]), (5, [(100, 50), (300, 150)]), (1, (100, 50))],
+    ids = ["unlimited", "more-than-found", "best"]
+)
+def test_screen_backend_returns_each_object_once_from_best_to_worst(
+    match_limit, expected_result, screen_with_two_objects
+):
+    result = image_search_backend._locate_image(screen_with_two_objects, None, 0, 0.8, match_limit)
+    assert result == expected_result
+
+def test_screen_backend_highlights_matches_and_reports_missing_or_invalid_images(
+    screen_with_two_objects, tmp_path, monkeypatch
+):
     highlighted_rectangles = []
     monkeypatch.setattr(image_search_backend, "_highlight_rectangles", highlighted_rectangles.extend)
-    assert image_search_backend._locate_image(
-        "ignored.png", 0.9, 2, None, 0, highlight_matches = True
-    ) == [(3, 2), (4, 2)]
-    assert highlighted_rectangles == [(0, 0, 6, 4), (1, 0, 7, 4)]
-    maximum["value"] = 0.95
-    assert image_search_backend._locate_image(
-        "ignored.png", 0.9, 1, None, 0, highlight_matches = True
-    ) == (6, 7)
-    assert highlighted_rectangles[-1] == (3, 5, 9, 9)
-    monkeypatch.setattr(image_search_backend.cv2, "imdecode", lambda *_: None)
+    image_search_backend._locate_image(screen_with_two_objects, (5, 10, 405, 210), 0, 0.8, None, True)
+    assert highlighted_rectangles == [(75, 30, 135, 90), (275, 130, 335, 190)]
+    invalid_image_path = tmp_path / "invalid.png"
+    invalid_image_path.write_bytes(b"not a real image")
     with pytest.raises(ValueError, match = "Failed to read image"):
-        image_search_backend._locate_image("ignored.png", 0.9, 1, None, 0)
+        image_search_backend._locate_image(str(invalid_image_path), None, 0, 0.9, 1)
+    monkeypatch.setattr(
+        image_search_backend, "_take_screenshot", lambda *_: numpy.random.default_rng(0).integers(
+            0, 255, (200, 400, 4), numpy.uint8
+        )
+    )
+    assert image_search_backend._locate_image(screen_with_two_objects, None, 0, 0.9, 1) == (None, None)
+    assert image_search_backend._locate_image(screen_with_two_objects, None, 0, 0.9, None) == []
 
 def test_highlight_rectangles_runs_asynchronously_and_blinks_unfilled_outlines(monkeypatch):
     elapsed_milliseconds = [0]
@@ -209,7 +227,7 @@ def test_highlight_rectangles_runs_asynchronously_and_blinks_unfilled_outlines(m
     monkeypatch.setattr(highlight_module, "_get_window_long", lambda *args: 0)
 
     def set_window_long(window, index, style):
-        assert index == highlight_module._GWL_EXSTYLE
+        assert index == highlight_module._EXTENDED_WINDOW_STYLE_INDEX
         window_handles.append(window)
         window_styles.append(style)
         return 0
@@ -232,10 +250,10 @@ def test_highlight_rectangles_runs_asynchronously_and_blinks_unfilled_outlines(m
     assert root_destroyed == [True]
     assert window_handles == [123]
     assert window_styles == [
-        highlight_module._WS_EX_TRANSPARENT
-        | highlight_module._WS_EX_TOOLWINDOW
-        | highlight_module._WS_EX_LAYERED
-        | highlight_module._WS_EX_NOACTIVATE
+        highlight_module._TRANSPARENT_WINDOW_STYLE
+        | highlight_module._TOOL_WINDOW_STYLE
+        | highlight_module._LAYERED_WINDOW_STYLE
+        | highlight_module._NO_ACTIVATE_WINDOW_STYLE
     ]
 
 def test_highlight_rectangles_destroys_the_window_when_tk_mainloop_fails(monkeypatch):

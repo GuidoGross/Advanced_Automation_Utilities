@@ -1,7 +1,7 @@
 from advanced_automation_utilities.timing import Timing, measure_time
 from advanced_automation_utilities.timing._wait import _Wait
 from advanced_automation_utilities.timing._wait_until import _WaitUntil
-from advanced_automation_utilities._kill_switch_event import KILL_SWITCH_EVENT
+from advanced_automation_utilities._kill_switch_event import _KILL_SWITCH_EVENT
 import advanced_automation_utilities.timing.timing as timing_module
 import advanced_automation_utilities.timing._timing_action as timing_action_module
 import advanced_automation_utilities.timing._wait_random as wait_random_module
@@ -59,9 +59,9 @@ def test_abstract_timing_action_probe():
     assert TimingActionProbe().execute() is None
 
 def test_wait_stops_when_the_kill_switch_is_already_set():
-    KILL_SWITCH_EVENT.set()
+    _KILL_SWITCH_EVENT.set()
     try: _Wait(1).execute()
-    finally: KILL_SWITCH_EVENT.clear()
+    finally: _KILL_SWITCH_EVENT.clear()
 
 def test_wait_stops_when_cancelled_by_an_external_event():
     stop_event = threading.Event()
@@ -71,11 +71,11 @@ def test_wait_stops_when_cancelled_by_an_external_event():
     assert time.perf_counter() - start_time < 0.5
 
 def test_wait_is_interrupted_promptly_by_the_kill_switch_instead_of_running_the_full_duration():
-    threading.Timer(0.25, KILL_SWITCH_EVENT.set).start()
+    threading.Timer(0.25, _KILL_SWITCH_EVENT.set).start()
     start_time = time.perf_counter()
     Timing().wait(5)
     elapsed = time.perf_counter() - start_time
-    KILL_SWITCH_EVENT.clear()
+    _KILL_SWITCH_EVENT.clear()
     assert elapsed < 1
 
 def test_wait_rejects_negative_duration():
@@ -106,17 +106,7 @@ def test_wait_until_applies_additional_wait_after_the_condition_is_met(monkeypat
     assert result is True
     assert waits == [(0.5, stop_event)]
     waits.clear()
-
-    class FakeClock:
-        def __init__(self, values): self.values = iter(values)
-
-        @property
-        def time(self): return next(self.values)
-
-    fake_clock = FakeClock((0, 0, 2))
-    monkeypatch.setattr(
-        wait_until_module, "_GetTime", lambda: SimpleNamespace(execute = lambda: fake_clock.time)
-    )
+    monkeypatch.setattr(wait_until_module, "_get_active_time", iter((0, 0, 2)).__next__)
     result = _WaitUntil(lambda: False, timeout = 1, additional_wait = 0.5, poll_interval = 0.1).execute()
     assert result is False
     assert waits == [(0.1, None)]

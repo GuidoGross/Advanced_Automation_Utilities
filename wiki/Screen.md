@@ -16,7 +16,7 @@ Takes a screenshot of the screen or a specific region.
 
 **Description:**
 
-Takes a blazing-fast screenshot using `mss`. Optionally saves it to a file.
+Takes a screenshot using `mss`. Optionally saves it to a file. `region` uses the same absolute coordinates as the pointer, and `monitor_index` is ignored when it is given.
 
 **Arguments:**
 
@@ -44,17 +44,17 @@ Searches for a template image on the screen and returns its central coordinates.
 
 **Description:**
 
-Takes a fast screenshot and uses OpenCV Template Matching (`TM_CCOEFF_NORMED`) to find the image in the specified region.
+Takes a screenshot and uses OpenCV Template Matching (`TM_CCOEFF_NORMED`) to find the image in the specified region. `match_limit` controls how many matches are returned, from best to worst, without overlapping. By default, only the best match is returned. Use `None` to return every match. `region` uses the same absolute coordinates as the pointer, and `monitor_index` is ignored when it is given.
 
-When enabled, each match is drawn as a green, unfilled outline for a few seconds. The overlay is displayed asynchronously and temporarily hidden during screen captures performed by the library.
+When `highlight_matches` is enabled, each match is drawn as a green, unfilled outline for a few seconds. The overlay is displayed asynchronously and temporarily hidden during screen captures performed by the library.
 
 **Arguments:**
 
 - **`image_path` (`str`):** Must be a valid file path.
-- **`confidence` (`float`):** Must be ≥ 0 and ≤ 1.
-- **`match_limit` (`int`):** Must be ≥ 0.
 - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
 - **`monitor_index` (`int`):** Must be ≥ 0.
+- **`confidence` (`float`):** Must be ≥ 0 and ≤ 1.
+- **`match_limit` (`Optional[int]`):** Must be ≥ 1.
 - **`highlight_matches` (`bool`)**
 
 **Returns:**
@@ -66,10 +66,10 @@ When enabled, each match is drawn as a green, unfilled outline for a few seconds
 ```python
 x, y = Screen().locate_image(
     image_path = "button.png",
-    confidence = 0.9,
-    match_limit = 1,
     region = (250, 250, 500, 500),
     monitor_index = 0,
+    confidence = 0.9,
+    match_limit = 1,
     highlight_matches = True
 )
 ```
@@ -82,7 +82,7 @@ Uses OCR to extract all readable text from the screen or a specific region.
 
 **Description:**
 
-Leverages the blazing-fast native Windows OCR API to extract all readable text from the screen or a specific region.
+Leverages the native Windows OCR API to extract all readable text from the screen or a specific region. `region` uses the same absolute coordinates as the pointer, and `monitor_index` is ignored when it is given.
 
 **Arguments:**
 
@@ -107,17 +107,17 @@ Uses OCR to find text and returns coordinates for its matches.
 
 **Description:**
 
-Leverages the blazing-fast native Windows OCR API to find matching text within the specified region. `match_limit` controls how many matching lines are returned. By default, only the first matching line is returned.
+Leverages the native Windows OCR API to find matching text within the specified region. `match_limit` controls how many matching lines are returned. By default, only the first matching line is returned. Use `None` to return every matching line. `region` uses the same absolute coordinates as the pointer, and `monitor_index` is ignored when it is given.
 
-When enabled, each match is drawn as a green, unfilled outline for a few seconds. The overlay is displayed asynchronously and temporarily hidden during screen captures performed by the library.
+When `highlight_matches` is enabled, each match is drawn as a green, unfilled outline for a few seconds. The overlay is displayed asynchronously and temporarily hidden during screen captures performed by the library.
 
 **Arguments:**
 
 - **`text` (`str`)**
 - **`region` (`Optional[tuple[int, int, int, int]]`):** Format: (left, top, right, bottom).
-- **`match_limit` (`int`):** Must be ≥ 0.
-- **`exact_match` (`bool`)**
 - **`monitor_index` (`int`):** Must be ≥ 0.
+- **`exact_match` (`bool`)**
+- **`match_limit` (`Optional[int]`):** Must be ≥ 1.
 - **`highlight_matches` (`bool`)**
 
 **Returns:**
@@ -130,9 +130,9 @@ When enabled, each match is drawn as a green, unfilled outline for a few seconds
 x, y = Screen().locate_text(
     text = "Submit",
     region = (250, 250, 500, 500),
-    match_limit = 1,
-    exact_match = True,
     monitor_index = 0,
+    exact_match = True,
+    match_limit = 1,
     highlight_matches = True
 )
 ```
@@ -260,7 +260,7 @@ Checks whether coordinates are within a screen or region.
 
 **Description:**
 
-Verifies that the specified coordinates fall inside the designated screen or region.
+Verifies that the specified coordinates fall inside the designated screen or region. `region` uses the same absolute coordinates as the pointer, and `monitor_index` is ignored when it is given.
 
 **Arguments:**
 

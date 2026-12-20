@@ -5,5 +5,4 @@ class _Open(_FileAction):
     def __init__(self, path):
         self.path = path
 
-    def execute(self):
-        _open_file(self.path)
+    def execute(self): _open_file(self.path)

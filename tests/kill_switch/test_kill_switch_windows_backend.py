@@ -10,10 +10,10 @@ def test_kill_switch_backend_configures_shortcut_and_installs_hook(monkeypatch):
     monkeypatch.setattr(
         _keyboard_utilities_backend,
         "_get_virtual_key_code",
-        lambda key: {"ctrl": (17, 0), "k": (75, 0), "bad": None}.get(key)
+        lambda key: {"ctrl": (17, 0), "k": (75, 0)}[key]
     )
     monkeypatch.setattr(_keyboard_hook_backend, "_ensure_hook", lambda: ensure_calls.append("ensure"))
-    _kill_switch_backend._enable_kill_switch(["ctrl", "bad", "k"])
+    _kill_switch_backend._enable_kill_switch(("ctrl", "k"))
     assert _kill_switch_backend._kill_switch_enabled is True
     assert _kill_switch_backend._kill_switch_key == 75
     assert _kill_switch_backend._kill_switch_modifiers == [17]

@@ -5,5 +5,4 @@ class _IsRunning(_ProcessAction):
     def __init__(self, process):
         self.process = process
 
-    def execute(self):
-        return _is_process_running(self.process)
+    def execute(self): return _is_process_running(self.process)

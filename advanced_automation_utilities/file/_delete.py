@@ -5,5 +5,4 @@ class _Delete(_FileAction):
     def __init__(self, path):
         self.path = path
 
-    def execute(self):
-        _delete_file(self.path)
+    def execute(self): _delete_file(self.path)

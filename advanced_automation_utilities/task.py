@@ -1,10 +1,14 @@
 from ._utilities import _validate_between_range
 from ._kill_switch_event import (
-    KILL_SWITCH_EVENT, _register_interruptible_wait, _unregister_interruptible_wait
+    _KILL_SWITCH_EVENT,
+    _register_interruptible_wait,
+    _unregister_interruptible_wait,
+    _register_callback_thread,
+    _unregister_callback_thread
 )
 from .backend.windows.timing._waitable_timer import _WaitableEvent, _wait_for_duration
 from contextvars import ContextVar
-from typing import Optional, Callable, Any
+from typing import Any, Optional
 import weakref
 import threading
 import time
@@ -30,19 +34,17 @@ class Task:
 
         **`None`**
         """
-        self._function: Optional[Callable[[], Any]] = None
-        self._condition: threading.Condition = threading.Condition()
-        self._cancel_event: threading.Event = _WaitableEvent()
+        self._lock = threading.RLock()
+        self._cancel_event = _WaitableEvent()
         self._state_change_event = _WaitableEvent()
-        self._done_event: threading.Event = threading.Event()
-        self._exception: Optional[BaseException] = None
-        self._cancelled: bool = False
-        self._paused: bool = False
-        self._pause_started_at: Optional[float] = None
-        self._paused_duration: float = 0
-        self._total_paused_duration: float = 0
-        self._thread: Optional[threading.Thread] = None
-        self._result: Any = None
+        self._done_event = threading.Event()
+        self._exception = None
+        self._cancelled = False
+        self._paused = False
+        self._pause_started_at = None
+        self._paused_duration = 0
+        self._thread = None
+        self._result = None
         _ACTIVE_TASKS.add(self)
 
     @property
@@ -65,10 +67,10 @@ class Task:
         task = scheduler.once(
             lambda: Screen().locate_image(
                 image_path = "button.png",
-                confidence = 0.9,
-                match_limit = 1,
                 region = (250, 250, 500, 500),
                 monitor_index = 0,
+                confidence = 0.9,
+                match_limit = 1,
                 highlight_matches = True
             )
         )
@@ -102,7 +104,7 @@ class Task:
         is_task_done = mouse_task.wait(timeout = 5)
         ```
         """
-        if timeout is not None: _validate_between_range(timeout = timeout)
+        _validate_between_range(timeout = timeout)
         is_task_done = self._done_event.wait(timeout = timeout)
         if is_task_done and self._exception is not None:
             raise self._exception
@@ -134,13 +136,12 @@ class Task:
         task.pause()
         ```
         """
-        with self._condition:
+        with self._lock:
             if self._done_event.is_set() or self._cancelled or self._paused:
                 return
             self._paused = True
             self._pause_started_at = time.perf_counter()
             self._state_change_event.set()
-            self._condition.notify_all()
 
     def resume(self) -> None:
         """
@@ -170,13 +171,11 @@ class Task:
         task.resume()
         ```
         """
-        with self._condition:
+        with self._lock:
             if self._done_event.is_set() or self._cancelled or not self._paused:
                 return
-            self._paused = False
-            self._accumulate_active_pause_locked()
+            self._end_pause()
             self._state_change_event.set()
-            self._condition.notify_all()
 
     def cancel(self) -> None:
         """
@@ -197,25 +196,22 @@ class Task:
         task = scheduler.once(callback = lambda: Mouse().move(x = 250, y = 500), delay = 0)
         image = Screen().locate_image(
             image_path = "button.png",
-            confidence = 0.9,
-            match_limit = 1,
             region = (250, 250, 500, 500),
             monitor_index = 0,
+            confidence = 0.9,
+            match_limit = 1,
             highlight_matches = True
         )
         if image != (None, None): task.cancel()
         ```
         """
-        with self._condition:
+        with self._lock:
             if self._cancelled:
                 return
             self._cancelled = True
-            if self._paused:
-                self._paused = False
-                self._accumulate_active_pause_locked()
+            if self._paused: self._end_pause()
             self._cancel_event.set()
             self._state_change_event.set()
-            self._condition.notify_all()
 
     @property
     def is_paused(self) -> bool:
@@ -245,7 +241,7 @@ class Task:
         paused = task.is_paused
         ```
         """
-        with self._condition: return self._paused and not self._cancelled and not self._done_event.is_set()
+        with self._lock: return self._paused and not self._cancelled and not self._done_event.is_set()
 
     @property
     def is_done(self) -> bool:
@@ -285,42 +281,39 @@ class Task:
     def _is_stop_requested(self, stop_event = None):
         return (
             self._cancelled
-            or KILL_SWITCH_EVENT.is_set()
+            or _KILL_SWITCH_EVENT.is_set()
             or (stop_event is not None and stop_event.is_set())
         )
 
-    def _reset_paused_duration(self):
-        with self._condition:
-            self._paused_duration = 0
-            if self._paused: self._pause_started_at = time.perf_counter()
+    def _attach_thread(self, thread):
+        self._thread = thread
 
-    def _accumulate_active_pause_locked(self, restart_timestamp = False):
-        if self._pause_started_at is None: return
-        current_timestamp = time.perf_counter()
-        elapsed_pause = max(0, current_timestamp - self._pause_started_at)
-        self._paused_duration += elapsed_pause
-        self._total_paused_duration += elapsed_pause
-        self._pause_started_at = current_timestamp if restart_timestamp else None
+    def _run_callback(self, callback):
+        token = _ACTIVE_TASK.set(self)
+        _register_callback_thread()
+        try: self._result = callback()
+        finally:
+            _unregister_callback_thread()
+            _ACTIVE_TASK.reset(token)
 
-    def _consume_paused_duration(self):
-        with self._condition:
-            if self._paused: self._accumulate_active_pause_locked(restart_timestamp = True)
-            paused_duration = self._paused_duration
-            self._paused_duration = 0
-            return paused_duration
+    def _fail(self, exception):
+        self._exception = exception
 
-    def _total_paused_seconds(self):
-        with self._condition:
-            if self._paused and self._pause_started_at is not None:
-                return self._total_paused_duration + max(0, time.perf_counter() - self._pause_started_at)
-            return self._total_paused_duration
+    def _end_pause(self):
+        self._paused = False
+        self._paused_duration += time.perf_counter() - self._pause_started_at
+
+    def _get_active_time(self):
+        with self._lock:
+            current_time = self._pause_started_at if self._paused else time.perf_counter()
+            return current_time - self._paused_duration
 
     def _checkpoint(self, stop_event = None):
         _register_interruptible_wait()
         try:
-            events = (self._state_change_event, KILL_SWITCH_EVENT, stop_event)
+            events = (self._state_change_event, _KILL_SWITCH_EVENT, stop_event)
             while True:
-                with self._condition:
+                with self._lock:
                     if self._is_stop_requested(stop_event):
                         return False
                     if not self._paused:
@@ -332,31 +325,32 @@ class Task:
     def _wait_with_pause(self, duration, stop_event = None, return_on_pause = False):
         _register_interruptible_wait()
         try:
-            remaining = max(0, duration)
-            events = (self._state_change_event, KILL_SWITCH_EVENT, stop_event)
+            events = (self._state_change_event, _KILL_SWITCH_EVENT, stop_event)
+            end_time = self._get_active_time() + duration
             while True:
-                with self._condition:
+                with self._lock:
                     if return_on_pause and self._paused:
                         return False
                     if self._is_stop_requested(stop_event):
                         return False
-                    if self._paused:
-                        self._state_change_event.clear()
-                        wait_duration = None
-                        wait_started_at = None
-                        paused_before = 0
-                    elif remaining > 0:
-                        self._state_change_event.clear()
-                        wait_duration = remaining
-                        wait_started_at = time.perf_counter()
-                        paused_before = self._total_paused_duration
-                    else: return True
+                    remaining = end_time - self._get_active_time()
+                    if not self._paused and remaining <= 0:
+                        return True
+                    self._state_change_event.clear()
+                    wait_duration = None if self._paused else remaining
                 _wait_for_duration(wait_duration, events)
-                if wait_started_at is not None:
-                    wait_finished_at = time.perf_counter()
-                    with self._condition: paused_after = self._total_paused_seconds()
-                    active_elapsed = max(
-                        0, wait_finished_at - wait_started_at - (paused_after - paused_before)
-                    )
-                    remaining = max(0, remaining - active_elapsed)
         finally: _unregister_interruptible_wait()
+
+def _is_stop_requested(stop_event = None):
+    task = _ACTIVE_TASK.get()
+    if task is not None: return task._is_stop_requested(stop_event)
+    return _KILL_SWITCH_EVENT.is_set() or (stop_event is not None and stop_event.is_set())
+
+def _should_stop(stop_event = None):
+    task = _ACTIVE_TASK.get()
+    if task is None: return _is_stop_requested(stop_event)
+    return not task._checkpoint(stop_event)
+
+def _get_active_time():
+    task = _ACTIVE_TASK.get()
+    return time.perf_counter() if task is None else task._get_active_time()

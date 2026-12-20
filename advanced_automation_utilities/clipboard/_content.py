@@ -5,5 +5,4 @@ class _GetContent(_ClipboardAction):
     def __init__(self, format):
         self.format = format
 
-    def execute(self):
-        return _get_clipboard_content(self.format)
+    def execute(self): return _get_clipboard_content(self.format)

@@ -45,16 +45,10 @@ DATACLASS_SOURCE_FILES = {
 }
 PRESET_SOURCE_TO_WIKI = {
     "advanced_automation_utilities/mouse/presets.py": {
-        "wiki": "wiki/Physics.md",
-        "prefix": "MOUSE_",
-        "heading": "Mouse presets",
-        "package_exports": []
+        "wiki": "wiki/Physics.md", "prefix": "MOUSE_", "heading": "Mouse presets"
     },
     "advanced_automation_utilities/keyboard/presets.py": {
-        "wiki": "wiki/Physics.md",
-        "prefix": "KEYBOARD_",
-        "heading": "Keyboard presets",
-        "package_exports": []
+        "wiki": "wiki/Physics.md", "prefix": "KEYBOARD_", "heading": "Keyboard presets"
     }
 }
 TYPE_ALIAS_SOURCE_TO_WIKI = {
@@ -62,6 +56,7 @@ TYPE_ALIAS_SOURCE_TO_WIKI = {
         "wiki": "wiki/Types.md",
         "names": (
             "MouseButton",
+            "KeyName",
             "ScrollDirection",
             "ColorFormat",
             "PixelColor",
@@ -75,36 +70,7 @@ TYPE_CLASS_SOURCE_TO_WIKI = {
     "advanced_automation_utilities/task.py": "wiki/Types.md"
 }
 FUNCTION_TO_WIKI = {
-    "measure_time": ("wiki/Timing.md", "@measure_time"),
-    "lock": ("wiki/Scheduler.md", "lock()")
-}
-WIKI_EXCLUDED_ENTITIES = {
-    "wiki/Mouse.md": {
-        "Keyboard Utilities (keyboard)",
-        "MouseInfo().coordinates",
-        "MouseInfo().x",
-        "MouseInfo().y",
-        "MouseInfo().pixel_color()",
-        "MouseInfo().pixel_matches_color()",
-        "MouseInfo().on_screen()"
-    },
-    "wiki/Keyboard.md": {"Screen Utilities (screen)", "KeyboardInfo().is_pressed()"},
-    "wiki/Screen.md": {
-        "Timing Utilities (timing)",
-        "ScreenInfo().resolution",
-        "ScreenInfo().width",
-        "ScreenInfo().height",
-        "ScreenInfo().pixel_color()",
-        "ScreenInfo().pixel_matches_color()",
-        "ScreenInfo().on_screen()",
-        "ScreenInfo().work_area"
-    },
-    "wiki/Timing.md": {"TimingInfo().time"},
-    "wiki/Clipboard.md": {
-        "ClipboardInfo().content()", "ClipboardInfo().formats", "ClipboardInfo().snapshot"
-    },
-    "wiki/Process.md": {"ProcessInfo().is_running()", "ProcessInfo().id()"},
-    "wiki/Window.md": {"WindowInfo().active_window_title"}
+    "measure_time": ("wiki/Timing.md", "@measure_time"), "lock": ("wiki/Scheduler.md", "lock()")
 }
 SOURCE_FILES = [
     "advanced_automation_utilities/mouse/mouse.py",
@@ -206,20 +172,26 @@ def _preset_definitions(syntax_tree, prefix, source_relative_path):
             docstring_node = (
                 syntax_tree.body[node_index + 1] if node_index + 1 < len(syntax_tree.body) else None
             )
-            if not isinstance(docstring_node, ast.Expr) or not isinstance(docstring_node.value, ast.Constant) or not isinstance(docstring_node.value.value, str):
-                raise ValueError(f"No docstring follows preset {target.id} in {source_relative_path}")
+            if (
+                not isinstance(docstring_node, ast.Expr)
+                or not isinstance(docstring_node.value, ast.Constant)
+                or not isinstance(docstring_node.value.value, str)
+            ): raise ValueError(f"No docstring follows preset {target.id} in {source_relative_path}")
             docstring = docstring_node.value.value
             title, summary, preamble, sections = _parse_docstring(docstring)
-            original_name = title
             if title != target.id and title is not None and title.startswith(prefix):
                 docstring = re.sub(rf"\b{re.escape(title)}\b", target.id, docstring)
                 title, summary, preamble, sections = _parse_docstring(docstring)
             section_names = [section_name for section_name, _ in sections]
-            if title != target.id or not summary or preamble or section_names != ["Description", "Example"] or any(not section_lines for _, section_lines in sections):
-                raise ValueError(f"Invalid preset docstring for {target.id} in {source_relative_path}")
+            if (
+                title != target.id
+                or not summary
+                or preamble
+                or section_names != ["Description", "Example"]
+                or any(not section_lines for _, section_lines in sections)
+            ): raise ValueError(f"Invalid preset docstring for {target.id} in {source_relative_path}")
             definitions.append({
                 "name": target.id,
-                "original_name": original_name,
                 "docstring": docstring,
                 "original_docstring": docstring_node.value.value,
                 "docstring_node": docstring_node
@@ -238,12 +210,21 @@ def _type_alias_definitions(syntax_tree, names, source_relative_path):
             docstring_node = (
                 syntax_tree.body[node_index + 1] if node_index + 1 < len(syntax_tree.body) else None
             )
-            if not isinstance(docstring_node, ast.Expr) or not isinstance(docstring_node.value, ast.Constant) or not isinstance(docstring_node.value.value, str):
-                raise ValueError(f"No docstring follows type alias {target.id} in {source_relative_path}")
+            if (
+                not isinstance(docstring_node, ast.Expr)
+                or not isinstance(docstring_node.value, ast.Constant)
+                or not isinstance(docstring_node.value.value, str)
+            ): raise ValueError(f"No docstring follows type alias {target.id} in {source_relative_path}")
             docstring = docstring_node.value.value
             title, summary, preamble, sections = _parse_docstring(docstring)
             section_names = [section_name for section_name, _ in sections]
-            if title != target.id or not summary or preamble or section_names != ["Description"] or not sections[0][1]:
+            if (
+                title != target.id
+                or not summary
+                or preamble
+                or section_names != ["Description"]
+                or not sections[0][1]
+            ):
                 raise ValueError(
                     f"Invalid type-alias docstring for {target.id} in {source_relative_path}"
                 )
@@ -255,16 +236,10 @@ def _type_alias_definitions(syntax_tree, names, source_relative_path):
         )
     return [definitions[name] for name in names]
 
-def _rename_identifiers(source, renames):
-    alternatives = "|".join(re.escape(name) for name in sorted(renames, key = len, reverse = True))
-    pattern = re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)")
-    return pattern.sub(lambda match: renames[match.group()], source)
-
 def _sync_all(check_mode = False, repository_root = Path.cwd()):
     changed_files = {}
     wiki_entities = {}
     preset_groups_by_wiki = {}
-    preset_renames_by_file = {}
     source_updates = []
     for source_relative_path in SOURCE_FILES:
         source_path = repository_root / source_relative_path
@@ -278,14 +253,8 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
             preset_definitions = _preset_definitions(
                 syntax_tree, preset_configuration["prefix"], source_relative_path
             )
-            if not preset_definitions:
-                raise ValueError(f"No presets found in {source_relative_path}")
+            if not preset_definitions: raise ValueError(f"No presets found in {source_relative_path}")
             for preset in preset_definitions:
-                if preset["original_name"] != preset["name"]:
-                    for export_path in preset_configuration["package_exports"]:
-                        preset_renames_by_file.setdefault(export_path, {})[
-                            preset["original_name"]
-                        ] = preset["name"]
                 if preset["docstring"] == preset["original_docstring"]: continue
                 source_edits.append(
                     _docstring_literal_edit(
@@ -336,7 +305,10 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
                             _docstring_edit(node, updated_class_docstring, line_offsets, source)
                         )
                 class_methods = wiki_entities.setdefault(wiki_relative_path, [])
-                if PRIMARY_CLASS_SOURCE_BY_WIKI.get(wiki_relative_path) == source_relative_path and class_docstring:
+                if (
+                    PRIMARY_CLASS_SOURCE_BY_WIKI.get(wiki_relative_path) == source_relative_path
+                    and class_docstring
+                ):
                     class_methods.append(
                         {"kind": "class_intro", "name": class_name, "docstring": updated_class_docstring}
                     )
@@ -413,14 +385,6 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
                 relative_path = source_path.relative_to(repository_root)
                 changed_files[str(relative_path)] = _changed_line_numbers(source, updated_source)
                 source_updates.append((source_path, updated_source))
-    for export_relative_path, preset_renames in preset_renames_by_file.items():
-        export_path = repository_root / export_relative_path
-        export_source = export_path.read_text(encoding = "utf-8")
-        updated_export_source = _rename_identifiers(export_source, preset_renames)
-        if updated_export_source == export_source: continue
-        relative_path = export_path.relative_to(repository_root)
-        changed_files[str(relative_path)] = _changed_line_numbers(export_source, updated_export_source)
-        source_updates.append((export_path, updated_export_source))
     for wiki_relative_path, preset_groups in preset_groups_by_wiki.items():
         wiki_entities.setdefault(wiki_relative_path, []).append({
             "kind": "presets", "groups": preset_groups
@@ -430,16 +394,13 @@ def _sync_all(check_mode = False, repository_root = Path.cwd()):
         if not wiki_path.exists(): continue
         original_wiki = wiki_path.read_text(encoding = "utf-8")
         updated_wiki = _sync_wiki_file(original_wiki, entities)
-        updated_wiki = _remove_excluded_wiki_sections(
-            updated_wiki, WIKI_EXCLUDED_ENTITIES.get(wiki_relative_path, set())
-        )
         if updated_wiki != original_wiki:
             relative_path = wiki_path.relative_to(repository_root)
             changed_files[str(relative_path)] = _changed_line_numbers(original_wiki, updated_wiki)
-            if not check_mode: wiki_path.write_text(updated_wiki, encoding = "utf-8")
+            if not check_mode: wiki_path.write_text(updated_wiki, encoding = "utf-8", newline = "\n")
     if not check_mode:
         for source_path, updated_source in source_updates:
-            source_path.write_text(updated_source, encoding = "utf-8")
+            source_path.write_text(updated_source, encoding = "utf-8", newline = "\n")
     _sync_project_documentation(repository_root, check_mode, changed_files)
     return dict(sorted(changed_files.items()))
 
@@ -458,8 +419,7 @@ def _function_parameters(arguments):
             parameters[argument.arg] = _type_to_string(argument.annotation)
     if arguments.vararg is not None:
         parameters[f"*{arguments.vararg.arg}"] = _type_to_string(arguments.vararg.annotation)
-    for argument in arguments.kwonlyargs:
-        parameters[argument.arg] = _type_to_string(argument.annotation)
+    for argument in arguments.kwonlyargs: parameters[argument.arg] = _type_to_string(argument.annotation)
     if arguments.kwarg is not None:
         parameters[f"**{arguments.kwarg.arg}"] = _type_to_string(arguments.kwarg.annotation)
     return parameters
@@ -558,8 +518,7 @@ def _sync_docstring(docstring, api_name, parameters, return_type, ensure_title =
         )
         updated_sections.insert(insertion_index, returns_section)
     rendered_lines = []
-    if updated_title is not None:
-        rendered_lines.append(f"**`{updated_title}`:** {summary or ""}".rstrip())
+    if updated_title is not None: rendered_lines.append(f"**`{updated_title}`:** {summary or ""}".rstrip())
     if preamble:
         if rendered_lines: rendered_lines.append("")
         rendered_lines.extend(preamble)
@@ -652,8 +611,7 @@ def _sync_wiki_file(content, entities):
         for duplicate_start, duplicate_end in reversed(matching_sections[1:]):
             removal_start = duplicate_start
             while removal_start > 0 and not updated_lines[removal_start - 1].strip(): removal_start -= 1
-            if removal_start > 0 and updated_lines[removal_start - 1].strip() == "---":
-                removal_start -= 1
+            if removal_start > 0 and updated_lines[removal_start - 1].strip() == "---": removal_start -= 1
             updated_lines[removal_start:duplicate_end] = []
         sections = _wiki_sections(updated_lines)
         start_index, end_index = _find_entity_sections(sections, entity)[0]
@@ -668,41 +626,41 @@ def _sync_wiki_file(content, entities):
         if section: block.extend(["", *section.splitlines()])
         if updated_lines and updated_lines[-1].strip(): updated_lines.extend(["", "---", ""])
         updated_lines.extend(block)
-    updated_lines = _reorder_wiki_function_sections(updated_lines, entities)
+    updated_lines = _reorder_wiki_sections(updated_lines, entities)
     updated_lines = _collapse_blank_lines(updated_lines)
     while updated_lines and not updated_lines[-1].strip(): updated_lines.pop()
     while updated_lines and updated_lines[-1].strip() == "---": updated_lines.pop()
     return "\n".join(updated_lines) + ("\n" if content.endswith("\n") else "")
 
-def _reorder_wiki_function_sections(lines, entities):
-    function_order = {}
+def _reorder_wiki_sections(lines, entities):
+    section_order = {}
     order_index = 0
     for entity in entities:
-        if entity["kind"] != "function": continue
+        if entity["kind"] not in ("function", "type"): continue
         for entity_name in (entity["wiki_name"], entity["alias"]):
-            function_order.setdefault(_normalize_entity_name(entity_name), order_index)
+            section_order.setdefault(_normalize_entity_name(entity_name), order_index)
         order_index += 1
     group_start_indices = [
         line_index for line_index, line in enumerate(lines)
         if line.startswith("## ") and not line.startswith("### ")
     ]
-    function_sections_by_group = {}
+    sections_by_group = {}
     for start_index, end_index, section_name in _wiki_sections(lines):
-        order = function_order.get(_normalize_entity_name(section_name))
+        order = section_order.get(_normalize_entity_name(section_name))
         if order is None: continue
         group_index = next(
             (index for index in reversed(group_start_indices) if index < start_index), None
         )
-        function_sections_by_group.setdefault(group_index, []).append(
+        sections_by_group.setdefault(group_index, []).append(
             (start_index, end_index, order, lines[start_index:end_index])
         )
     reordered_lines = list(lines)
-    for group_index in reversed(list(function_sections_by_group)):
-        function_sections = function_sections_by_group[group_index]
-        if len(function_sections) < 2: continue
-        section_slots = [(start_index, end_index) for start_index, end_index, _, _ in function_sections]
+    for group_index in reversed(list(sections_by_group)):
+        group_sections = sections_by_group[group_index]
+        if len(group_sections) < 2: continue
+        section_slots = [(start_index, end_index) for start_index, end_index, _, _ in group_sections]
         ordered_blocks = [
-            block for _, _, _, block in sorted(function_sections, key = lambda section: section[2])
+            block for _, _, _, block in sorted(group_sections, key = lambda section: section[2])
         ]
         for (start_index, end_index), block in reversed(list(zip(section_slots, ordered_blocks))):
             reordered_lines[start_index:end_index] = block
@@ -759,19 +717,6 @@ def _find_entity_sections(sections, entity):
     ]
 
 def _normalize_entity_name(entity_name): return re.sub(r"(?<=[A-Za-z0-9_])\(\)\.", ".", entity_name)
-
-def _remove_excluded_wiki_sections(content, excluded_names):
-    if not excluded_names: return content
-    lines = content.splitlines()
-    normalized_excluded_names = {_normalize_entity_name(name) for name in excluded_names}
-    for start_index, end_index, section_name in reversed(_wiki_sections(lines)):
-        if _normalize_entity_name(section_name) not in normalized_excluded_names: continue
-        removal_start = start_index
-        while removal_start > 0 and not lines[removal_start - 1].strip(): removal_start -= 1
-        if removal_start > 0 and lines[removal_start - 1].strip() == "---": removal_start -= 1
-        lines[removal_start:end_index] = []
-    while lines and not lines[-1].strip(): lines.pop()
-    return "\n".join(lines) + ("\n" if content.endswith("\n") else "")
 
 def _sync_class_intro(lines, entity):
     _, _, _, sections = _parse_docstring(entity["docstring"])
@@ -878,12 +823,7 @@ def _sync_project_documentation(repository_root, check_mode, changed_files):
     updated_security = _sync_security_email(original_security, project)
     if updated_security != original_security:
         _record_file_update(
-            repository_root,
-            security_path,
-            original_security,
-            updated_security,
-            check_mode,
-            changed_files
+            repository_root, security_path, original_security, updated_security, check_mode, changed_files
         )
     contributing_path = repository_root / CONTRIBUTING_PATH
     original_contributing = contributing_path.read_text(encoding = "utf-8")
@@ -920,9 +860,7 @@ def _sync_readme_requirements(readme, project, configuration):
         readme, "## **Requirements**", requirements, stop_at = "## **Installation**"
     )
     return re.sub(
-        r"(Python_version-%E2%89%A5_v)\d+(?:\.\d+)*(-blue)",
-        rf"\g<1>{python_version}\g<2>",
-        updated_readme
+        r"(Python_version-%E2%89%A5_v)\d+(?:\.\d+)*(-blue)", rf"\g<1>{python_version}\g<2>", updated_readme
     )
 
 def _extract_dependency_note(readme):
@@ -1005,7 +943,7 @@ def _replace_profile_instructions(content, profiles, default_profile):
                 if profile == default_profile
                 else f"    python .\\scripts\\run_tests.py --hypothesis-profile {profile}"
             ),
-            "    ```",
+            "    ```"
         ])
     lines[start_index + 1:end_index] = ["", *profile_lines, ""]
     return "\n".join(lines) + ("\n" if content.endswith("\n") else "")
@@ -1013,8 +951,6 @@ def _replace_profile_instructions(content, profiles, default_profile):
 def _sync_contributing(
     contributing, readme, profiles, default_profile, pre_commit_profile, post_commit_profile
 ):
-    contributing = _remove_lines_starting_with(contributing, "For questions about contributing, contact ")
-    contributing = _remove_extra_blank_lines_after(contributing, "</div>")
     operating_system = _markdown_section_body(readme, "### **Operating System**").rstrip(".")
     python_version = _markdown_section_body(readme, "### **Python version**")
     support_sentence = (
@@ -1061,8 +997,15 @@ def _hypothesis_profiles(configuration_path):
     profiles = {}
     calls = sorted(ast.walk(syntax_tree), key = lambda node: getattr(node, "lineno", 0))
     for node in calls:
-        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) or node.func.attr != "register_profile" or not isinstance(node.func.value, ast.Name) or node.func.value.id != "settings" or not node.args or not isinstance(node.args[0], ast.Constant):
-            continue
+        if (
+            not isinstance(node, ast.Call)
+            or not isinstance(node.func, ast.Attribute)
+            or node.func.attr != "register_profile"
+            or not isinstance(node.func.value, ast.Name)
+            or node.func.value.id != "settings"
+            or not node.args
+            or not isinstance(node.args[0], ast.Constant)
+        ): continue
         profile_name = node.args[0].value
         maximum_examples = next(
             (keyword.value for keyword in node.keywords if keyword.arg == "max_examples"), None
@@ -1074,8 +1017,20 @@ def _hypothesis_profiles(configuration_path):
 def _default_hypothesis_profile(configuration_path):
     syntax_tree = ast.parse(configuration_path.read_text(encoding = "utf-8"))
     for node in ast.walk(syntax_tree):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "load_profile" and isinstance(node.func.value, ast.Name) and node.func.value.id == "settings" and node.args and isinstance(node.args[0], ast.Call) and isinstance(node.args[0].func, ast.Attribute) and node.args[0].func.attr == "getenv" and len(node.args[0].args) > 1 and isinstance(node.args[0].args[1], ast.Constant) and isinstance(node.args[0].args[1].value, str):
-            return node.args[0].args[1].value
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "load_profile"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "settings"
+            and node.args
+            and isinstance(node.args[0], ast.Call)
+            and isinstance(node.args[0].func, ast.Attribute)
+            and node.args[0].func.attr == "getenv"
+            and len(node.args[0].args) > 1
+            and isinstance(node.args[0].args[1], ast.Constant)
+            and isinstance(node.args[0].args[1].value, str)
+        ): return node.args[0].args[1].value
     raise ValueError(f"Could not determine the default Hypothesis profile in {configuration_path}.")
 
 def _configured_hypothesis_profile(configuration_path):
@@ -1107,7 +1062,11 @@ def _sync_hypothesis_profiles(repository_root, check_mode, changed_files):
     ]
     if pre_commit_profile is None and remaining_profiles: pre_commit_profile = remaining_profiles.pop(0)
     if post_commit_profile is None and remaining_profiles: post_commit_profile = remaining_profiles.pop()
-    if pre_commit_profile is None or post_commit_profile is None or pre_commit_profile == post_commit_profile:
+    if (
+        pre_commit_profile is None
+        or post_commit_profile is None
+        or pre_commit_profile == post_commit_profile
+    ):
         raise ValueError(
             f"Expected a default, pre-commit, and workflow Hypothesis profile in {test_configuration_path}; found {list(profiles)}."
         )
@@ -1190,46 +1149,28 @@ def _sync_profile_runner(
 def _replace_line_starting_with(content, prefix, replacement):
     lines = content.splitlines()
     line_index = next((index for index, line in enumerate(lines) if line.startswith(prefix)), None)
-    if line_index is None:
-        raise ValueError(f"Could not find CONTRIBUTING.md line starting with: {prefix}")
+    if line_index is None: raise ValueError(f"Could not find CONTRIBUTING.md line starting with: {prefix}")
     lines[line_index] = replacement
     return "\n".join(lines) + ("\n" if content.endswith("\n") else "")
 
-def _remove_lines_starting_with(content, prefix):
-    lines = content.splitlines()
-    matching_line = next((index for index, line in enumerate(lines) if line.startswith(prefix)), None)
-    if matching_line is not None:
-        del lines[matching_line]
-        while matching_line < len(lines) and matching_line > 0 and not lines[matching_line].strip() and not lines[matching_line - 1].strip():
-            del lines[matching_line]
-    while lines and not lines[-1].strip(): lines.pop()
-    return "\n".join(lines) + ("\n" if content.endswith("\n") else "")
+def _find_markdown_section(lines, heading, stop_at = None):
+    start_index = next((index for index, line in enumerate(lines) if line == heading), None)
+    if start_index is None: raise ValueError(f"Could not find Markdown section: {heading}")
+    heading_level = _heading_level(heading)
+    end_index = next(
+        (
+            index for index in range(start_index + 1, len(lines))
+            if lines[index] == stop_at or 0 < _heading_level(lines[index]) <= heading_level
+        ),
+        len(lines)
+    )
+    return start_index, end_index
 
-def _remove_extra_blank_lines_after(content, preceding_line):
-    lines = content.splitlines()
-    for line_index, line in enumerate(lines):
-        if line.strip() != preceding_line: continue
-        blank_line_index = line_index + 1
-        while blank_line_index + 1 < len(lines) and not lines[blank_line_index].strip() and not lines[blank_line_index + 1].strip():
-            del lines[blank_line_index]
-    return "\n".join(lines) + ("\n" if content.endswith("\n") else "")
+def _heading_level(line): return len(line) - len(line.lstrip("#"))
 
 def _replace_markdown_section(content, heading, replacement, stop_at = None):
     lines = content.splitlines()
-    start_index = next((index for index, line in enumerate(lines) if line == heading), None)
-    if start_index is None: raise ValueError(f"Could not find Markdown section: {heading}")
-    heading_level = len(heading) - len(heading.lstrip("#"))
-    end_index = len(lines)
-    for index in range(start_index + 1, len(lines)):
-        line = lines[index]
-        if stop_at is not None and line == stop_at:
-            end_index = index
-            break
-        if line.startswith("#"):
-            next_heading_level = len(line) - len(line.lstrip("#"))
-            if next_heading_level <= heading_level:
-                end_index = index
-                break
+    start_index, end_index = _find_markdown_section(lines, heading, stop_at)
     replacement_lines = replacement.splitlines()
     if end_index < len(lines): replacement_lines.append("")
     lines[start_index:end_index] = replacement_lines
@@ -1237,33 +1178,13 @@ def _replace_markdown_section(content, heading, replacement, stop_at = None):
 
 def _extract_markdown_section(content, heading):
     lines = content.splitlines()
-    start_index = next((index for index, line in enumerate(lines) if line == heading), None)
-    if start_index is None: raise ValueError(f"Could not find Markdown section: {heading}")
-    heading_level = len(heading) - len(heading.lstrip("#"))
-    end_index = len(lines)
-    for index in range(start_index + 1, len(lines)):
-        line = lines[index]
-        if line.startswith("#") and len(line) - len(line.lstrip("#")) <= heading_level:
-            end_index = index
-            break
-    while end_index > start_index + 1 and not lines[end_index - 1].strip(): end_index -= 1
-    return "\n".join(lines[start_index:end_index])
+    start_index, end_index = _find_markdown_section(lines, heading)
+    return "\n".join(lines[start_index:end_index]).rstrip()
 
 def _markdown_section_body(content, heading):
     lines = content.splitlines()
-    start_index = next((index for index, line in enumerate(lines) if line == heading), None)
-    if start_index is None: raise ValueError(f"Could not find Markdown section: {heading}")
-    heading_level = len(heading) - len(heading.lstrip("#"))
-    end_index = len(lines)
-    for index in range(start_index + 1, len(lines)):
-        line = lines[index]
-        if line.startswith("#") and len(line) - len(line.lstrip("#")) <= heading_level:
-            end_index = index
-            break
-    body_start_index = start_index + 1
-    while body_start_index < end_index and not lines[body_start_index].strip(): body_start_index += 1
-    while end_index > start_index + 1 and not lines[end_index - 1].strip(): end_index -= 1
-    return "\n".join(lines[body_start_index:end_index])
+    start_index, end_index = _find_markdown_section(lines, heading)
+    return "\n".join(lines[start_index + 1:end_index]).strip()
 
 def _home_from_readme(readme):
     home = _remove_markdown_section(readme, "## **Support**")
@@ -1277,18 +1198,9 @@ def _home_from_readme(readme):
 
 def _remove_markdown_section(content, heading):
     lines = content.splitlines()
-    start_index = next((index for index, line in enumerate(lines) if line == heading), None)
-    if start_index is None: raise ValueError(f"Could not find Markdown section: {heading}")
-    heading_level = len(heading) - len(heading.lstrip("#"))
-    end_index = len(lines)
-    for index in range(start_index + 1, len(lines)):
-        line = lines[index]
-        if line.startswith("#") and len(line) - len(line.lstrip("#")) <= heading_level:
-            end_index = index
-            break
-    removal_start = start_index
-    while removal_start > 0 and not lines[removal_start - 1].strip(): removal_start -= 1
-    lines[removal_start:end_index] = []
+    start_index, end_index = _find_markdown_section(lines, heading)
+    while start_index > 0 and not lines[start_index - 1].strip(): start_index -= 1
+    lines[start_index:end_index] = []
     return "\n".join(lines) + ("\n" if content.endswith("\n") else "")
 
 def _docstring_edit(node, updated_docstring, line_offsets, source):
@@ -1329,7 +1241,7 @@ def _record_file_update(
     changed_files[str(path.relative_to(repository_root))] = _changed_line_numbers(
         original_content, updated_content
     )
-    if not check_mode: path.write_text(updated_content, encoding = "utf-8")
+    if not check_mode: path.write_text(updated_content, encoding = "utf-8", newline = "\n")
 
 def _changed_line_numbers(original_content, updated_content):
     original_lines = original_content.splitlines()

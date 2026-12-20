@@ -32,9 +32,6 @@ Pauses execution for the requested duration using a high-resolution waitable tim
 Timing().wait(duration = 2.5)
 ```
 
-> [!NOTE]
-> This uses the global `KILL_SWITCH_EVENT`, so the wait can be interrupted when the Kill Switch is triggered.
-
 ---
 
 ### **`Timing().wait_random()`**
@@ -68,7 +65,7 @@ Pauses execution until a given condition function is met.
 
 **Description:**
 
-Continuously polls the condition function at a specified interval until is met or the timeout is reached.
+Continuously polls the condition function at a specified interval until it is met or the timeout is reached.
 
 **Arguments:**
 

@@ -6,9 +6,12 @@ lazy import base64
 lazy import subprocess
 
 def _speak(text):
-    safe_text = text.replace("'", "''")
-    command = f"Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak('{safe_text}')"
-    encoded_command = base64.b64encode(command.encode("utf-16-le")).decode("utf-8")
-    subprocess.run(
-        ["powershell", "-EncodedCommand", encoded_command], creationflags = subprocess.CREATE_NO_WINDOW
+    command = f"$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; $text = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{_encode(text)}')); (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak($text)"
+    result = subprocess.run(
+        ["powershell", "-NoProfile", "-EncodedCommand", _encode(command)],
+        creationflags = subprocess.CREATE_NO_WINDOW,
+        capture_output = True
     )
+    if result.returncode: raise RuntimeError("Windows could not synthesize the text.")
+
+def _encode(text): return base64.b64encode(text.encode("utf-16-le")).decode("ascii")

@@ -9,13 +9,13 @@ import ctypes
 import weakref
 import time
 
-_CREATE_WAITABLE_TIMER_HIGH_RESOLUTION = 0x2
+_CREATE_HIGH_RESOLUTION_WAITABLE_TIMER = 0x2
 _TIMER_ALL_ACCESS = 0x1F0003
 _FALLBACK_TIMER_ERRORS = {1, 50, 87}
 _TICKS_PER_SECOND = 10_000_000
-_WAIT_OBJECT_0 = 0
+_FIRST_OBJECT_SIGNALED = 0
 _WAIT_FAILED = 0xFFFFFFFF
-_INFINITE = 0xFFFFFFFF
+_INFINITE_WAIT = 0xFFFFFFFF
 _FALLBACK_POLL_INTERVAL = 0.01
 _WAITABLE_TIMER_LOCAL = local()
 
@@ -68,7 +68,7 @@ class _WaitableEvent(Event):
 class _NativeWaitableTimer:
     def __init__(self):
         self.handle = _kernel32.CreateWaitableTimerExW(
-            None, None, _CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, _TIMER_ALL_ACCESS
+            None, None, _CREATE_HIGH_RESOLUTION_WAITABLE_TIMER, _TIMER_ALL_ACCESS
         )
         if not self.handle:
             error = ctypes.get_last_error()
@@ -114,8 +114,8 @@ def _wait_for_duration(duration, events):
             time.sleep(_FALLBACK_POLL_INTERVAL)
             continue
         handle_array = (wintypes.HANDLE * len(handles))(*handles)
-        wait_result = _kernel32.WaitForMultipleObjects(len(handles), handle_array, False, _INFINITE)
+        wait_result = _kernel32.WaitForMultipleObjects(len(handles), handle_array, False, _INFINITE_WAIT)
         if wait_result == _WAIT_FAILED:
             raise ctypes.WinError(ctypes.get_last_error())
-        if timer is None or wait_result != _WAIT_OBJECT_0: return False
+        if timer is None or wait_result != _FIRST_OBJECT_SIGNALED: return False
         if not has_unmanaged_events and remaining is not None: return True

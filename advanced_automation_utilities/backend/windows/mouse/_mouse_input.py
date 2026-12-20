@@ -2,7 +2,7 @@ from .._windows_backend_utilities import _ensure_windows
 
 _ensure_windows()
 
-from ctypes import wintypes
+from .._windows_input import _Input, _MouseInput, _MOUSE_INPUT_TYPE
 import ctypes
 
 _LEFT_BUTTON_DOWN = 0x0002
@@ -24,34 +24,9 @@ _SCROLL_FLAGS = {
 
 _user32 = ctypes.WinDLL("user32", use_last_error = True)
 
-class _MouseInput(ctypes.Structure):
-    _fields_ = (
-        ("delta_x", wintypes.LONG),
-        ("delta_y", wintypes.LONG),
-        ("mouse_data", wintypes.DWORD),
-        ("flags", wintypes.DWORD),
-        ("time", wintypes.DWORD),
-        ("extra_information", ctypes.POINTER(ctypes.c_ulong))
-    )
-
-class _Input(ctypes.Structure):
-    class _InputUnion(ctypes.Union):
-        _fields_ = (("mouse_input", _MouseInput),)
-
-    _anonymous_ = ("_input_union",)
-    _fields_ = (("type", wintypes.DWORD), ("_input_union", _InputUnion))
-
 def _send_mouse_input(flags, mouse_data = 0):
     input_item = _Input(
-        type = 0,
-        mouse_input = _MouseInput(
-            delta_x = 0,
-            delta_y = 0,
-            mouse_data = mouse_data,
-            flags = flags,
-            time = 0,
-            extra_information = None
-        )
+        type = _MOUSE_INPUT_TYPE, mouse_input = _MouseInput(mouse_data = mouse_data, flags = flags)
     )
     if _user32.SendInput(1, ctypes.byref(input_item), ctypes.sizeof(_Input)) == 0:
         raise ctypes.WinError(ctypes.get_last_error())

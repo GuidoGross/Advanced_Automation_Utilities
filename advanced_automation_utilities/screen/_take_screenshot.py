@@ -5,8 +5,7 @@ from ..backend.windows.screen._screen_capture import _take_screenshot
 class _TakeScreenshot(_ScreenAction):
     def __init__(self, region = None, monitor_index = 0, save_path = None):
         self.region = region
-        if self.region is not None:
-            _validate_region(self.region)
+        _validate_region(self.region)
         self.monitor_index = monitor_index
         _validate_between_range(monitor_index = self.monitor_index)
         self.save_path = save_path

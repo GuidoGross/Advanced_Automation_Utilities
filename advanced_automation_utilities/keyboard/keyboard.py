@@ -8,7 +8,8 @@ from ._hotkey import _Hotkey
 from ._write import _Write
 from ._is_pressed import _IsPressed
 from ..controller import Controller
-from typing import Optional, Self
+from ..types import KeyName
+from typing import Optional, Self, Union
 
 class Keyboard(Controller):
     """
@@ -35,7 +36,7 @@ class Keyboard(Controller):
         super().__init__()
         self.physics = physics or KeyboardPhysics()
 
-    def block_key(self, key: str) -> Self:
+    def block_key(self, key: Union[KeyName, str]) -> Self:
         """
         **`Keyboard().block_key()`:** Blocks all physical input from a specific key.
 
@@ -45,7 +46,7 @@ class Keyboard(Controller):
 
         **Arguments:**
 
-        - **`key` (`str`)**
+        - **`key` (`Union[KeyName, str]`)**
 
         **Returns:**
 
@@ -63,7 +64,7 @@ class Keyboard(Controller):
         """
         return self._execute_action(_BlockKey(key = key))
 
-    def unblock_key(self, key: str) -> Self:
+    def unblock_key(self, key: Union[KeyName, str]) -> Self:
         """
         **`Keyboard().unblock_key()`:** Unblocks a previously blocked key.
 
@@ -73,7 +74,7 @@ class Keyboard(Controller):
 
         **Arguments:**
 
-        - **`key` (`str`)**
+        - **`key` (`Union[KeyName, str]`)**
 
         **Returns:**
 
@@ -87,7 +88,7 @@ class Keyboard(Controller):
         """
         return self._execute_action(_UnblockKey(key = key))
 
-    def hold_key(self, key: str) -> Self:
+    def hold_key(self, key: Union[KeyName, str]) -> Self:
         """
         **`Keyboard().hold_key()`:** Holds a key down.
 
@@ -97,7 +98,7 @@ class Keyboard(Controller):
 
         **Arguments:**
 
-        - **`key` (`str`)**
+        - **`key` (`Union[KeyName, str]`)**
 
         **Returns:**
 
@@ -115,7 +116,7 @@ class Keyboard(Controller):
         """
         return self._execute_action(_HoldKey(key = key, physics = self.physics))
 
-    def release_key(self, key: str) -> Self:
+    def release_key(self, key: Union[KeyName, str]) -> Self:
         """
         **`Keyboard().release_key()`:** Releases a previously held key.
 
@@ -125,7 +126,7 @@ class Keyboard(Controller):
 
         **Arguments:**
 
-        - **`key` (`str`)**
+        - **`key` (`Union[KeyName, str]`)**
 
         **Returns:**
 
@@ -139,7 +140,7 @@ class Keyboard(Controller):
         """
         return self._execute_action(_ReleaseKey(key = key, physics = self.physics))
 
-    def press_key(self, key: str) -> Self:
+    def press_key(self, key: Union[KeyName, str]) -> Self:
         """
         **`Keyboard().press_key()`:** Presses and releases a single key.
 
@@ -149,7 +150,7 @@ class Keyboard(Controller):
 
         **Arguments:**
 
-        - **`key` (`str`)**
+        - **`key` (`Union[KeyName, str]`)**
 
         **Returns:**
 
@@ -163,7 +164,7 @@ class Keyboard(Controller):
         """
         return self._execute_action(_PressKey(key = key, physics = self.physics))
 
-    def hotkey(self, *keys: str) -> Self:
+    def hotkey(self, *keys: Union[KeyName, str]) -> Self:
         """
         **`Keyboard().hotkey()`:** Holds down a combination of keys and releases them in reverse order.
 
@@ -173,7 +174,7 @@ class Keyboard(Controller):
 
         **Arguments:**
 
-        - **`*keys` (`str`)**
+        - **`*keys` (`Union[KeyName, str]`)**
 
         **Returns:**
 
@@ -212,7 +213,7 @@ class Keyboard(Controller):
         """
         return self._execute_action(_Write(text = text, physics = self.physics, use_unicode = use_unicode))
 
-    def is_pressed(self, key: str) -> bool:
+    def is_pressed(self, key: Union[KeyName, str]) -> bool:
         """
         **`Keyboard().is_pressed()`:** Checks whether a physical key is currently held down.
 
@@ -222,7 +223,7 @@ class Keyboard(Controller):
 
         **Arguments:**
 
-        - **`key` (`str`)**
+        - **`key` (`Union[KeyName, str]`)**
 
         **Returns:**
 

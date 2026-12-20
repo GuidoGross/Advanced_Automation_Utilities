@@ -15,20 +15,20 @@ def test_window_backend_finds_and_operates_on_exact_visible_window_titles(fake_w
     window_backend._maximize_window("wanted")
     window_backend._close_window("wanted")
     assert user32.calls == [
-        ("set_window_position", 2, 0, 0, 11, 12, window_backend._SWP_NOMOVE),
-        ("set_window_position", 2, -3, 4, 0, 0, window_backend._SWP_NOSIZE),
-        ("show_window", 2, window_backend._SW_MINIMIZE),
-        ("show_window", 2, window_backend._SW_RESTORE),
+        ("set_window_position", 2, 0, 0, 11, 12, window_backend._KEEP_WINDOW_POSITION),
+        ("set_window_position", 2, -3, 4, 0, 0, window_backend._KEEP_WINDOW_SIZE),
+        ("show_window", 2, window_backend._MINIMIZE_WINDOW),
+        ("show_window", 2, window_backend._RESTORE_WINDOW),
         ("activate_window", 2),
-        ("show_window", 2, window_backend._SW_MAXIMIZE),
-        ("post_message", 2, window_backend._WM_CLOSE, 0, 0)
+        ("show_window", 2, window_backend._MAXIMIZE_WINDOW),
+        ("post_message", 2, window_backend._WINDOW_MESSAGE_CLOSE, 0, 0)
     ]
 
 def test_window_backend_activation_restores_a_minimized_window(fake_windows_apis):
     user32, _ = fake_windows_apis
     user32.window_iconic = True
     window_backend._activate_window("wanted")
-    assert user32.calls == [("show_window", 2, window_backend._SW_RESTORE), ("activate_window", 2)]
+    assert user32.calls == [("show_window", 2, window_backend._RESTORE_WINDOW), ("activate_window", 2)]
 
 def test_window_backend_operations_call_ensure_dpi_aware(monkeypatch):
     dpi_calls = []

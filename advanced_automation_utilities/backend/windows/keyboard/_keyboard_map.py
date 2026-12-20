@@ -19,37 +19,20 @@ class _KeyboardMap:
     def _get_key_by_scan_code(self, scan_code):
         return self._keys_by_scan_code.get(scan_code)
 
-    def _get_neighboring_keys(self, scan_code, maximum_distance = 0.25):
-        source_key = self._get_key_by_scan_code(scan_code)
-        if source_key is None: return ()
-        neighbors = []
-        for key in self.keys:
-            if key is source_key or key.cluster != source_key.cluster: continue
-            if not key.produces_characters: continue
-            distance = _calculate_minimum_key_distance(source_key, key)
-            if distance <= maximum_distance: neighbors.append((key, distance))
-        return tuple(neighbors)
-
-    def _select_neighbor(self, scan_code, layout_characters = None, maximum_distance = 3):
+    def _select_neighbor(self, scan_code, maximum_distance = 3):
         source_key = self._get_key_by_scan_code(scan_code)
         if source_key is None: return None
-        characters = layout_characters or self.layout_characters
         candidates = []
         for key in self.keys:
             if key is source_key or key.cluster != source_key.cluster: continue
             if not key.produces_characters: continue
             distance = _calculate_minimum_key_distance(source_key, key)
             if distance >= maximum_distance: continue
-            state = characters.get(key.scan_code)
-            if state is None or len(state) != 2: continue
-            candidates.append((key, state, distance))
+            if key.scan_code in self.layout_characters: candidates.append((key, distance))
         if not candidates: return None
         sigma = 1 / math.sqrt(-2 * math.log(0.05))
-        weights = [math.exp(-(distance * distance) / (2 * sigma * sigma)) for _, _, distance in candidates]
+        weights = [math.exp(-(distance * distance) / (2 * sigma * sigma)) for _, distance in candidates]
         return random.choices(candidates, weights = weights, k = 1)[0][0]
-
-    def _get_characters_by_scan_code(self, scan_code):
-        return self.layout_characters.get(scan_code)
 
 def _calculate_rectangle_distance(first, second):
     first_left, first_top, first_width, first_height = first

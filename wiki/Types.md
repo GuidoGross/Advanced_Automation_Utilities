@@ -40,6 +40,27 @@ Use `"left"`, `"right"`, or `"middle"` with click actions. Matching is case-inse
 
 ---
 
+### **`KeyName`**
+
+Identifies a key by its name.
+
+**Description:**
+
+Named keys accepted by `Keyboard` and `KillSwitch`. Single characters that the active keyboard layout can produce, such as `"a"` or `"1"`, are also accepted. Matching is case-insensitive.
+
+- **Modifiers:** `"shift"`, `"left_shift"`, `"right_shift"`, `"ctrl"`, `"left_ctrl"`, `"right_ctrl"`, `"alt"`, `"left_alt"`, `"right_alt"`, `"windows"`, `"left_windows"`, `"right_windows"`.
+- **Editing and whitespace:** `"enter"`, `"tab"`, `"space"`, `"backspace"`, `"insert"`, `"delete"`, `"clear"`.
+- **Navigation:** `"left_arrow"`, `"up_arrow"`, `"right_arrow"`, `"down_arrow"`, `"home"`, `"end"`, `"page_up"`, `"page_down"`.
+- **Locks:** `"caps_lock"`, `"num_lock"`, `"scroll_lock"`.
+- **Function keys:** `"f1"`, `"f2"`, `"f3"`, `"f4"`, `"f5"`, `"f6"`, `"f7"`, `"f8"`, `"f9"`, `"f10"`, `"f11"`, `"f12"`.
+- **Numeric keypad:** `"numpad_0"`, `"numpad_1"`, `"numpad_2"`, `"numpad_3"`, `"numpad_4"`, `"numpad_5"`, `"numpad_6"`, `"numpad_7"`, `"numpad_8"`, `"numpad_9"`, `"numpad_enter"`, `"numpad_decimal"`, `"numpad_equal"`, `"decimal_key"`, `"separator_key"`, `"add_key"`, `"subtract_key"`, `"multiply_key"`, `"divide_key"`.
+- **Punctuation:** `"comma"`, `"period"`, `"semicolon"`, `"apostrophe"`, `"slash"`, `"backslash"`, `"iso_backslash"`, `"left_bracket"`, `"right_bracket"`, `"backtick"`, `"minus"`, `"equals"`.
+- **System:** `"esc"`, `"menu"`, `"application"`, `"print_screen"`, `"pause"`, `"sleep"`, `"help"`, `"select"`, `"print"`, `"execute"`, `"zoom"`.
+- **Media and volume:** `"volume_mute"`, `"volume_down"`, `"volume_up"`, `"media_play_pause"`, `"media_stop"`, `"media_previous"`, `"media_next"`.
+- **Browser:** `"browser_back"`, `"browser_forward"`, `"browser_refresh"`, `"browser_stop"`, `"browser_search"`, `"browser_favorites"`, `"browser_home"`.
+
+---
+
 ### **`ScrollDirection`**
 
 Specifies a scrolling direction.

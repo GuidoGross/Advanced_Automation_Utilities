@@ -116,8 +116,9 @@ def test_clipboard_backend_round_trips_pillow_image(fake_windows_apis):
 
 def test_clipboard_backend_reads_legacy_image_format(fake_windows_apis):
     image = Image.new("RGB", (1, 1), (12, 34, 56))
+    bitmap_format = clipboard_backend._DEVICE_INDEPENDENT_BITMAP_FORMAT
     clipboard_backend._set_clipboard_formats(
-        (("CF_DIB", clipboard_backend._encode_image(image, clipboard_backend._CF_DIB)),)
+        (("CF_DIB", clipboard_backend._encode_image(image, bitmap_format)),)
     )
     content = clipboard_backend._get_clipboard_content("image")
     assert isinstance(content, Image.Image)

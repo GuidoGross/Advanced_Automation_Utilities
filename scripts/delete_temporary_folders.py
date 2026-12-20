@@ -39,7 +39,9 @@ def main():
 
 def _temporary_directories():
     directories = []
-    for current_directory, child_directories, _ in os.walk(PROJECT_ROOT, topdown = True, onerror = _raise_walk_error):
+    for current_directory, child_directories, _ in os.walk(
+        PROJECT_ROOT, topdown = True, onerror = _raise_walk_error
+    ):
         child_directories[:] = [
             directory_name for directory_name in child_directories if directory_name != ".git"
         ]

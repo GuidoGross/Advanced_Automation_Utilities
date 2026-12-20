@@ -197,6 +197,8 @@ Acquires an exclusive reentrant lock over one or more controllers or controller 
 
 Serializes sequences of operations across threads without blocking unrelated controllers. Passing a controller instance locks only that instance, while passing a concrete controller class locks all instances of that controller type. Targets are ordered deterministically to prevent deadlocks when locking multiple controllers together.
 
+Accepts the controllers that act on the system: `Mouse`, `Keyboard`, `Sound`, `Clipboard`, `Process`, `File`, `Window`, `Power`, and `KillSwitch`. `Screen`, `Timing`, and `Scheduler` cannot be locked, because they do not perform actions that other threads could interleave with.
+
 **Arguments:**
 
 - **`*targets` (`Union[Controller, type[Controller]]`)**
@@ -239,10 +241,10 @@ scheduler = Scheduler()
 task = scheduler.once(
     lambda: Screen().locate_image(
         image_path = "button.png",
-        confidence = 0.9,
-        match_limit = 1,
         region = (250, 250, 500, 500),
         monitor_index = 0,
+        confidence = 0.9,
+        match_limit = 1,
         highlight_matches = True
     )
 )
@@ -355,10 +357,10 @@ scheduler = Scheduler()
 task = scheduler.once(callback = lambda: Mouse().move(x = 250, y = 500), delay = 0)
 image = Screen().locate_image(
     image_path = "button.png",
-    confidence = 0.9,
-    match_limit = 1,
     region = (250, 250, 500, 500),
     monitor_index = 0,
+    confidence = 0.9,
+    match_limit = 1,
     highlight_matches = True
 )
 if image != (None, None): task.cancel()

@@ -18,8 +18,14 @@ def test_power_delegates_actions(monkeypatch):
             execute = lambda: calls.append((action_name, arguments))
         )
 
-    for attribute, action_name in (("_LockScreen", "lock_screen"), ("_SignOut", "sign_out"), ("_Sleep", "sleep"), ("_Hibernate", "hibernate"), ("_Shutdown", "shutdown"), ("_Restart", "restart")):
-        monkeypatch.setattr(_power_module, attribute, create_action(action_name))
+    for attribute, action_name in (
+        ("_LockScreen", "lock_screen"),
+        ("_SignOut", "sign_out"),
+        ("_Sleep", "sleep"),
+        ("_Hibernate", "hibernate"),
+        ("_Shutdown", "shutdown"),
+        ("_Restart", "restart")
+    ): monkeypatch.setattr(_power_module, attribute, create_action(action_name))
     Power().lock_screen().sign_out().sleep().hibernate().shutdown(1).restart(2)
     assert calls == [
         ("lock_screen", {}),
@@ -32,8 +38,12 @@ def test_power_delegates_actions(monkeypatch):
 
 def test_power_actions_execute_backend_operations(monkeypatch):
     calls = []
-    for module, attribute, action in ((_lock_screen_module, "_lock_screen", "lock_screen"), (_sign_out_module, "_sign_out", "sign_out"), (_sleep_module, "_sleep", "sleep"), (_hibernate_module, "_hibernate", "hibernate")):
-        monkeypatch.setattr(module, attribute, lambda action=action: calls.append(action))
+    for module, attribute, action in (
+        (_lock_screen_module, "_lock_screen", "lock_screen"),
+        (_sign_out_module, "_sign_out", "sign_out"),
+        (_sleep_module, "_sleep", "sleep"),
+        (_hibernate_module, "_hibernate", "hibernate")
+    ): monkeypatch.setattr(module, attribute, lambda action = action: calls.append(action))
     _lock_screen_module._LockScreen().execute()
     _sign_out_module._SignOut().execute()
     _sleep_module._Sleep().execute()

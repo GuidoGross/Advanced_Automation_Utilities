@@ -28,7 +28,7 @@ class Scheduler:
 
         **`None`**
         """
-        self._tasks: set[Task] = set()
+        self._tasks = set()
         self._lock = threading.Lock()
 
     def __enter__(self) -> Self:
@@ -45,9 +45,9 @@ class Scheduler:
 
     def __exit__(
         self,
-        exc_type: Optional[type[BaseException]],
-        exc_val: Optional[BaseException],
-        exc_tb: Optional[TracebackType]
+        exception_type: Optional[type[BaseException]],
+        exception_value: Optional[BaseException],
+        exception_traceback: Optional[TracebackType]
     ) -> None:
         """
         **Description:**
@@ -56,9 +56,9 @@ class Scheduler:
 
         **Arguments:**
 
-        - **`exc_type` (`Optional[type[BaseException]]`)**
-        - **`exc_val` (`Optional[BaseException]`)**
-        - **`exc_tb` (`Optional[TracebackType]`)**
+        - **`exception_type` (`Optional[type[BaseException]]`)**
+        - **`exception_value` (`Optional[BaseException]`)**
+        - **`exception_traceback` (`Optional[TracebackType]`)**
 
         **Returns:**
 

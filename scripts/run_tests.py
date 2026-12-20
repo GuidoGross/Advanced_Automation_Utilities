@@ -32,22 +32,6 @@ TEST_FILES_BY_MODULE = {
     "utilities": ("tests/test_utilities.py",),
     "windows_backend": ("tests/test_windows_backend.py",)
 }
-COMMON_MODULE_TEST_MODULES = (
-    "mouse",
-    "keyboard",
-    "screen",
-    "timing",
-    "sound",
-    "clipboard",
-    "process",
-    "file",
-    "window",
-    "power",
-    "scheduler",
-    "kill_switch",
-    "utilities",
-    "windows_backend"
-)
 CONTROLLER_TEST_MODULES = (
     "mouse",
     "keyboard",
@@ -128,8 +112,12 @@ def _select_tests(changed_files):
                 selected_tests.add(test_path)
                 continue
             return all_test_files, True
-        if normalized_path in {"tests/conftest.py", "scripts/run_tests.py", "pyproject.toml", ".github/workflows/unit_tests.yml"}:
-            return all_test_files, True
+        if normalized_path in {
+            "tests/conftest.py",
+            "scripts/run_tests.py",
+            "pyproject.toml",
+            ".github/workflows/unit_tests.yml"
+        }: return all_test_files, True
         if normalized_path == "tests" or normalized_path.startswith("tests/"): return all_test_files, True
         if not normalized_path.startswith("advanced_automation_utilities/"):
             has_non_test_changes = True
@@ -146,7 +134,7 @@ def _select_tests(changed_files):
                 case "screen": _add_module_tests(selected_tests, ("mouse",))
             continue
         backend_match = re.match(
-            r"advanced_automation_utilities/backend/windows/(clipboard|file|keyboard|kill_switch|mouse|power|process|screen|sound|window)/",
+            r"advanced_automation_utilities/backend/windows/(clipboard|file|keyboard|kill_switch|mouse|power|process|screen|sound|timing|window)/",
             normalized_path
         )
         if backend_match:
@@ -155,6 +143,7 @@ def _select_tests(changed_files):
             match backend_module:
                 case "keyboard": _add_module_tests(selected_tests, ("kill_switch",))
                 case "screen": _add_module_tests(selected_tests, ("mouse",))
+                case "timing": _add_module_tests(selected_tests, CONTROLLER_TEST_MODULES)
             continue
         if normalized_path == "advanced_automation_utilities/backend/windows/_windows_backend_utilities.py":
             return all_test_files, True
@@ -164,8 +153,13 @@ def _select_tests(changed_files):
         if normalized_path == "advanced_automation_utilities/_kill_switch_event.py":
             _add_module_tests(selected_tests, CONTROLLER_TEST_MODULES + ("timing", "windows_backend"))
             continue
-        if normalized_path in {"advanced_automation_utilities/_utilities.py", "advanced_automation_utilities/types.py", "advanced_automation_utilities/exceptions.py", "advanced_automation_utilities/__init__.py"}:
-            _add_module_tests(selected_tests, COMMON_MODULE_TEST_MODULES)
+        if normalized_path in {
+            "advanced_automation_utilities/_utilities.py",
+            "advanced_automation_utilities/types.py",
+            "advanced_automation_utilities/exceptions.py",
+            "advanced_automation_utilities/__init__.py"
+        }:
+            _add_module_tests(selected_tests, TEST_FILES_BY_MODULE)
             continue
         if normalized_path == "advanced_automation_utilities/presets.py":
             _add_module_tests(selected_tests, ("mouse", "keyboard", "scheduler"))

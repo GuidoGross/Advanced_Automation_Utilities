@@ -16,8 +16,13 @@ def test_file_delegates_operations(monkeypatch):
             execute = lambda: calls.append((action_name, arguments))
         )
 
-    for attribute, action_name in (("_Open", "open"), ("_Create", "create"), ("_Copy", "copy"), ("_Move", "move"), ("_Delete", "delete")):
-        monkeypatch.setattr(_file_module, attribute, create_action(action_name))
+    for attribute, action_name in (
+        ("_Open", "open"),
+        ("_Create", "create"),
+        ("_Copy", "copy"),
+        ("_Move", "move"),
+        ("_Delete", "delete")
+    ): monkeypatch.setattr(_file_module, attribute, create_action(action_name))
     File().open("document.txt").create("folder", folder = True)
     File().copy(path = "source", destination = "destination")
     File().move(path = "source", destination = "destination", overwrite = True).delete("folder")
@@ -31,9 +36,15 @@ def test_file_delegates_operations(monkeypatch):
 
 def test_file_actions_execute_backend_operations(monkeypatch):
     calls = []
-    for module, attribute, action in ((_open_action_module, "_open_file", "open"), (_create_action_module, "_create_file", "create"), (_copy_action_module, "_copy_file", "copy"), (_move_action_module, "_move_file", "move"), (_delete_action_module, "_delete_file", "delete")):
+    for module, attribute, action in (
+        (_open_action_module, "_open_file", "open"),
+        (_create_action_module, "_create_file", "create"),
+        (_copy_action_module, "_copy_file", "copy"),
+        (_move_action_module, "_move_file", "move"),
+        (_delete_action_module, "_delete_file", "delete")
+    ):
         monkeypatch.setattr(
-            module, attribute, lambda *arguments, action=action: calls.append((action, arguments))
+            module, attribute, lambda *arguments, action = action: calls.append((action, arguments))
         )
     _open_action_module._Open("file.txt").execute()
     _create_action_module._Create("folder", True, False).execute()

@@ -33,10 +33,6 @@ class Timing:
         ```python
         Timing().wait(duration = 2.5)
         ```
-
-        **Note:**
-
-        This uses the global `KILL_SWITCH_EVENT`, so the wait can be interrupted when the Kill Switch is triggered.
         """
         return _Wait(duration = duration).execute()
 
@@ -79,7 +75,7 @@ class Timing:
 
         **Description:**
 
-        Continuously polls the condition function at a specified interval until is met or the timeout is reached.
+        Continuously polls the condition function at a specified interval until it is met or the timeout is reached.
 
         **Arguments:**
 

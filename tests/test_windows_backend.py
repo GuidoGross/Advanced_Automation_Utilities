@@ -1,5 +1,4 @@
-import advanced_automation_utilities.backend.windows.mouse._mouse as mouse_backend
-import advanced_automation_utilities.backend.windows.keyboard._keyboard as keyboard_backend
+import advanced_automation_utilities.backend.windows._windows_input as windows_input_backend
 import advanced_automation_utilities.backend.windows._windows_backend_utilities as windows_backend_utilities
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,6 +8,7 @@ import pytest
 
 def test_windows_backend_platform_guard_rejects_non_windows(monkeypatch):
     modules = (
+        ("backend/windows/_windows_input.py", "advanced_automation_utilities.backend.windows"),
         ("backend/windows/mouse/_cursor.py", "advanced_automation_utilities.backend.windows.mouse"),
         ("backend/windows/mouse/_mouse_input.py", "advanced_automation_utilities.backend.windows.mouse"),
         (
@@ -86,16 +86,6 @@ def test_ensure_windows_raises_on_non_windows(monkeypatch):
     with pytest.raises(NotImplementedError, match = "only supported on Windows"):
         windows_backend_utilities._ensure_windows()
 
-def test_screen_dpi_awareness_is_marked_initialized_when_api_fails(monkeypatch):
-    monkeypatch.setattr(windows_backend_utilities, "_dpi_initialized", False)
-    failing_user32 = SimpleNamespace(
-        SetProcessDPIAware = lambda: (_ for _ in ()).throw(RuntimeError("no DPI API"))
-    )
-    monkeypatch.setattr(windows_backend_utilities, "_user32", failing_user32)
-    windows_backend_utilities._ensure_dpi_aware()
-    assert windows_backend_utilities._dpi_initialized is True
-
 def test_windows_input_struct_size():
     expected_size = 40 if ctypes.sizeof(ctypes.c_void_p) == 8 else 28
-    assert ctypes.sizeof(mouse_backend._Input) == expected_size
-    assert ctypes.sizeof(keyboard_backend._Input) == expected_size
+    assert ctypes.sizeof(windows_input_backend._Input) == expected_size

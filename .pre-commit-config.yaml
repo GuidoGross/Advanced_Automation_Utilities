@@ -7,7 +7,7 @@ repos:
       - id: check-yaml
       - id: check-illegal-windows-names
       - id: mixed-line-ending
-        args: [--fix=no]
+        args: [--fix=lf]
       - id: debug-statements
       - id: detect-private-key
       - id: check-merge-conflict
@@ -40,9 +40,16 @@ repos:
         files: ^(advanced_automation_utilities/|tests/|scripts/|pyproject\.toml$|\.github/workflows/unit_tests\.yml$|README\.md$|\.pre-commit-config\.yaml$)
         pass_filenames: true
         stages: [pre-commit]
-      - id: delete-temporary-folders
+      - id: delete_temporary_folders
         name: Delete temporary folders
         entry: python scripts/delete_temporary_folders.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: delete_commit_message
+        name: Delete commit message
+        entry: python scripts/delete_commit_message.py
         language: system
         pass_filenames: false
         always_run: true

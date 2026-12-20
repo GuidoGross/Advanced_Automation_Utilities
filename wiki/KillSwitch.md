@@ -16,11 +16,11 @@ Activates the global kill switch.
 
 **Description:**
 
-Listens for the configured shortcut and raises `KillSwitchTriggered` when triggered.
+Listens for the configured shortcut and raises `KillSwitchTriggered` when triggered. After that, controller actions do nothing until `activate()` or `deactivate()` is called.
 
 **Arguments:**
 
-- **`*keys` (`str`)**
+- **`*keys` (`Union[KeyName, str]`)**
 
 **Returns:**
 
@@ -31,6 +31,9 @@ Listens for the configured shortcut and raises `KillSwitchTriggered` when trigge
 ```python
 KillSwitch().activate("ctrl", "shift", "alt", "k")
 ```
+
+> [!NOTE]
+> The last key triggers the shortcut, and the previous ones are its modifiers. Without arguments, the shortcut is Ctrl + Shift + Alt + K.
 
 ---
 

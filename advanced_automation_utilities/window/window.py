@@ -5,7 +5,7 @@ from ._restore import _Restore
 from ._activate import _Activate
 from ._maximize import _Maximize
 from ._close import _Close
-from ._active_window_title import _ActiveWindowTitle
+from ._active_window_title import _GetActiveWindowTitle
 from ..controller import Controller
 from typing import Self
 
@@ -220,4 +220,4 @@ class Window(Controller):
         title = Window().active_window_title
         ```
         """
-        return self._execute_query(_ActiveWindowTitle())
+        return self._execute_query(_GetActiveWindowTitle())

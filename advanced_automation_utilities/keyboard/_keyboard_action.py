@@ -6,5 +6,4 @@ class _KeyboardAction(ABC):
         self.physics = physics if physics else KeyboardPhysics()
 
     @abstractmethod
-    def execute(self):
-        pass
+    def execute(self): pass

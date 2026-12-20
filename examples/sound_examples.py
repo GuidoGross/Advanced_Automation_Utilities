@@ -40,7 +40,7 @@ def test_play_audio():
     sound = Sound()
     header("Play audio file")
     print("Playing audio file...", alignment = "center")
-    sound.play_audio("")
+    sound.play_audio(os.path.join(os.environ["WINDIR"], "Media", "tada.wav"))
 
 def test_system_sound():
     sound = Sound()

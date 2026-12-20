@@ -7,7 +7,7 @@ import ctypes
 import ctypes.wintypes
 lazy import mss
 
-_SPI_GETWORKAREA = 48
+_GET_WORK_AREA_PARAMETER = 48
 
 _user32 = ctypes.WinDLL("user32", use_last_error = True)
 
@@ -29,5 +29,5 @@ def _get_pixel_color(x, y):
 def _get_work_area():
     _ensure_dpi_aware()
     rectangle = ctypes.wintypes.RECT()
-    _user32.SystemParametersInfoW(_SPI_GETWORKAREA, 0, ctypes.byref(rectangle), 0)
+    _user32.SystemParametersInfoW(_GET_WORK_AREA_PARAMETER, 0, ctypes.byref(rectangle), 0)
     return rectangle.left, rectangle.top, rectangle.right, rectangle.bottom

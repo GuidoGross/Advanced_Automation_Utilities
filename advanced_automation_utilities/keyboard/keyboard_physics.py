@@ -89,17 +89,21 @@ class KeyboardPhysics:
             typing_key_overlap_duration = self.typing_key_overlap_duration,
             typing_key_overlap_duration_variation = self.typing_key_overlap_duration_variation,
             typing_error_correction_delay = self.typing_error_correction_delay,
-            typing_error_correction_delay_variation = self.typing_error_correction_delay_variation,
+            typing_error_correction_delay_variation = self.typing_error_correction_delay_variation
         )
-        _validate_between_range(0, 1,
+        _validate_between_range(
+            0,
+            1,
             typing_key_overlap_chance = self.typing_key_overlap_chance,
             typing_error_chance = self.typing_error_chance,
             typing_modifier_error_chance = self.typing_modifier_error_chance,
             typing_caps_lock_error_chance = self.typing_caps_lock_error_chance,
-            typing_error_delayed_realization_chance = self.typing_error_delayed_realization_chance,
+            typing_error_delayed_realization_chance = self.typing_error_delayed_realization_chance
         )
         if self.typing_key_overlap_chance > 0:
-            maximum_overlap_duration = self.typing_key_overlap_duration * (1 + self.typing_key_overlap_duration_variation)
+            maximum_overlap_duration = (
+                self.typing_key_overlap_duration * (1 + self.typing_key_overlap_duration_variation)
+            )
             minimum_press_duration = max(0, self.press_duration * (1 - self.press_duration_variation))
             minimum_press_interval = max(0, self.press_delay * (1 - self.press_delay_variation))
             maximum_available_overlap = max(0, minimum_press_duration - minimum_press_interval)

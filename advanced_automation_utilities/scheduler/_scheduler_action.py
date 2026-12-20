@@ -1,4 +1,3 @@
-from ..task import _ACTIVE_TASK
 from abc import ABC, abstractmethod
 import threading
 
@@ -21,18 +20,10 @@ class _SchedulerAction(ABC):
             target = target, args = arguments, daemon = True, name = f"scheduler_thread_{id(task)}"
         )
         with tasks_lock:
-            task._thread = thread
+            task._attach_thread(thread)
             tasks.add(task)
         thread.start()
         return task
-
-    @staticmethod
-    def _execute_callback(task):
-        token = _ACTIVE_TASK.set(task)
-        try:
-            if task._function is None: raise RuntimeError("A scheduled task must have a function.")
-            task._result = task._function()
-        finally: _ACTIVE_TASK.reset(token)
 
     @staticmethod
     def _finish_task(task, tasks, tasks_lock):

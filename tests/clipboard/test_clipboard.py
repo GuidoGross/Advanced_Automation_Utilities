@@ -80,21 +80,14 @@ def test_clipboard_snapshot_can_be_restored(fake_clipboard):
     Clipboard().set(snapshot)
     assert fake_clipboard.data == {"custom/example": b"data"}
 
-def test_clipboard_snapshot_validation_and_restore_errors(monkeypatch):
+def test_clipboard_snapshot_restore_and_errors(monkeypatch):
     restored = []
     monkeypatch.setattr(_set_module, "_set_clipboard_formats", restored.append)
-    with pytest.raises(TypeError, match = "tuple"): _ClipboardSnapshot([("plain_text", b"text")])
-    with pytest.raises(TypeError, match = "tuple"): _ClipboardSnapshot((("plain_text",),))
-    with pytest.raises(TypeError, match = "format_name"): _ClipboardSnapshot((("", b"text"),))
-    with pytest.raises(TypeError, match = "bytes"): _ClipboardSnapshot((("plain_text", "text"),))
-    with pytest.raises(TypeError, match = "bytes"): _ClipboardSnapshot((("plain_text", b""),))
-    with pytest.raises(ValueError, match = "unique"):
-        _ClipboardSnapshot((("plain_text", b"one"), ("plain_text", b"two")))
     snapshot = _ClipboardSnapshot((("plain_text", b"text"),))
     with pytest.raises(ValueError, match = "cannot have a format"):
-        _set_module._SetContent(snapshot, "plain_text").execute()
+        _set_module._SetContent(snapshot, "plain_text")
     with pytest.raises(ValueError, match = "no restorable formats"):
-        _set_module._SetContent(_ClipboardSnapshot(()), None).execute()
+        _set_module._SetContent(_ClipboardSnapshot(()), None)
     _set_module._SetContent(snapshot, None).execute()
     assert restored == [(("plain_text", b"text"),)]
 

@@ -6,7 +6,7 @@ import time
 class _Cancel(_SchedulerAction):
     def __init__(self, tasks, tasks_lock, wait = False, timeout = None):
         super().__init__(tasks = tasks, tasks_lock = tasks_lock)
-        if timeout is not None: _validate_between_range(timeout = timeout)
+        _validate_between_range(timeout = timeout)
         self.wait = wait
         self.timeout = timeout
 

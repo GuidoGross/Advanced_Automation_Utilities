@@ -10,6 +10,15 @@ _SCAN_CODE = 0x0008
 _SHIFT_VIRTUAL_KEY = 0x10
 _CONTROL_VIRTUAL_KEY = 0x11
 _ALT_VIRTUAL_KEY = 0x12
+_CAPS_LOCK_VIRTUAL_KEY = 0x14
+_SHIFT_MODIFIER = 1
+_CONTROL_MODIFIER = 2
+_ALT_MODIFIER = 4
+_MODIFIER_VIRTUAL_KEYS = {
+    _SHIFT_MODIFIER: _SHIFT_VIRTUAL_KEY,
+    _CONTROL_MODIFIER: _CONTROL_VIRTUAL_KEY,
+    _ALT_MODIFIER: _ALT_VIRTUAL_KEY
+}
 _UNICODE = 0x0004
 _KEY_PRESSED = 0x8000
 _INJECTED = 0x10
@@ -17,7 +26,9 @@ _WINDOW_MESSAGE_KEY_DOWN = 0x0100
 _WINDOW_MESSAGE_SYSTEM_KEY_DOWN = 0x0104
 _WINDOW_MESSAGE_KEY_UP = 0x0101
 _WINDOW_MESSAGE_SYSTEM_KEY_UP = 0x0105
+_WINDOW_MESSAGE_QUIT = 0x0012
 _WINDOWS_HOOK_KEYBOARD_LOW_LEVEL = 13
+_KEY_TOGGLED = 0x0001
 _VIRTUAL_KEY_CODES = {
     "backspace":         0x08, "tab":               0x09, "clear":             0x0C,
     "enter":             0x0D, "shift":             0x10, "ctrl":              0x11,
@@ -57,7 +68,7 @@ _VIRTUAL_KEY_CODES = {
     "browser_forward":   0xA7, "browser_refresh":   0xA8, "browser_stop":      0xA9,
     "browser_search":    0xAA, "browser_favorites": 0xAB, "browser_home":      0xAC,
     "volume_mute":       0xAD, "volume_down":       0xAE, "volume_up":         0xAF,
-    "media_next":        0xB0, "media_prev":        0xB1, "media_stop":        0xB2,
+    "media_next":        0xB0, "media_previous":    0xB1, "media_stop":        0xB2,
     "media_play_pause":  0xB3, "semicolon":         0xBA, "equals":            0xBB,
     "comma":             0xBC, "minus":             0xBD, "period":            0xBE,
     "slash":             0xBF, "backtick":          0xC0, "left_bracket":      0xDB,
@@ -69,26 +80,15 @@ _VIRTUAL_KEY_CODES = {
 _user32 = ctypes.WinDLL("user32", use_last_error = True)
 _key_states = {}
 
-if hasattr(_user32, "VkKeyScanW"):
-    _user32.VkKeyScanW.argtypes = [ctypes.c_wchar]
-    _user32.VkKeyScanW.restype = ctypes.c_short
-if hasattr(_user32, "GetAsyncKeyState"):
-    _user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
-    _user32.GetAsyncKeyState.restype = ctypes.c_short
+_user32.VkKeyScanW.argtypes = [ctypes.c_wchar]
+_user32.VkKeyScanW.restype = ctypes.c_short
+_user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+_user32.GetAsyncKeyState.restype = ctypes.c_short
 
 def _get_virtual_key_code(key):
     if isinstance(key, tuple): return key
-    key_lower = key.lower()
-    if key_lower in _VIRTUAL_KEY_CODES: return _VIRTUAL_KEY_CODES[key_lower], 0
-    if len(key) == 1:
-        if ord(key) > 0xFFFF: return None
-        virtual_key = _user32.VkKeyScanW(key)
-        if virtual_key == -1: return None
-        return virtual_key & 0xFF, virtual_key >> 8
-    return None
-
-def _get_character_key_code(character):
-    if ord(character) > 0xFFFF: return None
-    virtual_key = _user32.VkKeyScanW(character)
-    if virtual_key == -1: return None
+    if key.lower() in _VIRTUAL_KEY_CODES: return _VIRTUAL_KEY_CODES[key.lower()], 0
+    virtual_key = _user32.VkKeyScanW(key) if len(key) == 1 and ord(key) <= 0xFFFF else -1
+    if virtual_key == -1:
+        raise KeyError(f"The \"{key}\" key is not valid or supported.")
     return virtual_key & 0xFF, virtual_key >> 8

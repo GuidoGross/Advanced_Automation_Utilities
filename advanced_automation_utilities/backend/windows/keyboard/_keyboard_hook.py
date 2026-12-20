@@ -36,25 +36,20 @@ class _KeyboardHookStruct(ctypes.Structure):
     ]
 
 def _block_key(key):
-    virtual_key_result = _keyboard_utilities._get_virtual_key_code(key)
-    if virtual_key_result:
-        virtual_key_code, _ = virtual_key_result
-        _blocked_keys.add(virtual_key_code)
-        _ensure_hook()
+    virtual_key_code, _ = _keyboard_utilities._get_virtual_key_code(key)
+    _blocked_keys.add(virtual_key_code)
+    _ensure_hook()
 
 def _unblock_key(key):
-    virtual_key_result = _keyboard_utilities._get_virtual_key_code(key)
-    if virtual_key_result:
-        virtual_key_code, _ = virtual_key_result
-        if virtual_key_code in _blocked_keys: _blocked_keys.remove(virtual_key_code)
+    virtual_key_code, _ = _keyboard_utilities._get_virtual_key_code(key)
+    _blocked_keys.discard(virtual_key_code)
     _unhook_if_idle()
 
 def _is_pressed(key):
-    virtual_key_result = _keyboard_utilities._get_virtual_key_code(key)
-    if not virtual_key_result: return False
-    virtual_key_code, _ = virtual_key_result
+    virtual_key_code, _ = _keyboard_utilities._get_virtual_key_code(key)
     if _key_states.get(virtual_key_code, False): return True
-    return (_keyboard_utilities._user32.GetAsyncKeyState(virtual_key_code) & _keyboard_utilities._KEY_PRESSED) != 0
+    key_state = _keyboard_utilities._user32.GetAsyncKeyState(virtual_key_code)
+    return (key_state & _keyboard_utilities._KEY_PRESSED) != 0
 
 def _ensure_hook():
     global _hook_thread
@@ -75,11 +70,16 @@ def _hook_worker():
             virtual_key = hook_struct.virtual_key_code
             flags = hook_struct.flags
             is_injected = (flags & _keyboard_utilities._INJECTED) != 0
-            if window_message in (_keyboard_utilities._WINDOW_MESSAGE_KEY_DOWN, _keyboard_utilities._WINDOW_MESSAGE_SYSTEM_KEY_DOWN):
+            if window_message in (
+                _keyboard_utilities._WINDOW_MESSAGE_KEY_DOWN,
+                _keyboard_utilities._WINDOW_MESSAGE_SYSTEM_KEY_DOWN
+            ):
                 _key_states[virtual_key] = True
                 if _kill_switch._handle_key_down(virtual_key, _key_states, user32): return 1
-            elif window_message in (_keyboard_utilities._WINDOW_MESSAGE_KEY_UP, _keyboard_utilities._WINDOW_MESSAGE_SYSTEM_KEY_UP):
-                _key_states[virtual_key] = False
+            elif window_message in (
+                _keyboard_utilities._WINDOW_MESSAGE_KEY_UP,
+                _keyboard_utilities._WINDOW_MESSAGE_SYSTEM_KEY_UP
+            ): _key_states[virtual_key] = False
             if virtual_key in _blocked_keys and not is_injected: return 1
         return user32.CallNextHookEx(_hook_id, hook_code, window_message, hook_data)
 
@@ -101,7 +101,9 @@ def _unhook_if_idle():
     if not _blocked_keys and not _kill_switch._is_enabled() and _hook_id:
         user32.UnhookWindowsHookEx(_hook_id)
         if _hook_thread and _hook_thread.is_alive():
-            user32.PostThreadMessageW(_hook_thread.native_id, 0x0012, 0, 0)
+            user32.PostThreadMessageW(
+                _hook_thread.native_id, _keyboard_utilities._WINDOW_MESSAGE_QUIT, 0, 0
+            )
             _hook_thread.join(timeout = 0.5)
             _hook_thread = None
         _hook_id = None

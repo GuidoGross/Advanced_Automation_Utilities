@@ -1,23 +1,32 @@
-from types import SimpleNamespace
 import advanced_automation_utilities.backend.windows.process._process as process_backend
 import advanced_automation_utilities.backend.windows.file._file as file_backend
+from types import SimpleNamespace
 import pytest
 
+class _NoSuchProcess(Exception): pass
+
+class _AccessDenied(Exception): pass
+
 class _Process:
-    def __init__(self, name = None, error = None, pid = 1):
-        self.name = name
-        self.error = error
-        self.pid = pid
-        self.calls = []
+    def __init__(self, name, pid = 1, kill_error = None):
+        self.info = {"name": name, "pid": pid}
+        self.kill_error = kill_error
+        self.was_killed = False
 
-    @property
-    def info(self):
-        if self.error is not None: raise self.error
-        return {"name": self.name, "pid": self.pid}
+    def kill(self):
+        if self.kill_error is not None: raise self.kill_error
+        self.was_killed = True
 
-    def kill(self): self.calls.append("kill")
-
-    def terminate(self): self.calls.append("terminate")
+@pytest.fixture
+def fake_processes(monkeypatch):
+    processes = []
+    fake_psutil = SimpleNamespace(
+        NoSuchProcess = _NoSuchProcess,
+        AccessDenied = _AccessDenied,
+        process_iter = lambda _attributes: processes
+    )
+    monkeypatch.setattr(process_backend, "psutil", fake_psutil)
+    return processes
 
 def test_process_backend_starts_executables_with_their_parent_as_working_directory(monkeypatch):
     launches = []
@@ -70,89 +79,38 @@ def test_process_backend_rejects_invalid_or_missing_process_paths(tmp_path):
     with pytest.raises(FileNotFoundError, match = "could not be found"):
         process_backend._start_process(str(tmp_path / "missing.exe"))
 
-def test_process_backend_kills_matching_processes_with_force_and_graceful_modes(monkeypatch):
-    class ZombieProcess(Exception): pass
+def test_process_backend_kills_only_matching_processes(fake_processes):
+    matching, other = _Process("NOTEPAD.EXE"), _Process("other.exe")
+    fake_processes[:] = [_Process(None), matching, other]
+    process_backend._kill_process("notepad.exe")
+    assert matching.was_killed is True
+    assert other.was_killed is False
 
-    processes = []
-    fake_psutil = SimpleNamespace(
-        NoSuchProcess = type("NoSuchProcess", (Exception,), {}),
-        AccessDenied = type("AccessDenied", (Exception,), {}),
-        ZombieProcess = ZombieProcess,
-        process_iter = lambda attributes: processes
-    )
-    monkeypatch.setattr(process_backend, "psutil", fake_psutil)
-    matching = _Process("NOTEPAD.EXE")
-    matching.calls.clear()
-    processes[:] = [_Process(error = ZombieProcess()), matching, _Process("else-after-match.exe")]
-    process_backend._kill_process("notepad.exe", force = True)
-    process_backend._kill_process("notepad.exe", force = False)
-    assert matching.calls == ["kill", "terminate"]
+def test_process_backend_ignores_processes_that_end_before_being_killed(fake_processes):
+    fake_processes[:] = [_Process("notepad.exe", kill_error = _NoSuchProcess())]
+    process_backend._kill_process("notepad.exe")
 
-def test_process_backend_reports_running_and_not_running_processes(monkeypatch):
-    class NoSuchProcess(Exception): pass
+def test_process_backend_reports_denied_processes_after_killing_the_rest(fake_processes):
+    allowed = _Process("notepad.exe", 2)
+    fake_processes[:] = [_Process("notepad.exe", 1, _AccessDenied()), allowed]
+    with pytest.raises(PermissionError, match = r"\[1\]"): process_backend._kill_process("notepad.exe")
+    assert allowed.was_killed is True
 
-    class AccessDenied(Exception): pass
-
-    processes = []
-    fake_psutil = SimpleNamespace(
-        NoSuchProcess = NoSuchProcess,
-        AccessDenied = AccessDenied,
-        ZombieProcess = type("ZombieProcess", (Exception,), {}),
-        process_iter = lambda attributes: processes
-    )
-    monkeypatch.setattr(process_backend, "psutil", fake_psutil)
-    processes[:] = [_Process(None), _Process("else.exe"), _Process(error = NoSuchProcess()), _Process("NOTEPAD.EXE")]
+def test_process_backend_reports_running_and_not_running_processes(fake_processes):
+    fake_processes[:] = [_Process(None), _Process("other.exe"), _Process("NOTEPAD.EXE")]
     assert process_backend._is_process_running("notepad.exe") is True
-    processes[:] = [_Process(None), _Process("else.exe"), _Process(error = AccessDenied())]
-    assert process_backend._is_process_running("notepad.exe") is False
+    assert process_backend._is_process_running("missing.exe") is False
 
-def test_process_backend_returns_one_or_multiple_matching_process_ids(monkeypatch):
-    processes = []
-    fake_psutil = SimpleNamespace(
-        NoSuchProcess = type("NoSuchProcess", (Exception,), {}),
-        AccessDenied = type("AccessDenied", (Exception,), {}),
-        ZombieProcess = type("ZombieProcess", (Exception,), {}),
-        process_iter = lambda _attributes: processes
-    )
-    monkeypatch.setattr(process_backend, "psutil", fake_psutil)
-    processes[:] = [_Process("NOTEPAD.EXE", pid = 4_321)]
-    assert process_backend._get_process_id("notepad.exe") == 4_321
-    processes[:] = [
-        _Process("notepad.exe", pid = 4_321),
-        _Process("NOTEPAD.EXE", pid = 8_765),
-        _Process("other.exe", pid = 9_876)
+@pytest.mark.parametrize(
+    "process_name, expected_result",
+    [("other.exe", 9_876), ("notepad.exe", [4_321, 8_765]), ("missing.exe", None)],
+    ids = ["one", "multiple", "none"]
+)
+def test_process_backend_returns_matching_process_ids(process_name, expected_result, fake_processes):
+    fake_processes[:] = [
+        _Process(None),
+        _Process("notepad.exe", 4_321),
+        _Process("NOTEPAD.EXE", 8_765),
+        _Process("other.exe", 9_876)
     ]
-    assert process_backend._get_process_id("notepad.exe") == [4_321, 8_765]
-
-def test_process_backend_returns_none_when_process_is_not_running(monkeypatch):
-    processes = [_Process(None), _Process("other.exe")]
-    fake_psutil = SimpleNamespace(
-        NoSuchProcess = type("NoSuchProcess", (Exception,), {}),
-        AccessDenied = type("AccessDenied", (Exception,), {}),
-        ZombieProcess = type("ZombieProcess", (Exception,), {}),
-        process_iter = lambda _attributes: processes
-    )
-    monkeypatch.setattr(process_backend, "psutil", fake_psutil)
-    assert process_backend._get_process_id("notepad.exe") is None
-
-def test_process_backend_skips_unavailable_processes_when_getting_ids(monkeypatch):
-    class NoSuchProcess(Exception): pass
-
-    class AccessDenied(Exception): pass
-
-    class ZombieProcess(Exception): pass
-
-    processes = [
-        _Process(error = NoSuchProcess()),
-        _Process(error = AccessDenied()),
-        _Process(error = ZombieProcess()),
-        _Process("notepad.exe", pid = 4_321)
-    ]
-    fake_psutil = SimpleNamespace(
-        NoSuchProcess = NoSuchProcess,
-        AccessDenied = AccessDenied,
-        ZombieProcess = ZombieProcess,
-        process_iter = lambda _attributes: processes
-    )
-    monkeypatch.setattr(process_backend, "psutil", fake_psutil)
-    assert process_backend._get_process_id("notepad.exe") == 4_321
+    assert process_backend._get_process_id(process_name) == expected_result

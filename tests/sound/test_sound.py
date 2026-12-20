@@ -40,7 +40,9 @@ def fake_sound(monkeypatch):
 
 def test_sound_facade_delegates_to_actions(monkeypatch):
     recorded_calls = []
-    for action_attribute, action_name in (("_PlaySystemSound", "system-sound"), ("_PlayAudio", "audio"), ("_Speak", "speak")):
+    for action_attribute, action_name in (
+        ("_PlaySystemSound", "system-sound"), ("_PlayAudio", "audio"), ("_Speak", "speak")
+    ):
         monkeypatch.setattr(
             sound_module,
             action_attribute,

@@ -1,5 +1,5 @@
 from ._screen_action import _ScreenAction
-from .._utilities import _validate_between_range, _validate_region
+from .._utilities import _validate_region, _validate_between_range
 lazy import mss
 
 class _IsOnScreen(_ScreenAction):
@@ -8,20 +8,14 @@ class _IsOnScreen(_ScreenAction):
         self.y = y
         self.region = region
         self.monitor_index = monitor_index
+        _validate_region(self.region)
+        _validate_between_range(monitor_index = self.monitor_index)
 
     def execute(self):
-        if self.region is not None: _validate_region(self.region)
-        _validate_between_range(monitor_index = self.monitor_index)
-        with mss.MSS() as screen_capture_tool:
-            monitor = screen_capture_tool.monitors[self.monitor_index]
-            if self.region is not None:
-                left = monitor["left"] + self.region[0]
-                top = monitor["top"] + self.region[1]
-                width = self.region[2] - self.region[0]
-                height = self.region[3] - self.region[1]
-            else:
-                left = monitor["left"]
-                top = monitor["top"]
-                width = monitor["width"]
-                height = monitor["height"]
-        return left <= self.x < left + width and top <= self.y < top + height
+        left, top, right, bottom = self.region or self._get_monitor_bounds()
+        return left <= self.x < right and top <= self.y < bottom
+
+    def _get_monitor_bounds(self):
+        with mss.MSS() as screen_capture_tool: monitor = screen_capture_tool.monitors[self.monitor_index]
+        left, top = monitor["left"], monitor["top"]
+        return left, top, left + monitor["width"], top + monitor["height"]

@@ -7,7 +7,4 @@ class _HoldClick(_BaseClick):
     def execute(self):
         self._move_if_needed()
         _mouse_down(self.button)
-        click_duration = self.physics.click_duration
-        if self.physics.click_duration_variation > 0:
-            click_duration = _apply_variation(click_duration, self.physics.click_duration_variation)
-        Timing().wait(click_duration)
+        Timing().wait(_apply_variation(self.physics.click_duration, self.physics.click_duration_variation))

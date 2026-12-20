@@ -29,7 +29,7 @@ class FakeScreen:
         class MockResult: lines = []
         return MockResult()
 
-    def locate_image(self, image_path, confidence, match_limit, region, monitor_index, highlight_matches):
+    def locate_image(self, image_path, region, monitor_index, confidence, match_limit, highlight_matches):
         return self.mock_image_location
 
     def get_pixel_color(self, x, y):
@@ -50,7 +50,12 @@ def fake_screen(monkeypatch):
 
 def test_screen_facade_delegates_to_actions(monkeypatch):
     recorded_calls = []
-    for action_attribute, action_name in (("_TakeScreenshot", "screenshot"), ("_LocateImage", "image"), ("_ReadText", "read"), ("_LocateText", "text")):
+    for action_attribute, action_name in (
+        ("_TakeScreenshot", "screenshot"),
+        ("_LocateImage", "image"),
+        ("_ReadText", "read"),
+        ("_LocateText", "text")
+    ):
         monkeypatch.setattr(
             screen_module,
             action_attribute,
@@ -115,8 +120,9 @@ def test_screen_pixel_and_on_screen_methods(monkeypatch):
     assert screen.pixel_matches_color(1, 2, "#0a141e") is True
     assert screen.on_screen(100, 200, monitor_index = 1) is True
     assert screen.on_screen(150, 250, monitor_index = 1) is False
-    assert screen.on_screen(110, 220, region = (10, 20, 30, 40), monitor_index = 1) is True
-    assert screen.on_screen(130, 220, region = (10, 20, 30, 40), monitor_index = 1) is False
+    assert screen.on_screen(10, 20, region = (10, 20, 30, 40), monitor_index = 1) is True
+    assert screen.on_screen(30, 20, region = (10, 20, 30, 40), monitor_index = 1) is False
+    assert screen.on_screen(110, 220, region = (10, 20, 30, 40), monitor_index = 1) is False
 
 @given(
     red = strategies.integers(0, 255),
@@ -253,7 +259,7 @@ def test_locate_image_delegates_with_every_argument(tmp_path, monkeypatch):
         monitor_index = 1,
         highlight_matches = True
     ).execute()
-    assert captured_calls["arguments"] == (str(dummy_image_path), 0.8, 3, (0, 0, 10, 10), 1, True)
+    assert captured_calls["arguments"] == (str(dummy_image_path), (0, 0, 10, 10), 1, 0.8, 3, True)
     assert _LocateImage(str(dummy_image_path)).match_limit == 1
 
 def test_locate_image_rejects_a_missing_file(tmp_path):
@@ -270,8 +276,8 @@ def test_locate_image_rejects_confidence_outside_zero_one(confidence, tmp_path):
     dummy_image_path.write_bytes(b"\x00")
     with pytest.raises(ValueError): _LocateImage(str(dummy_image_path), confidence = confidence)
 
-@given(match_limit = strategies.integers(max_value = -1))
-def test_locate_image_rejects_a_negative_match_limit(match_limit, tmp_path):
+@given(match_limit = strategies.integers(max_value = 0))
+def test_locate_image_rejects_a_match_limit_below_one(match_limit, tmp_path):
     dummy_image_path = tmp_path / "dummy_image.png"
     dummy_image_path.write_bytes(b"\x00")
     with pytest.raises(ValueError): _LocateImage(str(dummy_image_path), match_limit = match_limit)
@@ -292,7 +298,7 @@ def test_locate_text_handles_all_strings(text, fake_screen):
     if not text.strip():
         with pytest.raises(ValueError): _locate_text._LocateText(text, exact_match = False).execute()
     else:
-        coordinates = _locate_text._LocateText(text, exact_match = False, match_limit = 0).execute()
+        coordinates = _locate_text._LocateText(text, exact_match = False, match_limit = None).execute()
         assert coordinates == []
 
 def test_locate_text_matches_a_distinct_word_not_a_substring_of_its_neighbor(monkeypatch):
@@ -360,7 +366,7 @@ def test_locate_text_returns_multiple_matches_up_to_match_limit(monkeypatch):
     monkeypatch.setattr(locate_text_module, "_highlight_rectangles", highlighted_rectangles.extend)
     all_matches = [(25, 20), (65, 50), (105, 80)]
     assert locate_text_module._LocateText("target").execute() == (25, 20)
-    assert locate_text_module._LocateText("target", match_limit = 0).execute() == all_matches
+    assert locate_text_module._LocateText("target", match_limit = None).execute() == all_matches
     assert locate_text_module._LocateText("target", match_limit = 2).execute() == [(25, 20), (65, 50)]
     assert locate_text_module._LocateText(
         "target", match_limit = 2, highlight_matches = True
@@ -383,7 +389,7 @@ def test_locate_text_line_and_word_filtering(monkeypatch):
         )
     )
     monkeypatch.setattr(locate_text_module, "_adjust_coordinates_for_region", lambda x, y, *args: (x, y))
-    assert locate_text_module._LocateText("target", match_limit = 0).execute() == [(4, 5.5)]
+    assert locate_text_module._LocateText("target", match_limit = None).execute() == [(4, 5.5)]
     exact_mismatch_line = SimpleNamespace(text = "almost", words = [])
     exact_match_line = SimpleNamespace(
         text = "Exact", words = [SimpleNamespace(text = "different", bounding_rect = bounding_box)]
@@ -394,7 +400,7 @@ def test_locate_text_line_and_word_filtering(monkeypatch):
         lambda *args: SimpleNamespace(lines = [exact_mismatch_line, exact_match_line])
     )
     assert locate_text_module._LocateText(
-        "Exact", match_limit = 0, exact_match = True
+        "Exact", match_limit = None, exact_match = True
     ).execute() == [(4, 5.5)]
 
 def test_locate_text_highlights_all_matches_and_returns_the_first(monkeypatch):
@@ -420,7 +426,7 @@ def test_locate_text_highlights_all_matches_and_returns_the_first(monkeypatch):
     )
     monkeypatch.setattr(locate_text_module, "_highlight_rectangles", highlighted_rectangles.extend)
     coordinates = locate_text_module._LocateText(
-        "target", match_limit = 0, highlight_matches = True
+        "target", match_limit = None, highlight_matches = True
     ).execute()
     assert coordinates == [(25, 20), (80, 50)]
     assert highlighted_rectangles == [(10, 10, 40, 30), (50, 40, 110, 60)]
@@ -432,12 +438,12 @@ def test_locate_text_with_highlighting_returns_none_when_no_match_exists(monkeyp
     )
     monkeypatch.setattr(locate_text_module, "_highlight_rectangles", highlighted_rectangles.extend)
     assert locate_text_module._LocateText(
-        "missing", match_limit = 0, highlight_matches = True
+        "missing", match_limit = None, highlight_matches = True
     ).execute() == []
     assert highlighted_rectangles == []
 
-@given(match_limit = strategies.integers(max_value = -1))
-def test_locate_text_rejects_a_negative_match_limit(match_limit):
+@given(match_limit = strategies.integers(max_value = 0))
+def test_locate_text_rejects_a_match_limit_below_one(match_limit):
     with pytest.raises(ValueError): locate_text_module._LocateText("target", match_limit = match_limit)
 
 @given(text = strategies.just(""))

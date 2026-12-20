@@ -6,13 +6,13 @@ from ....exceptions import WindowNotFoundError
 from ctypes import wintypes
 import ctypes
 
-_WM_CLOSE = 0x0010
-_HWND_TOP = 0
-_SWP_NOSIZE = 0x0001
-_SWP_NOMOVE = 0x0002
-_SW_MINIMIZE = 6
-_SW_MAXIMIZE = 3
-_SW_RESTORE = 9
+_WINDOW_MESSAGE_CLOSE = 0x0010
+_INSERT_AT_TOP = 0
+_KEEP_WINDOW_SIZE = 0x0001
+_KEEP_WINDOW_POSITION = 0x0002
+_MINIMIZE_WINDOW = 6
+_MAXIMIZE_WINDOW = 3
+_RESTORE_WINDOW = 9
 _ENUM_WINDOWS_CALLBACK = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
 _user32 = ctypes.WinDLL("user32", use_last_error = True)
@@ -65,35 +65,37 @@ def _find_window(title):
 
 def _activate_window(title):
     window_handle = _find_window(title)
-    if _user32.IsIconic(window_handle): _user32.ShowWindow(window_handle, _SW_RESTORE)
+    if _user32.IsIconic(window_handle): _user32.ShowWindow(window_handle, _RESTORE_WINDOW)
     if not _user32.SetForegroundWindow(window_handle):
         raise OSError(f"Could not activate the window with title \"{title}\".")
 
 def _minimize_window(title):
     window_handle = _find_window(title)
-    _user32.ShowWindow(window_handle, _SW_MINIMIZE)
+    _user32.ShowWindow(window_handle, _MINIMIZE_WINDOW)
 
 def _maximize_window(title):
     window_handle = _find_window(title)
-    _user32.ShowWindow(window_handle, _SW_MAXIMIZE)
+    _user32.ShowWindow(window_handle, _MAXIMIZE_WINDOW)
 
 def _restore_window(title):
     window_handle = _find_window(title)
-    _user32.ShowWindow(window_handle, _SW_RESTORE)
+    _user32.ShowWindow(window_handle, _RESTORE_WINDOW)
 
 def _resize_window(title, width, height):
     _ensure_dpi_aware()
     window_handle = _find_window(title)
-    if not _user32.SetWindowPos(window_handle, _HWND_TOP, 0, 0, int(width), int(height), _SWP_NOMOVE):
+    if not _user32.SetWindowPos(
+        window_handle, _INSERT_AT_TOP, 0, 0, int(width), int(height), _KEEP_WINDOW_POSITION
+    ):
         raise OSError(f"Could not resize the window with title \"{title}\".")
 
 def _move_window(title, x, y):
     _ensure_dpi_aware()
     window_handle = _find_window(title)
-    if not _user32.SetWindowPos(window_handle, _HWND_TOP, int(x), int(y), 0, 0, _SWP_NOSIZE):
+    if not _user32.SetWindowPos(window_handle, _INSERT_AT_TOP, int(x), int(y), 0, 0, _KEEP_WINDOW_SIZE):
         raise OSError(f"Could not move the window with title \"{title}\".")
 
 def _close_window(title):
     window_handle = _find_window(title)
-    if not _user32.PostMessageW(window_handle, _WM_CLOSE, 0, 0):
+    if not _user32.PostMessageW(window_handle, _WINDOW_MESSAGE_CLOSE, 0, 0):
         raise OSError(f"Could not close the window with title \"{title}\".")

@@ -59,19 +59,15 @@ def test_kill_process():
         selection = menu(
             title = "Confirm process termination",
             options = {
-                "1": "Request graceful closure",
-                "2": "Force close",
-                "3": "Cancel"
+                "1": "Terminate",
+                "2": "Cancel"
             }
         )
         match selection:
             case "1":
-                process.kill(process = PROCESS_NAME, force = False)
-                success_message("Requested graceful closure of Notepad processes.")
-            case "2":
-                process.kill(process = PROCESS_NAME, force = True)
-                success_message("Force-closed Notepad processes.")
-            case "3": error_message("Process termination cancelled.")
+                process.kill(PROCESS_NAME)
+                success_message("Terminated Notepad processes.")
+            case "2": error_message("Process termination cancelled.")
 
     start_stop_script(kill_process, "Close Notepad processes")
 

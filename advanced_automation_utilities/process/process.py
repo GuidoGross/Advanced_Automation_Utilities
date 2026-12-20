@@ -37,18 +37,17 @@ class Process(Controller):
         """
         return self._execute_action(_Start(executable_path = executable_path))
 
-    def kill(self, process: str, force: bool = True) -> Self:
+    def kill(self, process: str) -> Self:
         """
         **`Process().kill()`:** Terminates an active process by its name.
 
         **Description:**
 
-        Finds running processes whose names match the requested name (case-insensitively) and attempts to terminate each match.
+        Finds running processes whose names match the requested name (case-insensitively) and terminates each match without requesting a normal application close. Raises `PermissionError` if Windows denies access to any of them, after attempting to terminate the rest.
 
         **Arguments:**
 
         - **`process` (`str`)**
-        - **`force` (`bool`)**
 
         **Returns:**
 
@@ -57,18 +56,14 @@ class Process(Controller):
         **Example:**
 
         ```python
-        Process().kill(process = "notepad.exe", force = True)
+        Process().kill(process = "notepad.exe")
         ```
-
-        **Note:**
-
-        On Windows, `force = False` calls `terminate()`, which is equivalent to `kill()` and does not request a normal application close.
 
         **Warning:**
 
         A process name can match multiple instances, and unsaved work may be lost. Use `id()` to inspect matching process IDs before calling.
         """
-        return self._execute_action(_Kill(process = process, force = force))
+        return self._execute_action(_Kill(process = process))
 
     def is_running(self, process: str) -> bool:
         """

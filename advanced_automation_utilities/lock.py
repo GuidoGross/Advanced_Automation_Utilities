@@ -11,6 +11,8 @@ def lock(*targets: Union[Controller, type[Controller]]) -> Generator[None, None,
 
     Serializes sequences of operations across threads without blocking unrelated controllers. Passing a controller instance locks only that instance, while passing a concrete controller class locks all instances of that controller type. Targets are ordered deterministically to prevent deadlocks when locking multiple controllers together.
 
+    Accepts the controllers that act on the system: `Mouse`, `Keyboard`, `Sound`, `Clipboard`, `Process`, `File`, `Window`, `Power`, and `KillSwitch`. `Screen`, `Timing`, and `Scheduler` cannot be locked, because they do not perform actions that other threads could interleave with.
+
     **Arguments:**
 
     - **`*targets` (`Union[Controller, type[Controller]]`)**

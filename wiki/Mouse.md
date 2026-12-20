@@ -243,7 +243,7 @@ Sends discrete mouse wheel signals to scroll the active window.
 **Arguments:**
 
 - **`amount` (`int`):** Must be ≥ 0.
-- **`direction` (`ScrollDirection`):** Valid options: `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
+- **`direction` (`ScrollDirection`):** Valid options: `"up"`, `"down"`, `"left"`, `"right"`. Matching is case-insensitive.
 
 **Returns:**
 
@@ -263,13 +263,13 @@ Scrolls the mouse wheel continuously until a condition is met.
 
 **Description:**
 
-Executes in a loop, scrolling step by step while periodically until either the `condition_function` is met or the `amount`/`timeout` is reached.
+Scrolls step by step until either the `condition_function` is met or the `amount`/`timeout` is reached. By default, `amount` is `None` and the amount scrolled has no limit.
 
 **Arguments:**
 
 - **`condition_function` (`Callable[[], bool]`)**
-- **`amount` (`int`):** Must be ≥ 0.
-- **`direction` (`ScrollDirection`):** Valid options: `"up"`, `"down"`, `"left"`, or `"right"`. Matching is case-insensitive.
+- **`amount` (`Optional[int]`):** Must be ≥ 0.
+- **`direction` (`ScrollDirection`):** Valid options: `"up"`, `"down"`, `"left"`, `"right"`. Matching is case-insensitive.
 - **`timeout` (`Optional[float]`):** Seconds. Must be ≥ 0.
 - **`additional_wait` (`float`):** Seconds. Must be ≥ 0.
 - **`poll_interval` (`float`):** Seconds. Must be > 0.
@@ -473,7 +473,7 @@ Checks whether the pointer is within a screen or region.
 
 **Description:**
 
-Verifies that the current pointer coordinates fall inside the designated screen or region.
+Verifies that the current pointer coordinates fall inside the designated screen or region. `region` uses the same absolute coordinates as the pointer, and `monitor_index` is ignored when it is given.
 
 **Arguments:**
 

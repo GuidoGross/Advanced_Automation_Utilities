@@ -13,46 +13,39 @@ import struct
 
 _CLIPBOARD_OPEN_TIMEOUT = 0.5
 _CLIPBOARD_RETRY_INTERVAL = 0.01
-_CF_TEXT = 1
-_CF_BITMAP = 2
-_CF_METAFILEPICT = 3
-_CF_DIB = 8
-_CF_PALETTE = 9
-_CF_UNICODETEXT = 13
-_CF_ENHMETAFILE = 14
-_CF_HDROP = 15
-_CF_DIBV5 = 17
-_GMEM_MOVEABLE = 0x0002
+_ANSI_TEXT_FORMAT = 1
+_BITMAP_FORMAT = 2
+_METAFILE_PICTURE_FORMAT = 3
+_DEVICE_INDEPENDENT_BITMAP_FORMAT = 8
+_PALETTE_FORMAT = 9
+_UNICODE_TEXT_FORMAT = 13
+_ENHANCED_METAFILE_FORMAT = 14
+_FILE_DROP_FORMAT = 15
+_DEVICE_INDEPENDENT_BITMAP_V5_FORMAT = 17
+_MOVABLE_GLOBAL_MEMORY = 0x0002
+_HTML_FORMAT_NAME = "HTML Format"
+_RICH_TEXT_FORMAT_NAME = "Rich Text Format"
+_STANDARD_FORMATS = {
+    "CF_TEXT": (_ANSI_TEXT_FORMAT, "plain_text"),
+    "CF_BITMAP": (_BITMAP_FORMAT, "CF_BITMAP"),
+    "CF_METAFILEPICT": (_METAFILE_PICTURE_FORMAT, "CF_METAFILEPICT"),
+    "CF_DIB": (_DEVICE_INDEPENDENT_BITMAP_FORMAT, "image"),
+    "CF_PALETTE": (_PALETTE_FORMAT, "CF_PALETTE"),
+    "CF_UNICODETEXT": (_UNICODE_TEXT_FORMAT, "plain_text"),
+    "CF_ENHMETAFILE": (_ENHANCED_METAFILE_FORMAT, "CF_ENHMETAFILE"),
+    "CF_HDROP": (_FILE_DROP_FORMAT, "file_paths"),
+    "CF_DIBV5": (_DEVICE_INDEPENDENT_BITMAP_V5_FORMAT, "image")
+}
 _FORMAT_ALIASES = {
     "plain_text": "CF_UNICODETEXT",
-    "html_text": "HTML Format",
-    "rich_text_format": "Rich Text Format",
+    "html_text": _HTML_FORMAT_NAME,
+    "rich_text_format": _RICH_TEXT_FORMAT_NAME,
     "image": "CF_DIBV5",
     "file_paths": "CF_HDROP"
 }
-_STANDARD_FORMAT_NAMES = {
-    _CF_TEXT: "plain_text",
-    _CF_BITMAP: "CF_BITMAP",
-    _CF_METAFILEPICT: "CF_METAFILEPICT",
-    _CF_DIB: "image",
-    _CF_PALETTE: "CF_PALETTE",
-    _CF_UNICODETEXT: "plain_text",
-    _CF_ENHMETAFILE: "CF_ENHMETAFILE",
-    _CF_HDROP: "file_paths",
-    _CF_DIBV5: "image"
+_UNSUPPORTED_SNAPSHOT_FORMATS = {
+    _BITMAP_FORMAT, _METAFILE_PICTURE_FORMAT, _PALETTE_FORMAT, _ENHANCED_METAFILE_FORMAT
 }
-_SNAPSHOT_STANDARD_FORMAT_NAMES = {
-    _CF_TEXT: "CF_TEXT",
-    _CF_BITMAP: "CF_BITMAP",
-    _CF_METAFILEPICT: "CF_METAFILEPICT",
-    _CF_DIB: "CF_DIB",
-    _CF_PALETTE: "CF_PALETTE",
-    _CF_UNICODETEXT: "CF_UNICODETEXT",
-    _CF_ENHMETAFILE: "CF_ENHMETAFILE",
-    _CF_HDROP: "CF_HDROP",
-    _CF_DIBV5: "CF_DIBV5"
-}
-_UNSUPPORTED_SNAPSHOT_FORMATS = {_CF_BITMAP, _CF_METAFILEPICT, _CF_PALETTE, _CF_ENHMETAFILE}
 
 _user32 = ctypes.WinDLL("user32", use_last_error = True)
 _kernel32 = ctypes.WinDLL("kernel32", use_last_error = True)
@@ -138,8 +131,11 @@ def _get_clipboard_content(format_name = None):
     requested_format_ids = None
     if format_name is not None:
         match format_name:
-            case "plain_text": requested_format_ids = (_CF_UNICODETEXT, _CF_TEXT)
-            case "image": requested_format_ids = (_CF_DIBV5, _CF_DIB)
+            case "plain_text": requested_format_ids = (_UNICODE_TEXT_FORMAT, _ANSI_TEXT_FORMAT)
+            case "image":
+                requested_format_ids = (
+                    _DEVICE_INDEPENDENT_BITMAP_V5_FORMAT, _DEVICE_INDEPENDENT_BITMAP_FORMAT
+                )
             case _: requested_format_ids = (_clipboard_format_id(format_name),)
     _open_clipboard(None)
     try:
@@ -151,14 +147,20 @@ def _get_clipboard_content(format_name = None):
                 if data is not None:
                     return _decode_clipboard_content(format_id, data)
             return None
-        for format_id in (_CF_HDROP, _CF_DIBV5, _CF_DIB, _CF_UNICODETEXT, _CF_TEXT):
+        for format_id in (
+            _FILE_DROP_FORMAT,
+            _DEVICE_INDEPENDENT_BITMAP_V5_FORMAT,
+            _DEVICE_INDEPENDENT_BITMAP_FORMAT,
+            _UNICODE_TEXT_FORMAT,
+            _ANSI_TEXT_FORMAT
+        ):
             if format_id in format_ids:
                 data = _read_global_data(format_id)
                 if data is not None:
                     return _decode_clipboard_content(format_id, data)
         registered_formats = [
             format_id for format_id in format_ids
-            if _registered_clipboard_format_name(format_id) in {"HTML Format", "Rich Text Format"}
+            if _registered_clipboard_format_name(format_id) in {_HTML_FORMAT_NAME, _RICH_TEXT_FORMAT_NAME}
         ]
         for format_id in registered_formats:
             data = _read_global_data(format_id)
@@ -188,7 +190,7 @@ def _set_clipboard_formats(clipboard_data):
         clipboard_open = True
         if not _user32.EmptyClipboard(): raise OSError("Could not empty the Windows clipboard.")
         for format_id, data in prepared_data:
-            memory_handle = _kernel32.GlobalAlloc(_GMEM_MOVEABLE, max(1, len(data)))
+            memory_handle = _kernel32.GlobalAlloc(_MOVABLE_GLOBAL_MEMORY, max(1, len(data)))
             if not memory_handle: raise OSError("Could not allocate clipboard data memory.")
             allocated_handles.append(memory_handle)
             locked_memory = _kernel32.GlobalLock(memory_handle)
@@ -207,20 +209,23 @@ def _set_clipboard_formats(clipboard_data):
 def _clipboard_data(content, format_name):
     if format_name is None:
         if isinstance(content, str): return [("plain_text", _encode_unicode_text(content))]
-        if isinstance(content, Image.Image): return [("image", _encode_image(content, _CF_DIBV5))]
+        if isinstance(content, Image.Image):
+            return [("image", _encode_image(content, _DEVICE_INDEPENDENT_BITMAP_V5_FORMAT))]
         if isinstance(content, os.PathLike): return [("file_paths", _encode_file_paths([content]))]
-        if isinstance(content, (list, tuple)) and all(isinstance(path, (str, os.PathLike)) for path in content):
-            return [("file_paths", _encode_file_paths(content))]
+        if (
+            isinstance(content, (list, tuple))
+            and all(isinstance(path, (str, os.PathLike)) for path in content)
+        ): return [("file_paths", _encode_file_paths(content))]
         raise TypeError("Unsupported clipboard content; specify a format for raw bytes.")
     normalized_format = _FORMAT_ALIASES.get(format_name, format_name)
     if normalized_format == "CF_UNICODETEXT":
         if not isinstance(content, str):
             raise TypeError("The plain_text format requires a string.")
         return [("plain_text", _encode_unicode_text(content))]
-    if normalized_format == "HTML Format":
+    if normalized_format == _HTML_FORMAT_NAME:
         data = _encode_html(content) if isinstance(content, str) else _require_bytes(content)
         return [("html_text", data)]
-    if normalized_format == "Rich Text Format":
+    if normalized_format == _RICH_TEXT_FORMAT_NAME:
         data = content.encode("utf-8") if isinstance(content, str) else _require_bytes(content)
         return [("rich_text_format", data + (b"" if data.endswith(b"\0") else b"\0"))]
     if normalized_format in {"CF_DIB", "CF_DIBV5"}:
@@ -228,7 +233,10 @@ def _clipboard_data(content, format_name):
             raise TypeError("The image format requires a Pillow image.")
         return [("image", _encode_image(content, _clipboard_format_id(normalized_format)))]
     if normalized_format == "CF_HDROP":
-        if not isinstance(content, (list, tuple)) or not all(isinstance(path, (str, os.PathLike)) for path in content):
+        if (
+            not isinstance(content, (list, tuple))
+            or not all(isinstance(path, (str, os.PathLike)) for path in content)
+        ):
             raise TypeError("The file_paths format requires a sequence of paths.")
         return [("file_paths", _encode_file_paths(content))]
     return [(normalized_format, _require_bytes(content))]
@@ -248,35 +256,23 @@ def _clipboard_format_id(format_name):
     if not format_name or "\0" in format_name:
         raise ValueError("Clipboard format names must be non-empty and cannot contain null characters.")
     normalized_name = _FORMAT_ALIASES.get(format_name, format_name)
-    standard_format_ids = {
-        "CF_TEXT": _CF_TEXT,
-        "CF_BITMAP": _CF_BITMAP,
-        "CF_METAFILEPICT": _CF_METAFILEPICT,
-        "CF_DIB": _CF_DIB,
-        "CF_PALETTE": _CF_PALETTE,
-        "CF_UNICODETEXT": _CF_UNICODETEXT,
-        "CF_ENHMETAFILE": _CF_ENHMETAFILE,
-        "CF_HDROP": _CF_HDROP,
-        "CF_DIBV5": _CF_DIBV5,
-        "plain_text": _CF_UNICODETEXT,
-        "image": _CF_DIBV5,
-        "file_paths": _CF_HDROP
-    }
-    if normalized_name in standard_format_ids: return standard_format_ids[normalized_name]
+    if normalized_name in _STANDARD_FORMATS: return _STANDARD_FORMATS[normalized_name][0]
     format_id = _user32.RegisterClipboardFormatW(normalized_name)
     if not format_id:
         raise OSError(f"Could not register clipboard format {normalized_name}.")
     return format_id
 
 def _clipboard_format_name(format_id):
-    if format_id in _STANDARD_FORMAT_NAMES: return _STANDARD_FORMAT_NAMES[format_id]
+    for standard_format_id, public_name in _STANDARD_FORMATS.values():
+        if format_id == standard_format_id: return public_name
     registered_format_name = _registered_clipboard_format_name(format_id)
-    if registered_format_name == "HTML Format": return "html_text"
-    if registered_format_name == "Rich Text Format": return "rich_text_format"
+    if registered_format_name == _HTML_FORMAT_NAME: return "html_text"
+    if registered_format_name == _RICH_TEXT_FORMAT_NAME: return "rich_text_format"
     return registered_format_name
 
 def _snapshot_format_name(format_id):
-    if format_id in _SNAPSHOT_STANDARD_FORMAT_NAMES: return _SNAPSHOT_STANDARD_FORMAT_NAMES[format_id]
+    for standard_name, (standard_format_id, _) in _STANDARD_FORMATS.items():
+        if format_id == standard_format_id: return standard_name
     return _registered_clipboard_format_name(format_id)
 
 def _registered_clipboard_format_name(format_id):
@@ -300,17 +296,18 @@ def _read_global_data(format_id):
     finally: _kernel32.GlobalUnlock(memory_handle)
 
 def _decode_clipboard_content(format_id, data):
-    if format_id == _CF_HDROP: return _decode_file_paths(data)
-    if format_id in {_CF_DIB, _CF_DIBV5}: return _decode_image(data)
-    if format_id in {_CF_UNICODETEXT, _CF_TEXT}: return _decode_text(format_id, data)
-    name = _registered_clipboard_format_name(format_id)
-    match name:
-        case "HTML Format": return _decode_html(data)
-        case "Rich Text Format": return data.rstrip(b"\0").decode("utf-8", errors = "replace")
+    if format_id == _FILE_DROP_FORMAT: return _decode_file_paths(data)
+    if format_id in {_DEVICE_INDEPENDENT_BITMAP_FORMAT, _DEVICE_INDEPENDENT_BITMAP_V5_FORMAT}:
+        return _decode_image(data)
+    if format_id in {_UNICODE_TEXT_FORMAT, _ANSI_TEXT_FORMAT}: return _decode_text(format_id, data)
+    registered_format_name = _registered_clipboard_format_name(format_id)
+    if registered_format_name == _HTML_FORMAT_NAME: return _decode_html(data)
+    if registered_format_name == _RICH_TEXT_FORMAT_NAME:
+        return data.rstrip(b"\0").decode("utf-8", errors = "replace")
     return data
 
 def _decode_text(format_id, data):
-    if format_id == _CF_UNICODETEXT: return data.decode("utf-16-le", errors = "replace").rstrip("\0")
+    if format_id == _UNICODE_TEXT_FORMAT: return data.decode("utf-16-le", errors = "replace").rstrip("\0")
     return data.split(b"\0", 1)[0].decode("mbcs", errors = "replace")
 
 def _decode_html(data):
@@ -358,7 +355,7 @@ def _encode_html(content):
     return header + html_content + b"\0"
 
 def _encode_image(image, format_id):
-    if format_id == _CF_DIBV5:
+    if format_id == _DEVICE_INDEPENDENT_BITMAP_V5_FORMAT:
         image = image.convert("RGBA")
         width, height = image.size
         image_header = struct.pack(
@@ -389,8 +386,7 @@ def _decode_image(data):
     bitmap_header = struct.pack("<2sIHHI", b"BM", 14 + len(data), 0, 0, 14 + pixel_offset)
     try:
         with Image.open(BytesIO(bitmap_header + data)) as image: return image.convert("RGBA")
-    except OSError as error:
-        raise OSError("Could not decode the clipboard image.") from error
+    except OSError as error: raise OSError("Could not decode the clipboard image.") from error
 
 def _encode_file_paths(paths):
     path_values = [os.fspath(path) for path in paths]

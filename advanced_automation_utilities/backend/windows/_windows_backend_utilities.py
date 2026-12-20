@@ -16,6 +16,5 @@ _dpi_initialized = False
 def _ensure_dpi_aware():
     global _dpi_initialized
     if not _dpi_initialized:
-        try: _user32.SetProcessDPIAware()
-        except Exception: pass
+        _user32.SetProcessDPIAware()
         _dpi_initialized = True

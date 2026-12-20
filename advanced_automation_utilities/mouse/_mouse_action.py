@@ -6,5 +6,4 @@ class _MouseAction(ABC):
         self.physics = physics if physics else MousePhysics()
 
     @abstractmethod
-    def execute(self):
-        pass
+    def execute(self): pass

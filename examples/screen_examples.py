@@ -8,6 +8,7 @@ if parent_directory not in sys.path: sys.path.insert(0, parent_directory)
 
 from examples.examples_utilities import start_stop_script
 from advanced_automation_utilities import Screen
+from tempfile import TemporaryDirectory
 from tui_utilities import (
     set_window_title,
     maximize_window,
@@ -19,6 +20,8 @@ from tui_utilities import (
     success_message,
     error_message
 )
+
+IMAGE_REGION = (100, 100, 400, 300)
 
 def main():
     set_window_title("Screen Test")
@@ -63,9 +66,11 @@ def test_locate_image():
     def locate_image():
         screen = Screen()
         header("Locate image on screen")
-        result = screen.locate_image("", highlight_matches = True)
-        if result[0] is not None and result[1] is not None:
-            success_message(f"Image found at position ({result[0]}; {result[1]})")
+        with TemporaryDirectory() as temporary_directory:
+            image_path = os.path.join(temporary_directory, "template.png")
+            screen.take_screenshot(region = IMAGE_REGION, save_path = image_path)
+            x, y = screen.locate_image(image_path, highlight_matches = True)
+        if x is not None: success_message(f"Image found at position ({x}; {y})")
         else: error_message("Image not found")
 
     start_stop_script(locate_image, "Locate image on screen")
@@ -85,12 +90,8 @@ def test_locate_text():
         screen = Screen()
         header("Locate text on screen")
         text = "Test"
-        matches = screen.locate_text(text, highlight_matches = True)
-        if isinstance(matches, list) and matches:
-            for match_index, (x, y) in enumerate(matches, start = 1):
-                success_message(f"Match {match_index}: text \"{text}\" found at position ({x}; {y})")
-        elif isinstance(matches, tuple) and all(coordinate is not None for coordinate in matches):
-            success_message(f"Text \"{text}\" found at position ({matches[0]}; {matches[1]})")
+        x, y = screen.locate_text(text, highlight_matches = True)
+        if x is not None: success_message(f"Text \"{text}\" found at position ({x}; {y})")
         else: error_message(f"Text \"{text}\" not found")
 
     start_stop_script(locate_text, "Locate text on screen")

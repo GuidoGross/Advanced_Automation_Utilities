@@ -5,5 +5,4 @@ class _Minimize(_WindowAction):
     def __init__(self, window_title):
         self.window_title = window_title
 
-    def execute(self):
-        _minimize_window(self.window_title)
+    def execute(self): _minimize_window(self.window_title)

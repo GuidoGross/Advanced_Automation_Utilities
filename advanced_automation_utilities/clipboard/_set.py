@@ -6,12 +6,12 @@ class _SetContent(_ClipboardAction):
     def __init__(self, content, format):
         self.content = content
         self.format = format
-
-    def execute(self):
         if isinstance(self.content, _ClipboardSnapshot):
             if self.format is not None:
                 raise ValueError("A clipboard snapshot cannot have a format.")
             if not self.content._data:
                 raise ValueError("The clipboard snapshot contains no restorable formats.")
-            _set_clipboard_formats(self.content._data)
+
+    def execute(self):
+        if isinstance(self.content, _ClipboardSnapshot): _set_clipboard_formats(self.content._data)
         else: _set_clipboard_content(self.content, self.format)

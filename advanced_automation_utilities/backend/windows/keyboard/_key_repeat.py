@@ -24,11 +24,8 @@ def _repeat_key(key, key_identity, state):
                 return
 
 def _start_key_repeat(key):
-    virtual_key_result = _get_virtual_key_code(key)
-    if virtual_key_result is None: return
-    virtual_key, modifiers = virtual_key_result
-    if virtual_key in _NON_REPEATING_VIRTUAL_KEYS: return
-    key_identity = virtual_key, modifiers
+    key_identity = _get_virtual_key_code(key)
+    if key_identity[0] in _NON_REPEATING_VIRTUAL_KEYS: return
     with _active_key_repeats_lock:
         if key_identity in _active_key_repeats:
             return
@@ -41,10 +38,7 @@ def _start_key_repeat(key):
         repeat_thread.start()
 
 def _stop_key_repeat(key):
-    virtual_key_result = _get_virtual_key_code(key)
-    if virtual_key_result is None: return
-    virtual_key, modifiers = virtual_key_result
-    key_identity = virtual_key, modifiers
+    key_identity = _get_virtual_key_code(key)
     with _active_key_repeats_lock:
         state = _active_key_repeats.pop(key_identity, None)
         if state is not None: state["stop_event"].set()

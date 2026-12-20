@@ -30,8 +30,15 @@ def fake_window(monkeypatch):
     def create_operation(action):
         return lambda title, *arguments, **keyword_arguments: window._act(action, title)
 
-    for module, attribute, action in ((_activate_module, "_activate_window", "activate"), (_close_module, "_close_window", "close"), (_maximize_module, "_maximize_window", "maximize"), (_minimize_module, "_minimize_window", "minimize"), (_move_module, "_move_window", "move"), (_resize_module, "_resize_window", "resize"), (_restore_module, "_restore_window", "restore")):
-        monkeypatch.setattr(module, attribute, create_operation(action))
+    for module, attribute, action in (
+        (_activate_module, "_activate_window", "activate"),
+        (_close_module, "_close_window", "close"),
+        (_maximize_module, "_maximize_window", "maximize"),
+        (_minimize_module, "_minimize_window", "minimize"),
+        (_move_module, "_move_window", "move"),
+        (_resize_module, "_resize_window", "resize"),
+        (_restore_module, "_restore_window", "restore")
+    ): monkeypatch.setattr(module, attribute, create_operation(action))
     return window
 
 def test_window_delegates_actions(monkeypatch):
@@ -42,8 +49,15 @@ def test_window_delegates_actions(monkeypatch):
             execute = lambda: calls.append((action_name, arguments))
         )
 
-    for attribute, action_name in (("_Resize", "resize"), ("_Move", "move"), ("_Minimize", "minimize"), ("_Restore", "restore"), ("_Activate", "activate"), ("_Maximize", "maximize"), ("_Close", "close")):
-        monkeypatch.setattr(_window_module, attribute, create_action(action_name))
+    for attribute, action_name in (
+        ("_Resize", "resize"),
+        ("_Move", "move"),
+        ("_Minimize", "minimize"),
+        ("_Restore", "restore"),
+        ("_Activate", "activate"),
+        ("_Maximize", "maximize"),
+        ("_Close", "close")
+    ): monkeypatch.setattr(_window_module, attribute, create_action(action_name))
     Window().resize("title", 800, 600).move("title", 10, 20).minimize("title")
     Window().restore("title").activate("title").maximize("title").close("title")
     assert calls == [

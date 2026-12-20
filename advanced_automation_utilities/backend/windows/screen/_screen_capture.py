@@ -3,6 +3,7 @@ from .._windows_backend_utilities import _ensure_windows, _ensure_dpi_aware
 
 _ensure_windows()
 
+from pathlib import Path
 lazy import mss
 lazy import numpy
 lazy import cv2
@@ -22,9 +23,11 @@ def _take_screenshot(region = None, monitor_index = 0, save_path = None):
                 }
             screenshot = screen_capture_tool.grab(screen)
     if save_path is not None:
-        image = numpy.array(screenshot)
-        image = cv2.cvtColor(image, cv2.COLOR_BGRA2BGR)
-        cv2.imwrite(save_path, image)
+        image = cv2.cvtColor(numpy.array(screenshot), cv2.COLOR_BGRA2BGR)
+        is_encoded, encoded_image = cv2.imencode(Path(save_path).suffix, image)
+        if not is_encoded:
+            raise OSError(f"Could not encode the screenshot for \"{save_path}\".")
+        Path(save_path).write_bytes(encoded_image)
     return screenshot
 
 def _adjust_coordinates_for_region(x, y, region, monitor_index = 0):

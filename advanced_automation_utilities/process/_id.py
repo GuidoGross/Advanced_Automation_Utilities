@@ -5,5 +5,4 @@ class _GetId(_ProcessAction):
     def __init__(self, process):
         self.process = process
 
-    def execute(self):
-        return _get_process_id(self.process)
+    def execute(self): return _get_process_id(self.process)

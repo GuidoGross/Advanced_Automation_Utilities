@@ -133,7 +133,7 @@ def _get_notepad_window_title():
     previous_title = window.active_window_title
     process.start(executable_path = "notepad.exe")
     notepad_opened = Timing().wait_until(
-        condition_function=lambda: window.active_window_title not in ("", previous_title), timeout = 10
+        condition_function = lambda: window.active_window_title not in ("", previous_title), timeout = 10
     )
     if not notepad_opened: raise RuntimeError("Notepad did not become the active window.")
     _notepad_window_title = window.active_window_title

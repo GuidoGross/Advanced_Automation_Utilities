@@ -113,6 +113,7 @@ from advanced_automation_utilities.types import (
     Controller,
     Task,
     MouseButton,
+    KeyName,
     ScrollDirection,
     ColorFormat,
     PixelColor,

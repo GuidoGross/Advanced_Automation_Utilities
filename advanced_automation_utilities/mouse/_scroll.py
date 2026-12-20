@@ -1,6 +1,9 @@
 from ._mouse_action import _MouseAction
-from .._utilities import _validate_between_range, _validate_options, _apply_variation
+from .._utilities import (
+    _validate_between_range, _validate_options, _apply_variation, _MINIMUM_POSITIVE_VALUE
+)
 from ..backend.windows.mouse._mouse_input import _scroll
+from ..task import _should_stop
 from ..timing import Timing
 
 class _Scroll(_MouseAction):
@@ -11,33 +14,26 @@ class _Scroll(_MouseAction):
         _validate_between_range(scroll_amount = self.amount)
         _validate_options(self.direction, ["up", "down", "left", "right"], "scroll direction")
 
-    def execute(self):
-        timing = Timing()
+    def execute(self, stop_event = None):
         if self.amount == 0: return
         if self.physics.scroll_speed == 0 and self.physics.scroll_duration == 0:
             _scroll(self.amount, self.direction)
             return
-        step = self.physics.scroll_step
-        if self.physics.scroll_duration > 0:
-            current_duration = self.physics.scroll_duration
-            if self.physics.scroll_duration_variation > 0:
-                current_duration = _apply_variation(
-                    current_duration, self.physics.scroll_duration_variation
-                )
-            current_duration = max(1e-15, current_duration)
-            base_pause = (current_duration * step) / self.amount
-        else:
-            current_speed = self.physics.scroll_speed
-            if self.physics.scroll_speed_variation > 0:
-                current_speed = _apply_variation(current_speed, self.physics.scroll_speed_variation)
-            current_speed = max(1e-15, current_speed)
-            base_pause = step / current_speed
+        timing = Timing()
+        base_pause = self._calculate_base_pause()
         remaining = self.amount
         while remaining > 0:
-            current_step = step if remaining >= step else remaining
+            if _should_stop(stop_event): return
+            current_step = min(self.physics.scroll_step, remaining)
             _scroll(current_step, self.direction)
-            pause = base_pause
-            if self.physics.scroll_pause_variation > 0:
-                pause = _apply_variation(pause, self.physics.scroll_pause_variation)
-            timing.wait(pause)
+            timing.wait(_apply_variation(base_pause, self.physics.scroll_pause_variation))
             remaining -= current_step
+
+    def _calculate_base_pause(self):
+        if self.physics.scroll_duration > 0:
+            duration = _apply_variation(
+                self.physics.scroll_duration, self.physics.scroll_duration_variation
+            )
+            return max(_MINIMUM_POSITIVE_VALUE, duration) * self.physics.scroll_step / self.amount
+        speed = _apply_variation(self.physics.scroll_speed, self.physics.scroll_speed_variation)
+        return self.physics.scroll_step / max(_MINIMUM_POSITIVE_VALUE, speed)

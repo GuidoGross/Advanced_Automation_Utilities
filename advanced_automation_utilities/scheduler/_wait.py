@@ -6,7 +6,7 @@ import threading
 class _Wait(_SchedulerAction):
     def __init__(self, tasks, tasks_lock, timeout = None):
         super().__init__(tasks = tasks, tasks_lock = tasks_lock)
-        if timeout is not None: _validate_between_range(timeout = timeout)
+        _validate_between_range(timeout = timeout)
         self.timeout = timeout
 
     def execute(self):

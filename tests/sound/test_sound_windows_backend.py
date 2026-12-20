@@ -1,12 +1,12 @@
-import advanced_automation_utilities.backend.windows.sound._sound as sound_backend
 import advanced_automation_utilities.backend.windows.sound._play_beep_sound as play_beep_sound_backend
 import advanced_automation_utilities.backend.windows.sound._play_system_sound as play_system_sound_backend
 import advanced_automation_utilities.backend.windows.sound._play_audio as play_audio_backend
 import advanced_automation_utilities.backend.windows.sound._speak as speak_backend
 from types import SimpleNamespace
-from hypothesis import strategies, given
+from hypothesis import strategies, given, example
 import pytest
 import base64
+import re
 
 class _FakeWinMM:
     def __init__(self, open_error = False):
@@ -30,45 +30,42 @@ def test_sound_backend_uses_safe_win32_commands_and_reports_open_errors(monkeypa
         MessageBeep = lambda flag: system_sounds.append(flag)
     )
     winmm = _FakeWinMM()
-    process_calls = []
-    fake_subprocess = SimpleNamespace(
-        CREATE_NO_WINDOW = 73, run = lambda arguments, **kwargs: process_calls.append((arguments, kwargs))
-    )
     monkeypatch.setattr(play_beep_sound_backend, "winsound", winsound)
     monkeypatch.setattr(play_system_sound_backend, "winsound", winsound)
     monkeypatch.setattr(play_audio_backend, "_winmm", winmm)
-    monkeypatch.setattr(speak_backend, "subprocess", fake_subprocess)
-    sound_backend._play_beep_sound(440, 0.125)
-    sound_backend._play_system_sound("WARNING")
-    sound_backend._play_system_sound("not-a-system-sound")
-    sound_backend._play_audio("C:/music/test.wav")
-    sound_backend._speak("Ada's test")
+    play_beep_sound_backend._play_beep_sound(440, 0.125)
+    play_system_sound_backend._play_system_sound("warning")
+    play_audio_backend._play_audio("C:/music/test.wav")
     assert beeps == [(440, 125)]
-    assert system_sounds == [winsound.MB_ICONEXCLAMATION, winsound.MB_OK]
+    assert system_sounds == [winsound.MB_ICONEXCLAMATION]
     assert winmm.commands == [
         "close audio", "open \"C:/music/test.wav\" alias audio", "play audio wait", "close audio"
     ]
-    encoded = process_calls[0][0][-1]
-    decoded = base64.b64decode(encoded).decode("utf-16-le")
-    assert "Speak('Ada''s test')" in decoded
-    assert process_calls[0][1] == {"creationflags": 73}
     failing_winmm = _FakeWinMM(open_error = True)
     monkeypatch.setattr(play_audio_backend, "_winmm", failing_winmm)
     with pytest.raises(RuntimeError, match = "Could not play"):
-        sound_backend._play_audio("C:/music/unreadable.wav")
+        play_audio_backend._play_audio("C:/music/unreadable.wav")
     assert failing_winmm.commands == ["close audio", "open \"C:/music/unreadable.wav\" alias audio"]
 
 @given(spoken_text = strategies.text(min_size = 1, max_size = 200))
-def test_speak_backend_escapes_text_in_the_powershell_string_literal(spoken_text, monkeypatch):
-    captured = {}
+@example(spoken_text = "don’t stop")
+@example(spoken_text = "hi’); Get-Date; (’")
+def test_speak_backend_never_places_the_text_in_the_powershell_command(spoken_text, monkeypatch):
+    commands = []
 
-    def fake_run(arguments, **kwargs):
-        captured["encoded_command"] = arguments[arguments.index("-EncodedCommand") + 1]
+    def fake_run(arguments, **_kwargs):
+        commands.append(base64.b64decode(arguments[-1]).decode("utf-16-le"))
+        return SimpleNamespace(returncode = 0)
 
     monkeypatch.setattr(speak_backend.subprocess, "run", fake_run)
     speak_backend._speak(spoken_text)
-    decoded_command = base64.b64decode(captured["encoded_command"]).decode("utf-16-le")
-    start = decoded_command.index("Speak('") + len("Speak('")
-    end = decoded_command.rindex("')")
-    embedded_literal = decoded_command[start:end]
-    assert embedded_literal.replace("''", "'") == spoken_text
+    encoded_text = re.search(r"FromBase64String\('([A-Za-z0-9+/=]*)'\)", commands[0])
+    assert encoded_text is not None
+    assert base64.b64decode(encoded_text.group(1)).decode("utf-16-le") == spoken_text
+    assert commands[0].count("'") == 4
+
+def test_speak_backend_reports_synthesis_errors(monkeypatch):
+    monkeypatch.setattr(
+        speak_backend.subprocess, "run", lambda *_arguments, **_kwargs: SimpleNamespace(returncode = 1)
+    )
+    with pytest.raises(RuntimeError, match = "could not synthesize"): speak_backend._speak("Hello")

@@ -6,7 +6,7 @@ from advanced_automation_utilities.scheduler._once import _Once
 from advanced_automation_utilities.scheduler._every import _Every
 from advanced_automation_utilities.task import _ACTIVE_TASK
 from advanced_automation_utilities._kill_switch_event import (
-    KILL_SWITCH_EVENT, _asynchronous_raise, trigger_kill_switch
+    _KILL_SWITCH_EVENT, _asynchronous_raise, _trigger_kill_switch
 )
 from advanced_automation_utilities.exceptions import KillSwitchTriggered
 from advanced_automation_utilities.types import Controller, Task
@@ -37,6 +37,7 @@ import threading
 def test_public_type_exports_are_grouped_in_types_module():
     expected_types = {
         "MouseButton",
+        "KeyName",
         "ScrollDirection",
         "ColorFormat",
         "PixelColor",
@@ -90,8 +91,8 @@ class SchedulerStateMachine(RuleBasedStateMachine):
 
     @rule()
     def trigger_kill_switch(self):
-        trigger_kill_switch()
-        KILL_SWITCH_EVENT.clear()
+        _trigger_kill_switch()
+        _KILL_SWITCH_EVENT.clear()
 
     @invariant()
     def test_cancelled_tasks_never_stay_stuck_paused(self):
@@ -99,20 +100,20 @@ class SchedulerStateMachine(RuleBasedStateMachine):
             if task._cancelled: assert not task.is_paused
 
     def teardown(self):
-        trigger_kill_switch()
+        _trigger_kill_switch()
         try:
             self.scheduler.cancel(wait = True, timeout = 2)
             for task in self.tasks:
                 assert task._done_event.wait(timeout = 2)
                 try: task.wait()
                 except KillSwitchTriggered: pass
-        finally: KILL_SWITCH_EVENT.clear()
+        finally: _KILL_SWITCH_EVENT.clear()
 
 @pytest.fixture(autouse = True)
 def _reset_kill_switch_event():
-    KILL_SWITCH_EVENT.clear()
+    _KILL_SWITCH_EVENT.clear()
     yield
-    KILL_SWITCH_EVENT.clear()
+    _KILL_SWITCH_EVENT.clear()
 
 def test_scheduled_task_is_public_and_supports_isinstance():
     task = Scheduler().once(lambda: None)
@@ -157,8 +158,14 @@ def test_scheduler_facade_delegates_to_actions(monkeypatch):
             execute = lambda: calls.append((name, arguments, keyword_arguments)) or name
         )
 
-    for attribute, action_name in (("_Once", "once"), ("_Every", "every"), ("_Pause", "pause"), ("_Resume", "resume"), ("_Wait", "wait"), ("_Cancel", "cancel")):
-        monkeypatch.setattr(scheduler_module, attribute, make_action(action_name))
+    for attribute, action_name in (
+        ("_Once", "once"),
+        ("_Every", "every"),
+        ("_Pause", "pause"),
+        ("_Resume", "resume"),
+        ("_Wait", "wait"),
+        ("_Cancel", "cancel")
+    ): monkeypatch.setattr(scheduler_module, attribute, make_action(action_name))
     scheduler = scheduler_module.Scheduler()
     callback = lambda: None
     assert scheduler.once(callback, delay = 1) == "once"
@@ -233,9 +240,6 @@ def test_once_validation_exceptions_and_timeout():
     interrupt_task = scheduler.once(raise_keyboard_interrupt)
     with pytest.raises(KeyboardInterrupt): interrupt_task.wait(timeout = 2)
     assert interrupt_task.is_done
-    missing_fn_task = Task()
-    _Once(lambda: None, tasks = scheduler._tasks, tasks_lock = scheduler._lock)._run(missing_fn_task)
-    with pytest.raises(RuntimeError, match = "must have a function"): missing_fn_task.wait(timeout = 2)
 
 def test_cooperative_cancellation_and_pause_inside_controller_and_timing_actions(monkeypatch):
     scheduler = Scheduler()
@@ -400,7 +404,7 @@ def test_every_respects_initial_delay_validation_and_stops_on_exception():
     with pytest.raises(TypeError, match = "callable"): scheduler.every(1, cast(Any, None))
     with pytest.raises(ValueError, match = "Interval must be greater than 0"):
         scheduler.every(0, lambda: None)
-    with pytest.raises(ValueError, match = "Interval cannot be negative"):
+    with pytest.raises(ValueError, match = "Interval must be greater than 0"):
         scheduler.every(-1, lambda: None)
     with pytest.raises(ValueError, match = "Delay cannot be negative"):
         scheduler.every(1, lambda: None, delay = -1)
@@ -428,11 +432,6 @@ def test_every_respects_initial_delay_validation_and_stops_on_exception():
     with pytest.raises(ValueError, match = "boom"): failing_task.wait(timeout = 2)
     assert failing_task.is_done
     assert calls == 2
-    missing_fn_task = Task()
-    _Every(
-        0.01, lambda: None, tasks = scheduler._tasks, tasks_lock = scheduler._lock
-    )._run(missing_fn_task)
-    with pytest.raises(RuntimeError, match = "must have a function"): missing_fn_task.wait(timeout = 2)
 
 def test_every_propagates_keyboard_interrupt_through_task_wait():
     def interrupt(): raise KeyboardInterrupt
@@ -666,12 +665,9 @@ def test_scheduler_wait_uses_call_snapshot_and_raises_after_all_tasks_finish(mon
     raised_errors = []
 
     def wait_for_scheduler():
-        try:
-            scheduler.wait(timeout = 2)
-        except BaseException as error:
-            raised_errors.append(error)
-        finally:
-            scheduler_wait_finished.set()
+        try: scheduler.wait(timeout = 2)
+        except BaseException as error: raised_errors.append(error)
+        finally: scheduler_wait_finished.set()
 
     scheduler_wait_thread = threading.Thread(target = wait_for_scheduler)
     scheduler_wait_thread.start()
@@ -772,17 +768,15 @@ def test_task_and_scheduler_edge_branches():
     assert pre_cancelled_every.is_done
     paused_task = Task()
     paused_task.pause()
-    paused_task._reset_paused_duration()
+    paused_active_time = paused_task._get_active_time()
     assert paused_task._wait_with_pause(0.001, return_on_pause = True) is False
     time.sleep(0.01)
-    assert paused_task._total_paused_seconds() > 0
-    assert paused_task._consume_paused_duration() > 0
+    assert paused_task._get_active_time() == paused_active_time
     resume_timer = threading.Timer(0.02, paused_task.resume)
     resume_timer.start()
     try: assert paused_task._checkpoint() is True
     finally: resume_timer.join(timeout = 2)
-    paused_task._pause_started_at = None
-    paused_task._accumulate_active_pause_locked()
+    assert paused_task._get_active_time() < time.perf_counter()
     paused_task.cancel()
     assert paused_task._wait_with_pause(0) is False
     ready_task = Task()
@@ -860,11 +854,11 @@ def test_controller_skips_action_when_kill_switch_or_cancelled():
     class Action:
         def execute(self): ran.append(True)
 
-    KILL_SWITCH_EVENT.set()
+    _KILL_SWITCH_EVENT.set()
     try:
         assert controller._execute_action(Action()) is controller
         assert ran == []
-    finally: KILL_SWITCH_EVENT.clear()
+    finally: _KILL_SWITCH_EVENT.clear()
 
 def test_controller_skips_action_when_kill_switch_sets_while_waiting_for_lock():
     controller = _Controller1()
@@ -881,12 +875,12 @@ def test_controller_skips_action_when_kill_switch_sets_while_waiting_for_lock():
         thread.start()
         assert worker_waiting.wait(timeout = 2)
         time.sleep(0.02)
-        KILL_SWITCH_EVENT.set()
+        _KILL_SWITCH_EVENT.set()
     try:
         thread.join(timeout = 2)
         assert not thread.is_alive()
         assert ran == []
-    finally: KILL_SWITCH_EVENT.clear()
+    finally: _KILL_SWITCH_EVENT.clear()
 
 def test_lock_on_instance_allows_other_instances_but_serializes_same_instance():
     controller_1 = _Controller1()
@@ -1051,7 +1045,7 @@ def test_real_kill_switch_interrupts_a_genuinely_busy_scheduler_thread(monkeypat
         if thread_id != main_thread_id: real_asynchronous_raise(thread_id, exception_type)
 
     monkeypatch.setattr(kill_switch_module, "_asynchronous_raise", raise_on_scheduler_threads)
-    timer = threading.Timer(0.2, trigger_kill_switch)
+    timer = threading.Timer(0.2, _trigger_kill_switch)
     timer.start()
     start_time = time.perf_counter()
     try:
@@ -1066,7 +1060,7 @@ def test_trigger_kill_switch_unblocks_paused_task():
     task.pause()
     assert task.is_paused
     start_time = time.perf_counter()
-    trigger_kill_switch()
+    _trigger_kill_switch()
     try: assert task.wait(timeout = 2) is True
     except KillSwitchTriggered: pass
     assert time.perf_counter() - start_time < 1
@@ -1088,7 +1082,7 @@ def test_trigger_kill_switch_reaches_more_than_one_live_scheduler_thread(monkeyp
         if thread_id != main_thread_id: real_asynchronous_raise(thread_id, exception_type)
 
     monkeypatch.setattr(kill_switch_module, "_asynchronous_raise", raise_on_scheduler_threads)
-    timer = threading.Timer(0.1, trigger_kill_switch)
+    timer = threading.Timer(0.1, _trigger_kill_switch)
     timer.start()
     interrupted = 0
     try:
@@ -1098,72 +1092,62 @@ def test_trigger_kill_switch_reaches_more_than_one_live_scheduler_thread(monkeyp
     finally: timer.join(timeout = 2)
     assert interrupted == 2
 
-def test_trigger_kill_switch_is_idempotent_and_does_not_rescan_threads_when_set():
-    KILL_SWITCH_EVENT.set()
-    real_enumerate = threading.enumerate
-    calls = {"count": 0}
+def test_trigger_kill_switch_is_idempotent_and_does_not_cancel_tasks_again_when_set(monkeypatch):
+    class RecordingTask:
+        cancellations = 0
 
-    def spy_enumerate():
-        calls["count"] += 1
-        return real_enumerate()
+        def cancel(self): self.cancellations += 1
 
-    kill_switch_module.threading.enumerate = spy_enumerate
+    task = RecordingTask()
+    monkeypatch.setattr(task_module, "_ACTIVE_TASKS", {task})
+    _KILL_SWITCH_EVENT.set()
     try:
-        trigger_kill_switch()
-        assert calls["count"] == 0
-    finally:
-        kill_switch_module.threading.enumerate = real_enumerate
-        KILL_SWITCH_EVENT.clear()
+        _trigger_kill_switch()
+        assert task.cancellations == 0
+    finally: _KILL_SWITCH_EVENT.clear()
 
-def test_trigger_kill_switch_ignores_completed_scheduler_tasks(monkeypatch):
-    class CompletedThread:
-        ident = 200
-        name = "scheduler_thread_completed"
+def test_trigger_kill_switch_raises_only_in_live_callback_threads_outside_interruptible_waits(monkeypatch):
+    class FakeThread:
+        def __init__(self, ident, is_alive = True):
+            self.ident = ident
+            self._is_alive = is_alive
 
-        @staticmethod
-        def is_alive(): return True
+        def is_alive(self): return self._is_alive
 
-    class CompletedTask:
-        _thread = CompletedThread()
-        is_done = True
-
-        @staticmethod
-        def cancel(): pass
-
-    fake_kill_switch_event = threading.Event()
+    current_thread = FakeThread(100)
+    running_thread = FakeThread(200)
+    finished_thread = FakeThread(300, is_alive = False)
+    waiting_thread = FakeThread(400)
+    main_thread = FakeThread(500)
     recorded_calls = []
-    monkeypatch.setattr(kill_switch_module, "KILL_SWITCH_EVENT", fake_kill_switch_event)
-    monkeypatch.setattr(task_module, "_ACTIVE_TASKS", {CompletedTask()})
-    monkeypatch.setattr(kill_switch_module.threading, "get_ident", lambda: 100)
-    monkeypatch.setattr(kill_switch_module.threading, "enumerate", lambda: [CompletedThread()])
-    monkeypatch.setattr(kill_switch_module.threading, "main_thread", lambda: object())
-    monkeypatch.setattr(kill_switch_module, "_is_thread_in_interruptible_wait", lambda _: False)
+    monkeypatch.setattr(kill_switch_module, "_KILL_SWITCH_EVENT", threading.Event())
+    monkeypatch.setattr(task_module, "_ACTIVE_TASKS", set())
+    monkeypatch.setattr(
+        kill_switch_module,
+        "_CALLBACK_THREADS",
+        {current_thread, running_thread, finished_thread, waiting_thread}
+    )
+    monkeypatch.setattr(kill_switch_module.threading, "current_thread", lambda: current_thread)
+    monkeypatch.setattr(kill_switch_module.threading, "main_thread", lambda: main_thread)
+    monkeypatch.setattr(kill_switch_module, "_is_thread_in_interruptible_wait", lambda ident: ident == 400)
     monkeypatch.setattr(
         kill_switch_module, "_asynchronous_raise", lambda *arguments: recorded_calls.append(arguments)
     )
-    kill_switch_module.trigger_kill_switch()
-    assert fake_kill_switch_event.is_set()
-    assert recorded_calls == []
+    kill_switch_module._trigger_kill_switch()
+    assert sorted(recorded_calls) == [(200, KillSwitchTriggered), (500, KillSwitchTriggered)]
 
-def test_trigger_kill_switch_ignores_unrelated_alive_threads(monkeypatch):
-    class UnrelatedAliveThread:
-        ident = 200
-        name = "unrelated-background-thread"
-
-        @staticmethod
-        def is_alive(): return True
-
-    fake_kill_switch_event = threading.Event()
+def test_trigger_kill_switch_ignores_threads_that_left_their_callback(monkeypatch):
     recorded_calls = []
-    monkeypatch.setattr(kill_switch_module, "KILL_SWITCH_EVENT", fake_kill_switch_event)
-    monkeypatch.setattr(kill_switch_module.threading, "get_ident", lambda: 100)
-    monkeypatch.setattr(kill_switch_module.threading, "enumerate", lambda: [UnrelatedAliveThread()])
-    monkeypatch.setattr(kill_switch_module.threading, "main_thread", lambda: object())
+    monkeypatch.setattr(kill_switch_module, "_KILL_SWITCH_EVENT", threading.Event())
+    monkeypatch.setattr(task_module, "_ACTIVE_TASKS", set())
+    monkeypatch.setattr(kill_switch_module.threading, "main_thread", threading.current_thread)
     monkeypatch.setattr(
         kill_switch_module, "_asynchronous_raise", lambda *arguments: recorded_calls.append(arguments)
     )
-    kill_switch_module.trigger_kill_switch()
-    assert fake_kill_switch_event.is_set()
+    task = Scheduler().once(lambda: None)
+    assert task.wait(timeout = 2) is True
+    task._thread.join(timeout = 2)
+    kill_switch_module._trigger_kill_switch()
     assert recorded_calls == []
 
 def test_asynchronous_raise_with_no_thread_id_does_nothing():

@@ -5,5 +5,4 @@ class _Speak(_SoundAction):
     def __init__(self, text):
         self.text = text
 
-    def execute(self):
-        _speak(self.text)
+    def execute(self): _speak(self.text)

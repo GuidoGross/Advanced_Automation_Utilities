@@ -5,5 +5,4 @@ class _Maximize(_WindowAction):
     def __init__(self, window_title):
         self.window_title = window_title
 
-    def execute(self):
-        _maximize_window(self.window_title)
+    def execute(self): _maximize_window(self.window_title)
