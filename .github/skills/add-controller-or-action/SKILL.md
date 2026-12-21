@@ -27,7 +27,7 @@ Use an existing controller as a reference. `Power` is the simplest one. `Mouse` 
 
 5. **Example:** cover the action in `examples/{controller}_examples.py`, either in its own example or in one that uses it naturally.
 
-6. **Public names:** if you added a public type, exception, preset or function, export it, add it to the `Import` section of `README.md`, and register it in the constants at the top of `scripts/synchronize_documentation.py`. Exceptions are not registered there: document them by hand in `wiki/Exceptions.md`.
+6. **Public names:** if you added a public type, exception, preset or function, export it, add it to the `Import` section of `README.md`, and register it in the constants at the top of `scripts/synchronize_documentation.py`.
 
 7. **Validate:** follow the last section of this skill.
 

@@ -56,7 +56,7 @@ def shutdown(self, delay: int = 0) -> Self:
 | Preset | `MOUSE_NORMAL` | `Description`, `Example` |
 | Exception | `WindowNotFoundError` | `Description`, `Inherits from` |
 
-Write the docstring of a type alias or a preset as a string right after its assignment. `__post_init__` is the only special method without a docstring.
+Write the docstring of a type alias or a preset as a string right after its assignment.
 
 ## Argument clarifications
 

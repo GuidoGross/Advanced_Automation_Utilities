@@ -99,6 +99,15 @@ class MousePhysics:
     wander_distance_ratio_variation: float = 0
 
     def __post_init__(self) -> None:
+        """
+        **Description:**
+
+        Validates the field values after the instance is created. Raises a `ValueError` if `readjustment_duration_ratio` is not between 0 and 1, if `scroll_step` is less than 1, or if any other numeric field is negative.
+
+        **Returns:**
+
+        **`None`**
+        """
         _validate_between_range(
             speed = self.speed,
             minimum_speed = self.minimum_speed,

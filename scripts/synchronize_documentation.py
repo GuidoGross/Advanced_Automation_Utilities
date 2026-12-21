@@ -67,7 +67,8 @@ TYPE_ALIAS_SOURCE_TO_WIKI = {
 }
 TYPE_CLASS_SOURCE_TO_WIKI = {
     "advanced_automation_utilities/controller.py": "wiki/Types.md",
-    "advanced_automation_utilities/task.py": "wiki/Types.md"
+    "advanced_automation_utilities/task.py": "wiki/Types.md",
+    "advanced_automation_utilities/exceptions.py": "wiki/Exceptions.md"
 }
 FUNCTION_TO_WIKI = {
     "measure_time": ("wiki/Timing.md", "@measure_time"), "lock": ("wiki/Scheduler.md", "lock()")
@@ -93,7 +94,8 @@ SOURCE_FILES = [
     "advanced_automation_utilities/lock.py",
     "advanced_automation_utilities/controller.py",
     "advanced_automation_utilities/task.py",
-    "advanced_automation_utilities/types.py"
+    "advanced_automation_utilities/types.py",
+    "advanced_automation_utilities/exceptions.py"
 ]
 README_PATH = "README.md"
 CONTRIBUTING_PATH = "CONTRIBUTING.md"

@@ -23,8 +23,6 @@ To add a controller or an action, use the `add-controller-or-action` skill.
 
 ## Project conventions
 
-- Separate the thousands of integer literals with underscores: `1_000`.
-- In public annotations, use `Optional` and `Union` from `typing` instead of `|`.
 - In backend modules, call `_ensure_windows()` right after importing it and before the external imports. In examples, keep the `sys.path` setup above the project imports. Both are intentional exceptions to the import rules.
 
 ## Scripts
@@ -41,8 +39,7 @@ Use these scripts instead of doing their work by hand. Run them from the reposit
 ## Documentation
 
 - `wiki/Home.md` and `wiki/_Footer.md` are generated from `README.md`. Edit the README and run the synchronization script.
-- The entries for methods, properties, types and presets in the Wiki are generated from the docstrings. Edit the docstring and run the synchronization script.
-- `wiki/Exceptions.md` is not generated. Update it by hand when `exceptions.py` changes.
+- The entries for methods, properties, types, exceptions and presets in the Wiki are generated from the docstrings. Edit the docstring and run the synchronization script.
 
 ## Commits
 

@@ -77,6 +77,15 @@ class KeyboardPhysics:
     auto_repeat: bool = True
 
     def __post_init__(self) -> None:
+        """
+        **Description:**
+
+        Validates the field values after the instance is created. Raises a `ValueError` if a chance is not between 0 and 1, if any other numeric field is negative, or if typing key overlaps are enabled and the maximum overlap duration is zero or longer than the minimum press duration minus the minimum press interval.
+
+        **Returns:**
+
+        **`None`**
+        """
         _validate_between_range(
             press_delay = self.press_delay,
             press_delay_variation = self.press_delay_variation,
