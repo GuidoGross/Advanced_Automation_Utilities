@@ -48,14 +48,6 @@ def test_file_backend_folder_creation_can_require_existing_parents(tmp_path):
     with pytest.raises(FileNotFoundError):
         file_backend._create_file(str(file_path), folder = False, create_parents = False)
 
-def test_file_backend_deletes_symbolic_links_without_following_them(monkeypatch, tmp_path):
-    link_path = tmp_path / "link"
-    unlink_calls = []
-    monkeypatch.setattr(type(link_path), "is_symlink", lambda _path: True)
-    monkeypatch.setattr(type(link_path), "unlink", lambda path: unlink_calls.append(path))
-    file_backend._delete_file(link_path)
-    assert unlink_calls == [link_path]
-
 def test_file_backend_file_copy_move_and_destination_collisions(tmp_path):
     source_path = tmp_path / "source.txt"
     source_path.write_text("contents", encoding = "utf-8")
@@ -102,6 +94,14 @@ def test_file_backend_folder_copy_move_and_self_copy_protection(tmp_path):
     file_backend._move_file(str(source_folder), str(moved_folder))
     assert (moved_folder / "document.txt").read_text(encoding = "utf-8") == "contents"
     assert not source_folder.exists()
+
+def test_file_backend_deletes_symbolic_links_without_following_them(monkeypatch, tmp_path):
+    link_path = tmp_path / "link"
+    unlink_calls = []
+    monkeypatch.setattr(type(link_path), "is_symlink", lambda _path: True)
+    monkeypatch.setattr(type(link_path), "unlink", lambda path: unlink_calls.append(path))
+    file_backend._delete_file(link_path)
+    assert unlink_calls == [link_path]
 
 def test_file_backend_file_operations_report_missing_sources(tmp_path):
     missing_path = tmp_path / "missing.txt"

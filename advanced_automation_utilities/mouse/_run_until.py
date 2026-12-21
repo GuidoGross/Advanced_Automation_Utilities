@@ -4,8 +4,8 @@ from ..task import _get_active_time, _should_stop
 from ..backend.windows.timing._waitable_timer import _WaitableEvent
 from ..timing import Timing
 from ..timing._wait import _Wait
-from abc import abstractmethod
 from contextvars import copy_context
+from abc import abstractmethod
 import threading
 
 class _RunUntil(_MouseAction):

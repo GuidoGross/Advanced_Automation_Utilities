@@ -42,7 +42,7 @@ class Keyboard(Controller):
 
         **Description:**
 
-        Uses a low-level C hook to intercept and discard any hardware events from this key. Useful for preventing user interference during automation.
+        Uses a low-level C hook to intercept and discard any hardware events from this key. Useful for preventing user interference during automation. Generic modifiers, such as `"shift"`, `"ctrl"`, `"alt"` and `"windows"`, block the key on both sides of the keyboard.
 
         **Arguments:**
 
@@ -213,17 +213,17 @@ class Keyboard(Controller):
         """
         return self._execute_action(_Write(text = text, physics = self.physics, use_unicode = use_unicode))
 
-    def is_pressed(self, key: Union[KeyName, str]) -> bool:
+    def is_pressed(self, *keys: Union[KeyName, str]) -> bool:
         """
-        **`Keyboard().is_pressed()`:** Checks whether a physical key is currently held down.
+        **`Keyboard().is_pressed()`:** Checks whether a physical key or combination of keys is currently held down.
 
         **Description:**
 
-        Reads the hardware state, including keys pressed outside the script.
+        Reads the hardware state, including keys pressed outside the script. With several keys, returns `True` only when all of them are held down at the same time, regardless of the order in which they were pressed or of other keys held down with them. Generic modifiers, such as `"shift"`, `"ctrl"`, `"alt"` and `"windows"`, match the key on either side of the keyboard.
 
         **Arguments:**
 
-        - **`key` (`Union[KeyName, str]`)**
+        - **`*keys` (`Union[KeyName, str]`)**
 
         **Returns:**
 
@@ -232,7 +232,11 @@ class Keyboard(Controller):
         **Example:**
 
         ```python
-        is_shift_down = Keyboard().is_pressed(key = "shift")
+        is_copy_shortcut_down = Keyboard().is_pressed("ctrl", "c")
         ```
+
+        **Note:**
+
+        On keyboard layouts with an AltGr key, Windows reports AltGr as Ctrl plus right Alt, so `is_pressed("ctrl", "alt")` returns `True` while AltGr is held down.
         """
-        return self._execute_query(_IsPressed(key = key))
+        return self._execute_query(_IsPressed(*keys))

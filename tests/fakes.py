@@ -16,7 +16,12 @@ class FakeTiming:
 
 class FakeSystemUser32:
     def __init__(self):
-        self.windows = {1: ("near match", True), 2: ("wanted", True), 3: ("wanted", False), 4: ("", True)}
+        self.windows = {
+            1: ("near match", True),
+            2: ("wanted", True),
+            3: ("wanted", False),
+            4: ("", True)
+        }
         self.active_window = 2
         self.clipboard_handle = 0
         self.clipboard_data = {}

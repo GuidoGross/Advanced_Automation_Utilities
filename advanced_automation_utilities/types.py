@@ -85,6 +85,15 @@ SystemSound = Literal["info", "warning", "error", "question", "ok"]
 Values accepted by `Sound.play_system_sound()`. Matching is case-insensitive.
 """
 
+ProcessPriority = Literal["idle", "below_normal", "normal", "above_normal", "high", "realtime"]
+"""
+**`ProcessPriority`:** Identifies a Windows process priority class.
+
+**Description:**
+
+Values accepted by `Process.set_priority()` and returned by `Process.priority()`, from lowest to highest: `"idle"`, `"below_normal"`, `"normal"`, `"above_normal"`, `"high"`, `"realtime"`. Matching is case-insensitive.
+"""
+
 IntervalMode = Literal["from_start", "after_completion"]
 """
 **`IntervalMode`:** Controls when each recurring interval starts.
@@ -103,5 +112,6 @@ __all__ = [
     "ColorFormat",
     "PixelColor",
     "SystemSound",
+    "ProcessPriority",
     "IntervalMode"
 ]

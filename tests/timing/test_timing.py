@@ -36,22 +36,6 @@ def test_timing_facade_and_wait_random(monkeypatch):
     assert recorded_wait_until[0]["additional_wait"] == 0.5
     with pytest.raises(ValueError, match = "Minimum duration"): wait_random_module._WaitRandom(2, 1)
 
-def test_wait_random_executes_the_randomized_duration(monkeypatch):
-    durations = []
-    waits = []
-    stop_event = threading.Event()
-
-    class FakeWait:
-        def __init__(self, duration): durations.append(duration)
-
-        def execute(self, stop_event = None): waits.append(stop_event)
-
-    monkeypatch.setattr(wait_random_module.random, "uniform", lambda minimum, maximum: 1.5)
-    monkeypatch.setattr(wait_random_module, "_Wait", FakeWait)
-    assert wait_random_module._WaitRandom(1, 2).execute(stop_event) is None
-    assert durations == [1.5]
-    assert waits == [stop_event]
-
 def test_abstract_timing_action_probe():
     class TimingActionProbe(timing_action_module._TimingAction):
         def execute(self): return super().execute()
@@ -80,6 +64,22 @@ def test_wait_is_interrupted_promptly_by_the_kill_switch_instead_of_running_the_
 
 def test_wait_rejects_negative_duration():
     with pytest.raises(ValueError, match = "Duration cannot be negative."): Timing().wait(-0.01)
+
+def test_wait_random_executes_the_randomized_duration(monkeypatch):
+    durations = []
+    waits = []
+    stop_event = threading.Event()
+
+    class FakeWait:
+        def __init__(self, duration): durations.append(duration)
+
+        def execute(self, stop_event = None): waits.append(stop_event)
+
+    monkeypatch.setattr(wait_random_module.random, "uniform", lambda minimum, maximum: 1.5)
+    monkeypatch.setattr(wait_random_module, "_Wait", FakeWait)
+    assert wait_random_module._WaitRandom(1, 2).execute(stop_event) is None
+    assert durations == [1.5]
+    assert waits == [stop_event]
 
 def test_wait_until_returns_true_as_soon_as_the_condition_becomes_true():
     calls = {"count": 0}

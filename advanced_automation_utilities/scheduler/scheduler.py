@@ -6,8 +6,8 @@ from ._wait import _Wait
 from ._cancel import _Cancel
 from ..task import Task
 from ..types import IntervalMode
-from types import TracebackType
 from typing import Self, Optional, Callable, Any
+from types import TracebackType
 import threading
 
 class Scheduler:

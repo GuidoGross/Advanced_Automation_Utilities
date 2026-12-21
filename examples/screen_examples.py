@@ -8,7 +8,6 @@ if parent_directory not in sys.path: sys.path.insert(0, parent_directory)
 
 from examples.examples_utilities import start_stop_script
 from advanced_automation_utilities import Screen
-from tempfile import TemporaryDirectory
 from tui_utilities import (
     set_window_title,
     maximize_window,
@@ -20,6 +19,7 @@ from tui_utilities import (
     success_message,
     error_message
 )
+from tempfile import TemporaryDirectory
 
 IMAGE_REGION = (100, 100, 400, 300)
 

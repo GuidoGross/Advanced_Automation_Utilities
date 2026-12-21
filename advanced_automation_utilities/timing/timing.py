@@ -92,7 +92,7 @@ class Timing:
 
         ```python
         Timing().wait_until(
-            condition_function = lambda: Keyboard().is_pressed(key = "shift"),
+            condition_function = lambda: Keyboard().is_pressed("shift"),
             timeout = 10,
             additional_wait = 0.5,
             poll_interval = 0.1

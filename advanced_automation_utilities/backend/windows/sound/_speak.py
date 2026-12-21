@@ -2,8 +2,8 @@ from .._windows_backend_utilities import _ensure_windows
 
 _ensure_windows()
 
-lazy import base64
 lazy import subprocess
+lazy import base64
 
 def _speak(text):
     command = f"$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; $text = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{_encode(text)}')); (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak($text)"

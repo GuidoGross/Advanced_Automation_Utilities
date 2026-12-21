@@ -23,7 +23,12 @@ class FakeScreen:
     def __init__(self):
         self.mock_image_location = None
         self.mock_pixel_color = (255, 255, 255)
-        self.virtual_screen = {"left": 0, "top": 0, "width": 1_920, "height": 1_080}
+        self.virtual_screen = {
+            "left": 0,
+            "top": 0,
+            "width": 1_920,
+            "height": 1_080
+        }
 
     def run_ocr_on_region(self, *args, **kwargs):
         class MockResult: lines = []
@@ -81,134 +86,6 @@ def test_abstract_screen_action_probe():
         def execute(self): return super().execute()
 
     assert ScreenActionProbe().execute() is None
-
-def test_screen_simple_properties(monkeypatch):
-    for module in (resolution_module, width_module, height_module):
-        monkeypatch.setattr(module, "_get_screen_resolution", lambda: (1_920, 1_080))
-    monkeypatch.setattr(work_area_module, "_get_work_area", lambda: (0, 0, 1_920, 1_040))
-    screen = Screen()
-    assert screen.resolution == (1_920, 1_080)
-    assert screen.width == 1_920
-    assert screen.height == 1_080
-    assert screen.work_area == (0, 0, 1_920, 1_040)
-
-def test_screen_returns_positive_resolution():
-    width, height = Screen().resolution
-    assert width > 0 and height > 0
-
-def test_screen_returns_valid_work_area_bounds():
-    left, top, right, bottom = Screen().work_area
-    assert right > left and bottom > top
-
-def test_screen_pixel_and_on_screen_methods(monkeypatch):
-    class FakeMssCapture:
-        def __enter__(self): return self
-
-        def __exit__(self, *args): return False
-
-        monitors = [
-            {"left": 0, "top": 0, "width": 50, "height": 50},
-            {"left": 100, "top": 200, "width": 50, "height": 50}
-        ]
-
-    monkeypatch.setattr(
-        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (10, 20, 30)
-    )
-    monkeypatch.setattr(on_screen_module, "mss", SimpleNamespace(MSS = FakeMssCapture))
-    screen = Screen()
-    assert screen.pixel_color(1, 2, "hexadecimal") == "#0a141e"
-    assert screen.pixel_matches_color(1, 2, "#0a141e") is True
-    assert screen.on_screen(100, 200, monitor_index = 1) is True
-    assert screen.on_screen(150, 250, monitor_index = 1) is False
-    assert screen.on_screen(10, 20, region = (10, 20, 30, 40), monitor_index = 1) is True
-    assert screen.on_screen(30, 20, region = (10, 20, 30, 40), monitor_index = 1) is False
-    assert screen.on_screen(110, 220, region = (10, 20, 30, 40), monitor_index = 1) is False
-
-@given(
-    red = strategies.integers(0, 255),
-    green = strategies.integers(0, 255),
-    blue = strategies.integers(0, 255)
-)
-def test_pixel_color_rgb_and_hexadecimal_agree(red, green, blue, monkeypatch):
-    monkeypatch.setattr(
-        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (red, green, blue)
-    )
-    screen = Screen()
-    assert screen.pixel_color(0, 0, format = "rgb") == (red, green, blue)
-    assert screen.pixel_color(0, 0, format = "hexadecimal") == f"#{red:02x}{green:02x}{blue:02x}"
-
-def test_pixel_color_rejects_a_format_outside_the_declared_literal(monkeypatch):
-    monkeypatch.setattr(
-        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (0, 0, 0)
-    )
-    with pytest.raises(ValueError): Screen().pixel_color(0, 0, format = "hex")
-
-def test_pixel_matches_color_uses_default_tolerance(monkeypatch):
-    monkeypatch.setattr(
-        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (100, 100, 100)
-    )
-    assert Screen().pixel_matches_color(0, 0, (125, 100, 100)) is True
-
-def test_pixel_matches_color_accepts_an_iterable_of_rgb_colors(monkeypatch):
-    monkeypatch.setattr(
-        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (127, 127, 127)
-    )
-    expected_colors = ((0, 0, 0), (255, 255, 255), (127, 127, 127))
-    assert Screen().pixel_matches_color(0, 0, (color for color in expected_colors), tolerance = 1) is True
-
-def test_pixel_matches_color_accepts_hexadecimal_strings_and_rejects_integers(monkeypatch):
-    monkeypatch.setattr(
-        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (18, 52, 86)
-    )
-    assert Screen().pixel_matches_color(0, 0, "#123456", tolerance = 1) is True
-    assert Screen().pixel_matches_color(0, 0, ["#000000", "#123456"], tolerance = 1) is True
-    with pytest.raises(TypeError): Screen().pixel_matches_color(0, 0, 0x123456, tolerance = 1)
-
-@pytest.mark.parametrize(
-    "expected_color, exception_type",
-    [
-        ("#FFF", ValueError),
-        ("#GGGGGG", ValueError),
-        ((0, 1), TypeError),
-        ((0, 1, 256), TypeError),
-        ([123], TypeError)
-    ]
-)
-def test_pixel_matches_color_rejects_invalid_colors(expected_color, exception_type, monkeypatch):
-    monkeypatch.setattr(
-        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (0, 0, 0)
-    )
-    with pytest.raises(exception_type): Screen().pixel_matches_color(0, 0, expected_color)
-
-def test_pixel_matches_color_returns_false_for_an_empty_color_iterable(monkeypatch):
-    monkeypatch.setattr(
-        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (0, 0, 0)
-    )
-    assert Screen().pixel_matches_color(0, 0, []) is False
-
-@given(
-    actual_color = strategies.tuples(*(strategies.integers(0, 255),) * 3),
-    tolerance = strategies.floats(min_value = 0, max_value = 1, allow_nan = False)
-)
-def test_pixel_matches_color_always_matches_itself(actual_color, tolerance, monkeypatch):
-    monkeypatch.setattr(
-        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: actual_color
-    )
-    screen = Screen()
-    assert screen.pixel_matches_color(0, 0, actual_color, tolerance = tolerance) is True
-
-@given(actual_color = strategies.tuples(*(strategies.integers(0, 255),) * 3))
-def test_pixel_matches_color_rejects_a_far_color_at_strict_tolerance(actual_color, monkeypatch):
-    monkeypatch.setattr(
-        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: actual_color
-    )
-    screen = Screen()
-    far_color = (
-        255 if actual_color[0] < 128 else 0,
-        255 if actual_color[1] < 128 else 0,
-        255 if actual_color[2] < 128 else 0
-    )
-    assert screen.pixel_matches_color(0, 0, far_color, tolerance = 1) is False
 
 def test_take_screenshot_accepts_no_save_path(monkeypatch):
     monkeypatch.setattr(
@@ -372,6 +249,7 @@ def test_locate_text_returns_multiple_matches_up_to_match_limit(monkeypatch):
         "target", match_limit = 2, highlight_matches = True
     ).execute() == [(25, 20), (65, 50)]
     assert highlighted_rectangles == [(10, 10, 40, 30), (50, 40, 80, 60)]
+
 def test_locate_text_line_and_word_filtering(monkeypatch):
     bounding_box = SimpleNamespace(x = 2, y = 3, width = 4, height = 5)
     unmatched_line = SimpleNamespace(text = "other", words = [])
@@ -471,3 +349,131 @@ def _create_mock_line(*word_definitions):
             for word_text, x_coordinate, word_width in normalized_word_definitions
         ]
     )
+
+def test_screen_simple_properties(monkeypatch):
+    for module in (resolution_module, width_module, height_module):
+        monkeypatch.setattr(module, "_get_screen_resolution", lambda: (1_920, 1_080))
+    monkeypatch.setattr(work_area_module, "_get_work_area", lambda: (0, 0, 1_920, 1_040))
+    screen = Screen()
+    assert screen.resolution == (1_920, 1_080)
+    assert screen.width == 1_920
+    assert screen.height == 1_080
+    assert screen.work_area == (0, 0, 1_920, 1_040)
+
+def test_screen_returns_positive_resolution():
+    width, height = Screen().resolution
+    assert width > 0 and height > 0
+
+@given(
+    red = strategies.integers(0, 255),
+    green = strategies.integers(0, 255),
+    blue = strategies.integers(0, 255)
+)
+def test_pixel_color_rgb_and_hexadecimal_agree(red, green, blue, monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (red, green, blue)
+    )
+    screen = Screen()
+    assert screen.pixel_color(0, 0, format = "rgb") == (red, green, blue)
+    assert screen.pixel_color(0, 0, format = "hexadecimal") == f"#{red:02x}{green:02x}{blue:02x}"
+
+def test_pixel_color_rejects_a_format_outside_the_declared_literal(monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (0, 0, 0)
+    )
+    with pytest.raises(ValueError): Screen().pixel_color(0, 0, format = "hex")
+
+def test_pixel_matches_color_uses_default_tolerance(monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (100, 100, 100)
+    )
+    assert Screen().pixel_matches_color(0, 0, (125, 100, 100)) is True
+
+def test_pixel_matches_color_accepts_an_iterable_of_rgb_colors(monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (127, 127, 127)
+    )
+    expected_colors = ((0, 0, 0), (255, 255, 255), (127, 127, 127))
+    assert Screen().pixel_matches_color(0, 0, (color for color in expected_colors), tolerance = 1) is True
+
+def test_pixel_matches_color_accepts_hexadecimal_strings_and_rejects_integers(monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (18, 52, 86)
+    )
+    assert Screen().pixel_matches_color(0, 0, "#123456", tolerance = 1) is True
+    assert Screen().pixel_matches_color(0, 0, ["#000000", "#123456"], tolerance = 1) is True
+    with pytest.raises(TypeError): Screen().pixel_matches_color(0, 0, 0x123456, tolerance = 1)
+
+@pytest.mark.parametrize(
+    "expected_color, exception_type",
+    [
+        ("#FFF", ValueError),
+        ("#GGGGGG", ValueError),
+        ((0, 1), TypeError),
+        ((0, 1, 256), TypeError),
+        ([123], TypeError)
+    ]
+)
+def test_pixel_matches_color_rejects_invalid_colors(expected_color, exception_type, monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (0, 0, 0)
+    )
+    with pytest.raises(exception_type): Screen().pixel_matches_color(0, 0, expected_color)
+
+def test_pixel_matches_color_returns_false_for_an_empty_color_iterable(monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (0, 0, 0)
+    )
+    assert Screen().pixel_matches_color(0, 0, []) is False
+
+@given(
+    actual_color = strategies.tuples(*(strategies.integers(0, 255),) * 3),
+    tolerance = strategies.floats(min_value = 0, max_value = 1, allow_nan = False)
+)
+def test_pixel_matches_color_always_matches_itself(actual_color, tolerance, monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: actual_color
+    )
+    screen = Screen()
+    assert screen.pixel_matches_color(0, 0, actual_color, tolerance = tolerance) is True
+
+@given(actual_color = strategies.tuples(*(strategies.integers(0, 255),) * 3))
+def test_pixel_matches_color_rejects_a_far_color_at_strict_tolerance(actual_color, monkeypatch):
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: actual_color
+    )
+    screen = Screen()
+    far_color = (
+        255 if actual_color[0] < 128 else 0,
+        255 if actual_color[1] < 128 else 0,
+        255 if actual_color[2] < 128 else 0
+    )
+    assert screen.pixel_matches_color(0, 0, far_color, tolerance = 1) is False
+
+def test_screen_pixel_and_on_screen_methods(monkeypatch):
+    class FakeMssCapture:
+        def __enter__(self): return self
+
+        def __exit__(self, *args): return False
+
+        monitors = [
+            {"left": 0, "top": 0, "width": 50, "height": 50},
+            {"left": 100, "top": 200, "width": 50, "height": 50}
+        ]
+
+    monkeypatch.setattr(
+        pixel_color_module, "_get_pixel_color", lambda x_coordinate, y_coordinate: (10, 20, 30)
+    )
+    monkeypatch.setattr(on_screen_module, "mss", SimpleNamespace(MSS = FakeMssCapture))
+    screen = Screen()
+    assert screen.pixel_color(1, 2, "hexadecimal") == "#0a141e"
+    assert screen.pixel_matches_color(1, 2, "#0a141e") is True
+    assert screen.on_screen(100, 200, monitor_index = 1) is True
+    assert screen.on_screen(150, 250, monitor_index = 1) is False
+    assert screen.on_screen(10, 20, region = (10, 20, 30, 40), monitor_index = 1) is True
+    assert screen.on_screen(30, 20, region = (10, 20, 30, 40), monitor_index = 1) is False
+    assert screen.on_screen(110, 220, region = (10, 20, 30, 40), monitor_index = 1) is False
+
+def test_screen_returns_valid_work_area_bounds():
+    left, top, right, bottom = Screen().work_area
+    assert right > left and bottom > top

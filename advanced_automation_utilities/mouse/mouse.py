@@ -354,7 +354,7 @@ class Mouse(Controller):
 
         ```python
         Mouse().scroll_until(
-            condition_function = lambda: Keyboard().is_pressed(key = "shift"),
+            condition_function = lambda: Keyboard().is_pressed("shift"),
             amount = 1_000,
             direction = "down",
             timeout = 5,
@@ -443,7 +443,7 @@ class Mouse(Controller):
 
         ```python
         Mouse().wander_until(
-            condition_function = lambda: Keyboard().is_pressed(key = "shift"),
+            condition_function = lambda: Keyboard().is_pressed("shift"),
             region = (250, 250, 500, 500),
             maximum_steps = 3,
             timeout = 5,

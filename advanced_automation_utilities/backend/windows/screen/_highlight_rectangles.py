@@ -3,9 +3,9 @@ from .._windows_backend_utilities import _ensure_windows
 _ensure_windows()
 
 from contextlib import ExitStack, contextmanager
+import threading
 import ctypes
 import ctypes.wintypes
-import threading
 import tkinter
 
 _BLINK_DURATION_MILLISECONDS = 1_000

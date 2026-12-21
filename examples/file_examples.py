@@ -7,11 +7,11 @@ parent_directory = os.path.dirname(script_directory)
 if parent_directory not in sys.path: sys.path.insert(0, parent_directory)
 
 from advanced_automation_utilities import File
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from tui_utilities import (
     set_window_title, maximize_window, menu, confirm_exit, header, print, wait_for_key
 )
+from tempfile import TemporaryDirectory
+from pathlib import Path
 
 def main():
     set_window_title("File Test")

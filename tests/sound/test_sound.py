@@ -2,12 +2,18 @@ from advanced_automation_utilities.sound import Sound
 from advanced_automation_utilities.sound._play_system_sound import _PlaySystemSound
 from advanced_automation_utilities.sound._play_audio import _PlayAudio
 from advanced_automation_utilities.sound._speak import _Speak
+from advanced_automation_utilities.sound._set_volume import _SetVolume
 import advanced_automation_utilities.sound.sound as sound_module
 import advanced_automation_utilities.sound._sound_action as sound_action_module
+import advanced_automation_utilities.sound._set_volume as _set_volume_module
+import advanced_automation_utilities.sound._mute as _mute_module
+import advanced_automation_utilities.sound._unmute as _unmute_module
 import advanced_automation_utilities.sound._play_beep_sound as _play_beep_sound_module
 import advanced_automation_utilities.sound._play_system_sound as _play_system_sound_module
 import advanced_automation_utilities.sound._play_audio as _play_audio_module
 import advanced_automation_utilities.sound._speak as _speak_module
+import advanced_automation_utilities.sound._volume as _volume_module
+import advanced_automation_utilities.sound._is_muted as _is_muted_module
 from types import SimpleNamespace
 from hypothesis import strategies, given
 import pytest
@@ -64,6 +70,42 @@ def test_abstract_sound_action_probe():
 
     assert SoundActionProbe().execute() is None
 
+def test_volume_actions_send_the_level_mute_state_and_process_to_the_backend(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        _set_volume_module, "_set_volume", lambda level, process: calls.append(("volume", level, process))
+    )
+    monkeypatch.setattr(
+        _mute_module, "_set_mute", lambda muted, process: calls.append(("mute", muted, process))
+    )
+    monkeypatch.setattr(
+        _unmute_module, "_set_mute", lambda muted, process: calls.append(("mute", muted, process))
+    )
+    sound = Sound()
+    assert sound.set_volume(30).mute().unmute() is sound
+    assert sound.set_volume(80, process = "app.exe").mute("app.exe").unmute("app.exe") is sound
+    assert calls == [
+        ("volume", 30, None),
+        ("mute", True, None),
+        ("mute", False, None),
+        ("volume", 80, "app.exe"),
+        ("mute", True, "app.exe"),
+        ("mute", False, "app.exe")
+    ]
+
+@given(level = strategies.integers(0, 100))
+def test_set_volume_accepts_every_percentage(level, monkeypatch):
+    levels = []
+    monkeypatch.setattr(_set_volume_module, "_set_volume", lambda level, process: levels.append(level))
+    _SetVolume(level).execute()
+    assert levels == [level]
+
+@given(
+    level = strategies.one_of(strategies.integers(max_value = -1), strategies.integers(min_value = 101))
+)
+def test_set_volume_rejects_levels_outside_the_percentage_range(level):
+    with pytest.raises(ValueError, match = "Volume level must be between 0 and 100"): _SetVolume(level)
+
 @given(
     frequency = strategies.integers(37, 32_767),
     duration = strategies.floats(min_value = 0.001, max_value = 5, allow_nan = False)
@@ -110,3 +152,11 @@ def test_speak_passes_the_text_through_untouched(text, monkeypatch):
     monkeypatch.setattr(_speak_module, "_speak", lambda text: spoken.append(text))
     _Speak(text).execute()
     assert spoken == [text]
+
+def test_volume_queries_return_the_backend_values(monkeypatch):
+    monkeypatch.setattr(_volume_module, "_get_volume", lambda process: 40 if process is None else 75)
+    monkeypatch.setattr(_is_muted_module, "_is_muted", lambda process: process == "app.exe")
+    assert Sound().volume() == 40
+    assert Sound().volume("app.exe") == 75
+    assert Sound().is_muted() is False
+    assert Sound().is_muted("app.exe") is True

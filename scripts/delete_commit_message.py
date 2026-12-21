@@ -1,5 +1,5 @@
-from tui_utilities import header, print, decimal_format
 from pathlib import Path
+from tui_utilities import header, print, decimal_format
 import time
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]

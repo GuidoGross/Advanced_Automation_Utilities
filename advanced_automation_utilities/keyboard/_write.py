@@ -278,7 +278,10 @@ class _Write(_KeyboardAction):
         if modifiers or self._last_key_press is None: return None
         is_same_key = virtual_key == self._last_key_press["virtual_key"]
         start_time = None if is_same_key else self._choose_overlap_start_time()
-        self._planned_key_press = {"virtual_key": virtual_key, "start_time": start_time}
+        self._planned_key_press = {
+            "virtual_key": virtual_key,
+            "start_time": start_time
+        }
         return start_time
 
     def _choose_overlap_start_time(self):

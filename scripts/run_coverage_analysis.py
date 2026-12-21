@@ -1,7 +1,7 @@
-from tui_utilities import header, print, decimal_format
 from pathlib import Path
-import argparse
+from tui_utilities import header, print, decimal_format
 import time
+import argparse
 import os
 import sys
 import subprocess

@@ -1,5 +1,5 @@
-from tui_utilities import decimal_format, header, print
 from pathlib import Path
+from tui_utilities import decimal_format, header, print
 from urllib.request import urlopen
 from urllib.error import HTTPError, URLError
 import time
@@ -147,6 +147,9 @@ def _select_tests(changed_files):
             continue
         if normalized_path == "advanced_automation_utilities/backend/windows/_windows_backend_utilities.py":
             return all_test_files, True
+        if normalized_path == "advanced_automation_utilities/backend/windows/_windows_processes.py":
+            _add_module_tests(selected_tests, ("process", "sound", "windows_backend"))
+            continue
         if re.fullmatch(r"advanced_automation_utilities/(controller|lock|task)\.py", normalized_path):
             _add_module_tests(selected_tests, CONTROLLER_TEST_MODULES)
             continue

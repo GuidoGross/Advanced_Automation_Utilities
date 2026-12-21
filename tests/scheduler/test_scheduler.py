@@ -42,6 +42,7 @@ def test_public_type_exports_are_grouped_in_types_module():
         "ColorFormat",
         "PixelColor",
         "SystemSound",
+        "ProcessPriority",
         "IntervalMode",
         "Controller",
         "Task"
@@ -125,7 +126,7 @@ def test_scheduled_task_is_public_and_supports_isinstance():
     assert task.wait(timeout = 2) is True
 
 def test_exceptions_and_presets_are_exported_from_dedicated_modules():
-    expected_exceptions = {"WindowNotFoundError", "KillSwitchTriggered"}
+    expected_exceptions = {"WindowNotFoundError", "AudioSessionNotFoundError", "KillSwitchTriggered"}
     expected_presets = {
         "MOUSE_SLOW", "MOUSE_NORMAL", "MOUSE_FAST",
         "KEYBOARD_SLOW", "KEYBOARD_NORMAL", "KEYBOARD_FAST"
@@ -1146,6 +1147,7 @@ def test_trigger_kill_switch_ignores_threads_that_left_their_callback(monkeypatc
     )
     task = Scheduler().once(lambda: None)
     assert task.wait(timeout = 2) is True
+    assert task._thread is not None
     task._thread.join(timeout = 2)
     kill_switch_module._trigger_kill_switch()
     assert recorded_calls == []

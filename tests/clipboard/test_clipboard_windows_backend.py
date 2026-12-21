@@ -18,7 +18,9 @@ def test_clipboard_backend_snapshot_skips_unsupported_and_unreadable_formats(fak
     user32, kernel32 = fake_windows_apis
     user32.clipboard_formats = [2, 13, 17]
     user32.clipboard_data = {
-        2: kernel32.store_bytes(b"unsupported"), 13: 0, 17: kernel32.store_bytes(b"image")
+        2: kernel32.store_bytes(b"unsupported"),
+        13: 0,
+        17: kernel32.store_bytes(b"image")
     }
     assert clipboard_backend._get_clipboard_snapshot() == (("CF_DIBV5", b"image"),)
 
@@ -147,7 +149,11 @@ def test_clipboard_backend_reads_custom_data_after_native_formats_without_data(f
     custom_id = user32.RegisterClipboardFormatW("application/example")
     another_custom_id = user32.RegisterClipboardFormatW("another/example")
     user32.clipboard_formats = [1, custom_id, another_custom_id]
-    user32.clipboard_data = {1: 0, custom_id: 0, another_custom_id: 0}
+    user32.clipboard_data = {
+        1: 0,
+        custom_id: 0,
+        another_custom_id: 0
+    }
     assert clipboard_backend._get_clipboard_content() is None
 
 def test_clipboard_backend_clipboard_read_error_closes_clipboard(fake_windows_apis):

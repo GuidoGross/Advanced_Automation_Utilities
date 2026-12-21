@@ -1,6 +1,6 @@
 from ._time import _GetTime
-from functools import wraps
 from typing import Callable
+from functools import wraps
 lazy from tui_utilities import print, decimal_format
 
 def measure_time(function: Callable) -> Callable:

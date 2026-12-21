@@ -1,6 +1,6 @@
 from .controller import Controller
-from typing import Union, Generator
 from contextlib import ExitStack, contextmanager
+from typing import Union, Generator
 
 @contextmanager
 def lock(*targets: Union[Controller, type[Controller]]) -> Generator[None, None, None]:

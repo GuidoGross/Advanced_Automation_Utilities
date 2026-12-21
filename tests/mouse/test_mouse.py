@@ -7,6 +7,7 @@ from advanced_automation_utilities.mouse._scroll import _Scroll
 from advanced_automation_utilities.mouse._scroll_until import _ScrollUntil
 from advanced_automation_utilities.mouse._wander_until import _WanderUntil
 from advanced_automation_utilities._kill_switch_event import _KILL_SWITCH_EVENT
+from tests.fakes import FakeTiming
 import advanced_automation_utilities.mouse.mouse as mouse_module
 import advanced_automation_utilities.mouse._mouse_action as mouse_action_module
 import advanced_automation_utilities.mouse._move as move_module
@@ -24,15 +25,14 @@ import advanced_automation_utilities.mouse._coordinates as coordinates_module
 import advanced_automation_utilities.mouse._pixel_color as pixel_color_module
 import advanced_automation_utilities.mouse._pixel_matches_color as pixel_matches_color_module
 import advanced_automation_utilities.mouse._on_screen as on_screen_module
-from tests.fakes import FakeTiming
-from hypothesis import strategies, settings, given
 from types import SimpleNamespace
 from dataclasses import FrozenInstanceError
-import time
+from hypothesis import strategies, settings, given
 import pytest
+import threading
 import math
 import itertools
-import threading
+import time
 
 class FakeMouse:
     def __init__(self, start_x = 960, start_y = 540):
@@ -171,64 +171,6 @@ def test_mouse_facade_and_query_delegation(monkeypatch):
     assert mouse.pixel_matches_color("#040506") is True
     assert captured_tolerances == [0.9]
     assert mouse.on_screen(region = (0, 0, 10, 10)) is True
-
-def test_mouse_returns_integer_pointer_coordinates():
-    x, y = Mouse().coordinates
-    assert isinstance(x, int) and isinstance(y, int)
-
-def test_mouse_query_actions_read_coordinates_and_delegate_to_screen(monkeypatch):
-    calls = []
-
-    class FakeScreen:
-        def pixel_color(self, x, y, format):
-            calls.append(("pixel_color", x, y, format))
-            return "#040506"
-
-        def pixel_matches_color(self, **arguments):
-            calls.append(("pixel_matches_color", arguments))
-            return True
-
-        def on_screen(self, x, y, **arguments):
-            calls.append(("on_screen", x, y, arguments))
-            return True
-
-    for module in (pixel_color_module, pixel_matches_color_module, on_screen_module):
-        monkeypatch.setattr(module, "_GetCoordinates", lambda: SimpleNamespace(execute = lambda: (4, 5)))
-        monkeypatch.setattr(module, "Screen", FakeScreen)
-    assert pixel_color_module._GetPixelColor(format = "hexadecimal").execute() == "#040506"
-    assert pixel_matches_color_module._PixelMatchesColor(
-        expected_color = "#040506", tolerance = 0.1
-    ).execute() is True
-    expected_colors = ((0, 0, 0), (255, 255, 255))
-    expected_color_iterator = (color for color in expected_colors)
-    assert pixel_matches_color_module._PixelMatchesColor(
-        expected_color = expected_color_iterator, tolerance = 0.9
-    ).execute() is True
-    assert on_screen_module._IsOnScreen(region = (0, 0, 10, 10), monitor_index = 1).execute() is True
-    assert calls == [
-        ("pixel_color", 4, 5, "hexadecimal"),
-        ("pixel_matches_color", {"x": 4, "y": 5, "expected_color": "#040506", "tolerance": 0.1}),
-        ("pixel_matches_color", {
-            "x": 4, "y": 5, "expected_color": expected_color_iterator, "tolerance": 0.9
-        }),
-        ("on_screen", 4, 5, {"region": (0, 0, 10, 10), "monitor_index": 1})
-    ]
-
-def test_mouse_coordinates_inside_async_function_are_read_on_the_worker(monkeypatch):
-    observed_threads = []
-
-    def get_coordinates():
-        observed_threads.append(threading.current_thread())
-        return (10, 20)
-
-    monkeypatch.setattr(coordinates_module, "_get_cursor_position", get_coordinates)
-    mouse = Mouse()
-    task = Scheduler().once(lambda: sum(mouse.coordinates))
-    assert task.wait(timeout = 2) is True
-    assert task.result == 30
-    assert not hasattr(task, "results")
-    assert not hasattr(mouse, "results")
-    assert observed_threads[0].name.startswith("scheduler_thread_")
 
 def test_abstract_mouse_action_probe():
     class MouseActionProbe(mouse_action_module._MouseAction):
@@ -387,8 +329,6 @@ def test_move_uses_configured_steps_and_minimum_steps(duration, speed, expected_
     assert generated_steps == [expected_steps]
     assert len(moved_positions) == expected_steps
 
-
-
 @pytest.mark.parametrize(
     "checkpoint_results, expected_phase_count",
     [([False], 0), ([True, False], 1)],
@@ -476,6 +416,19 @@ def test_move_stops_during_wait_when_cancelled(signal_name, monkeypatch):
     assert len(wait_durations) == 1
     assert len(moved_phases) == 1
 
+def test_hold_click_then_release_click_facades(monkeypatch, fake_mouse):
+    recorded_calls = []
+    monkeypatch.setattr(
+        hold_click_module, "_mouse_down", lambda button: recorded_calls.append(("DOWN", button))
+    )
+    monkeypatch.setattr(
+        release_click_module, "_mouse_up", lambda button: recorded_calls.append(("UP", button))
+    )
+    mouse = Mouse()
+    mouse.hold_click(0, 0, button = "left")
+    mouse.release_click(button = "left")
+    assert recorded_calls == [("DOWN", "left"), ("UP", "left")]
+
 def test_click_performs_every_hold_and_release_for_a_multi_click(monkeypatch, fake_mouse):
     calls = []
     fake_mouse.set_position(0, 0)
@@ -502,19 +455,6 @@ def test_click_variant_facades_use_the_right_button_and_click_count(
     monkeypatch.setattr(release_click_module, "_mouse_up", lambda button_name: None)
     action_callback(Mouse())
     assert down_calls == [button] * expected_clicks
-
-def test_hold_click_then_release_click_facades(monkeypatch, fake_mouse):
-    recorded_calls = []
-    monkeypatch.setattr(
-        hold_click_module, "_mouse_down", lambda button: recorded_calls.append(("DOWN", button))
-    )
-    monkeypatch.setattr(
-        release_click_module, "_mouse_up", lambda button: recorded_calls.append(("UP", button))
-    )
-    mouse = Mouse()
-    mouse.hold_click(0, 0, button = "left")
-    mouse.release_click(button = "left")
-    assert recorded_calls == [("DOWN", "left"), ("UP", "left")]
 
 def test_click_always_releases_even_if_interrupted_mid_sequence(monkeypatch):
     calls = []
@@ -593,6 +533,9 @@ def test_drag_and_drop_stops_at_each_move_checkpoint(monkeypatch, stop_on_move, 
     _DragAndDrop(0, 0, 10, 10, physics = MousePhysics()).execute(stop_event)
     assert [event for event in events if isinstance(event, str)] == expected_events
 
+def test_drag_and_drop_accepts_buttons_in_any_case():
+    assert _DragAndDrop(0, 0, 1, 1, button = "LEFT").button == "left"
+
 def test_click_drag_and_scroll_variation_paths(monkeypatch):
     timing = FakeTiming()
     events = []
@@ -662,9 +605,6 @@ def test_click_drag_and_scroll_variation_paths(monkeypatch):
         2, physics = MousePhysics(scroll_speed = 2, scroll_speed_variation = 1, scroll_pause_variation = 1)
     ).execute()
     assert scroll_events == [(1, "down"), (1, "down"), (1, "down"), (1, "down")]
-
-def test_drag_and_drop_accepts_buttons_in_any_case():
-    assert _DragAndDrop(0, 0, 1, 1, button = "LEFT").button == "left"
 
 def test_scroll_stops_sending_steps_when_cancelled(monkeypatch):
     stop_event = threading.Event()
@@ -922,8 +862,6 @@ def test_wander_waits_through_the_active_task(monkeypatch, active_task):
     wander_module._Wander(0.1, region = (0, 0, 10, 10), physics = MousePhysics(duration = 1)).execute()
     assert waits == [(0.1, None)]
 
-
-
 def test_wander_until_starts_the_inner_action_and_resolves_every_exit(monkeypatch, run_until_environment):
     recorded_runs = []
     set_fake_clock(monkeypatch, [0, 0])
@@ -988,3 +926,61 @@ def test_wander_until_stops_its_background_thread_if_interrupted(monkeypatch, fa
 
 def _create_mock_action(callback):
     return SimpleNamespace(execute = lambda *arguments, **keyword_arguments: callback())
+
+def test_mouse_returns_integer_pointer_coordinates():
+    x, y = Mouse().coordinates
+    assert isinstance(x, int) and isinstance(y, int)
+
+def test_mouse_query_actions_read_coordinates_and_delegate_to_screen(monkeypatch):
+    calls = []
+
+    class FakeScreen:
+        def pixel_color(self, x, y, format):
+            calls.append(("pixel_color", x, y, format))
+            return "#040506"
+
+        def pixel_matches_color(self, **arguments):
+            calls.append(("pixel_matches_color", arguments))
+            return True
+
+        def on_screen(self, x, y, **arguments):
+            calls.append(("on_screen", x, y, arguments))
+            return True
+
+    for module in (pixel_color_module, pixel_matches_color_module, on_screen_module):
+        monkeypatch.setattr(module, "_GetCoordinates", lambda: SimpleNamespace(execute = lambda: (4, 5)))
+        monkeypatch.setattr(module, "Screen", FakeScreen)
+    assert pixel_color_module._GetPixelColor(format = "hexadecimal").execute() == "#040506"
+    assert pixel_matches_color_module._PixelMatchesColor(
+        expected_color = "#040506", tolerance = 0.1
+    ).execute() is True
+    expected_colors = ((0, 0, 0), (255, 255, 255))
+    expected_color_iterator = (color for color in expected_colors)
+    assert pixel_matches_color_module._PixelMatchesColor(
+        expected_color = expected_color_iterator, tolerance = 0.9
+    ).execute() is True
+    assert on_screen_module._IsOnScreen(region = (0, 0, 10, 10), monitor_index = 1).execute() is True
+    assert calls == [
+        ("pixel_color", 4, 5, "hexadecimal"),
+        ("pixel_matches_color", {"x": 4, "y": 5, "expected_color": "#040506", "tolerance": 0.1}),
+        ("pixel_matches_color", {
+            "x": 4, "y": 5, "expected_color": expected_color_iterator, "tolerance": 0.9
+        }),
+        ("on_screen", 4, 5, {"region": (0, 0, 10, 10), "monitor_index": 1})
+    ]
+
+def test_mouse_coordinates_inside_async_function_are_read_on_the_worker(monkeypatch):
+    observed_threads = []
+
+    def get_coordinates():
+        observed_threads.append(threading.current_thread())
+        return (10, 20)
+
+    monkeypatch.setattr(coordinates_module, "_get_cursor_position", get_coordinates)
+    mouse = Mouse()
+    task = Scheduler().once(lambda: sum(mouse.coordinates))
+    assert task.wait(timeout = 2) is True
+    assert task.result == 30
+    assert not hasattr(task, "results")
+    assert not hasattr(mouse, "results")
+    assert observed_threads[0].name.startswith("scheduler_thread_")

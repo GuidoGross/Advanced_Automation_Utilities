@@ -24,7 +24,7 @@ def main():
                 "2": "Hold and release key",
                 "3": "Execute hotkey",
                 "4": "Write text",
-                "5": "Check if a key is pressed",
+                "5": "Check if a key or combination is pressed",
                 "E": "Exit"
             }
         )
@@ -72,18 +72,22 @@ def test_write():
 def test_is_key_pressed():
     def is_key_pressed():
         keyboard = Keyboard()
-        header("Is \"space\" key pressed?")
-        is_pressed = keyboard.is_pressed("space")
-        print([
-            ("The \"space\" key ", {}),
-            (
-                f"{"is" if is_pressed else "is not"}",
-                {"color": f"{"#00ff00" if is_pressed else "#ff0000"}"}
-            ),
-            (" pressed", {})
-        ], alignment = "center")
+        header("Are \"space\" and \"ctrl\" + \"space\" pressed?")
+        for description, keys in (
+            ("The \"space\" key", ("space",)),
+            ("\nThe \"ctrl\" + \"space\" combination", ("ctrl", "space"))
+        ):
+            is_pressed = keyboard.is_pressed(*keys)
+            print([
+                (f"{description} ", {}),
+                (
+                    f"{"is" if is_pressed else "is not"}",
+                    {"color": f"{"#00ff00" if is_pressed else "#ff0000"}"}
+                ),
+                (" pressed", {})
+            ], alignment = "center")
         wait_for_key()
 
-    start_stop_script(is_key_pressed, "Check if a key is pressed")
+    start_stop_script(is_key_pressed, "Check if a key or combination is pressed")
 
 if __name__ == "__main__": main()

@@ -16,7 +16,7 @@ Blocks all physical input from a specific key.
 
 **Description:**
 
-Uses a low-level C hook to intercept and discard any hardware events from this key. Useful for preventing user interference during automation.
+Uses a low-level C hook to intercept and discard any hardware events from this key. Useful for preventing user interference during automation. Generic modifiers, such as `"shift"`, `"ctrl"`, `"alt"` and `"windows"`, block the key on both sides of the keyboard.
 
 **Arguments:**
 
@@ -187,15 +187,15 @@ Keyboard().write(text = "Hello, world!", use_unicode = False)
 
 ### **`Keyboard().is_pressed()`**
 
-Checks whether a physical key is currently held down.
+Checks whether a physical key or combination of keys is currently held down.
 
 **Description:**
 
-Reads the hardware state, including keys pressed outside the script.
+Reads the hardware state, including keys pressed outside the script. With several keys, returns `True` only when all of them are held down at the same time, regardless of the order in which they were pressed or of other keys held down with them. Generic modifiers, such as `"shift"`, `"ctrl"`, `"alt"` and `"windows"`, match the key on either side of the keyboard.
 
 **Arguments:**
 
-- **`key` (`Union[KeyName, str]`)**
+- **`*keys` (`Union[KeyName, str]`)**
 
 **Returns:**
 
@@ -204,5 +204,8 @@ Reads the hardware state, including keys pressed outside the script.
 **Example:**
 
 ```python
-is_shift_down = Keyboard().is_pressed(key = "shift")
+is_copy_shortcut_down = Keyboard().is_pressed("ctrl", "c")
 ```
+
+> [!NOTE]
+> On keyboard layouts with an AltGr key, Windows reports AltGr as Ctrl plus right Alt, so `is_pressed("ctrl", "alt")` returns `True` while AltGr is held down.

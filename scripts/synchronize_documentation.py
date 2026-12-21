@@ -45,10 +45,14 @@ DATACLASS_SOURCE_FILES = {
 }
 PRESET_SOURCE_TO_WIKI = {
     "advanced_automation_utilities/mouse/presets.py": {
-        "wiki": "wiki/Physics.md", "prefix": "MOUSE_", "heading": "Mouse presets"
+        "wiki": "wiki/Physics.md",
+        "prefix": "MOUSE_",
+        "heading": "Mouse presets"
     },
     "advanced_automation_utilities/keyboard/presets.py": {
-        "wiki": "wiki/Physics.md", "prefix": "KEYBOARD_", "heading": "Keyboard presets"
+        "wiki": "wiki/Physics.md",
+        "prefix": "KEYBOARD_",
+        "heading": "Keyboard presets"
     }
 }
 TYPE_ALIAS_SOURCE_TO_WIKI = {
@@ -61,6 +65,7 @@ TYPE_ALIAS_SOURCE_TO_WIKI = {
             "ColorFormat",
             "PixelColor",
             "SystemSound",
+            "ProcessPriority",
             "IntervalMode"
         )
     }
@@ -71,7 +76,8 @@ TYPE_CLASS_SOURCE_TO_WIKI = {
     "advanced_automation_utilities/exceptions.py": "wiki/Exceptions.md"
 }
 FUNCTION_TO_WIKI = {
-    "measure_time": ("wiki/Timing.md", "@measure_time"), "lock": ("wiki/Scheduler.md", "lock()")
+    "measure_time": ("wiki/Timing.md", "@measure_time"),
+    "lock": ("wiki/Scheduler.md", "lock()")
 }
 SOURCE_FILES = [
     "advanced_automation_utilities/mouse/mouse.py",
@@ -230,7 +236,10 @@ def _type_alias_definitions(syntax_tree, names, source_relative_path):
                 raise ValueError(
                     f"Invalid type-alias docstring for {target.id} in {source_relative_path}"
                 )
-            definitions[target.id] = {"name": target.id, "docstring": docstring}
+            definitions[target.id] = {
+                "name": target.id,
+                "docstring": docstring
+            }
     missing_names = expected_names - definitions.keys()
     if missing_names:
         raise ValueError(
@@ -1275,7 +1284,11 @@ def _changed_line_numbers(original_content, updated_content):
     return sorted(changed_lines)
 
 def _print_changed_files(changed_files):
-    line_colors = {"added": "#00ff00", "removed": "#ff0000", "modified": "#00bfff"}
+    line_colors = {
+        "added": "#00ff00",
+        "removed": "#ff0000",
+        "modified": "#00bfff"
+    }
     for changed_file_path, changed_lines in changed_files.items():
         print(f"  - {changed_file_path}", bold = True)
         for line_number, change_type in changed_lines:

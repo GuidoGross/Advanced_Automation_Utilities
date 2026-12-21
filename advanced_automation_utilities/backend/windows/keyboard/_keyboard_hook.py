@@ -36,17 +36,17 @@ class _KeyboardHookStruct(ctypes.Structure):
     ]
 
 def _block_key(key):
-    virtual_key_code, _ = _keyboard_utilities._get_virtual_key_code(key)
-    _blocked_keys.add(virtual_key_code)
+    _blocked_keys.update(_keyboard_utilities._get_physical_virtual_key_codes(key))
     _ensure_hook()
 
 def _unblock_key(key):
-    virtual_key_code, _ = _keyboard_utilities._get_virtual_key_code(key)
-    _blocked_keys.discard(virtual_key_code)
+    _blocked_keys.difference_update(_keyboard_utilities._get_physical_virtual_key_codes(key))
     _unhook_if_idle()
 
 def _is_pressed(key):
-    virtual_key_code, _ = _keyboard_utilities._get_virtual_key_code(key)
+    return any(map(_is_virtual_key_pressed, _keyboard_utilities._get_physical_virtual_key_codes(key)))
+
+def _is_virtual_key_pressed(virtual_key_code):
     if _key_states.get(virtual_key_code, False): return True
     key_state = _keyboard_utilities._user32.GetAsyncKeyState(virtual_key_code)
     return (key_state & _keyboard_utilities._KEY_PRESSED) != 0
@@ -75,7 +75,7 @@ def _hook_worker():
                 _keyboard_utilities._WINDOW_MESSAGE_SYSTEM_KEY_DOWN
             ):
                 _key_states[virtual_key] = True
-                if _kill_switch._handle_key_down(virtual_key, _key_states, user32): return 1
+                if _kill_switch._handle_key_down(virtual_key): return 1
             elif window_message in (
                 _keyboard_utilities._WINDOW_MESSAGE_KEY_UP,
                 _keyboard_utilities._WINDOW_MESSAGE_SYSTEM_KEY_UP

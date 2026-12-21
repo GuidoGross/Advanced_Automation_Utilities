@@ -101,6 +101,16 @@ Values accepted by `Sound.play_system_sound()`. Matching is case-insensitive.
 
 ---
 
+### **`ProcessPriority`**
+
+Identifies a Windows process priority class.
+
+**Description:**
+
+Values accepted by `Process.set_priority()` and returned by `Process.priority()`, from lowest to highest: `"idle"`, `"below_normal"`, `"normal"`, `"above_normal"`, `"high"`, `"realtime"`. Matching is case-insensitive.
+
+---
+
 ### **`IntervalMode`**
 
 Controls when each recurring interval starts.

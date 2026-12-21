@@ -3,9 +3,9 @@ from ._content import _GetContent
 from ._formats import _GetFormats
 from ._snapshot import _GetSnapshot
 from ..controller import Controller
+from typing import Optional, Self, Union
 from PIL import Image
 from pathlib import Path
-from typing import Optional, Self, Union
 
 class Clipboard(Controller):
     """

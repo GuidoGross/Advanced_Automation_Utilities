@@ -1,6 +1,6 @@
 from advanced_automation_utilities.clipboard import Clipboard
 from advanced_automation_utilities.clipboard._clipboard_snapshot import _ClipboardSnapshot
-import advanced_automation_utilities as _package
+import advanced_automation_utilities
 import advanced_automation_utilities.clipboard as _clipboard_package
 import advanced_automation_utilities.clipboard.clipboard as _clipboard_module
 import advanced_automation_utilities.clipboard._content as _content_module
@@ -68,9 +68,9 @@ def test_clipboard_reads_a_named_format(fake_clipboard):
     assert Clipboard().content(format = "custom/example") == b"\x00\x01"
 
 def test_clipboard_snapshot_is_not_exported():
-    assert "ClipboardSnapshot" not in _package.__all__
+    assert "ClipboardSnapshot" not in advanced_automation_utilities.__all__
     assert "ClipboardSnapshot" not in _clipboard_package.__all__
-    assert not hasattr(_package, "ClipboardSnapshot")
+    assert not hasattr(advanced_automation_utilities, "ClipboardSnapshot")
     assert not hasattr(_clipboard_package, "ClipboardSnapshot")
 
 def test_clipboard_snapshot_can_be_restored(fake_clipboard):

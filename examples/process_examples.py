@@ -29,7 +29,7 @@ def main():
         selection = menu(
             title = "Process Test",
             options = {
-                "1": "Start Notepad and inspect matching processes",
+                "1": "Start Notepad, lower its priority and inspect matching processes",
                 "2": "Close Notepad processes",
                 "E": "Exit"
             }
@@ -45,10 +45,13 @@ def test_start_and_inspect_process():
     process = Process()
     process.start(executable_path = PROCESS_NAME)
     timing.wait(1)
+    process.set_priority(PROCESS_NAME, "below_normal")
     is_running = process.is_running(process = PROCESS_NAME)
     process_ids = process.id(process = PROCESS_NAME)
+    process_priorities = process.priority(process = PROCESS_NAME)
     print([("Is running: ", {"bold": True}), (f"{is_running}", {})])
     print([("Matching process ID(s): ", {"bold": True}), (f"{process_ids}", {})])
+    print([("Matching process priority(ies): ", {"bold": True}), (f"{process_priorities}", {})])
     wait_for_key()
 
 def test_kill_process():

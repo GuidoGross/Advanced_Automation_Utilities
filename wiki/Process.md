@@ -61,6 +61,34 @@ Process().kill(process = "notepad.exe")
 
 ---
 
+### **`Process().set_priority()`**
+
+Changes the priority of an active process by its name.
+
+**Description:**
+
+Finds running processes whose names match the requested name (case-insensitively) and sets the Windows priority class of each match. A process with a higher priority receives processor time before processes with a lower one. Raises `ProcessLookupError` if no process matches, and `PermissionError` if Windows denies the change for any of them, after changing the rest.
+
+**Arguments:**
+
+- **`process` (`str`)**
+- **`priority` (`ProcessPriority`):** Valid options: `"idle"`, `"below_normal"`, `"normal"`, `"above_normal"`, `"high"`, `"realtime"`. Matching is case-insensitive.
+
+**Returns:**
+
+**`Self`**
+
+**Example:**
+
+```python
+Process().set_priority(process = "notepad.exe", priority = "below_normal")
+```
+
+> [!WARNING]
+> `"realtime"` requires administrator privileges, and a busy realtime process can stop the mouse, the keyboard, and other programs from responding. Use `"high"` unless realtime is essential.
+
+---
+
 ### **`Process().is_running()`**
 
 Checks whether a process with the given name is running.
@@ -105,4 +133,28 @@ Finds running processes by name without distinguishing uppercase and lowercase l
 
 ```python
 process_id = Process().id(process = "notepad.exe")
+```
+
+---
+
+### **`Process().priority()`**
+
+Returns the priority or priorities of the processes matching a process name.
+
+**Description:**
+
+Finds running processes by name without distinguishing uppercase and lowercase letters. Returns a priority for one match, a list for multiple matches, or `None` when none match. Raises `PermissionError` if Windows denies access to any of them.
+
+**Arguments:**
+
+- **`process` (`str`)**
+
+**Returns:**
+
+**`Union[ProcessPriority, list[ProcessPriority], None]`**
+
+**Example:**
+
+```python
+process_priority = Process().priority(process = "notepad.exe")
 ```

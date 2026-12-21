@@ -282,7 +282,7 @@ Scrolls step by step until either the `condition_function` is met or the `amount
 
 ```python
 Mouse().scroll_until(
-    condition_function = lambda: Keyboard().is_pressed(key = "shift"),
+    condition_function = lambda: Keyboard().is_pressed("shift"),
     amount = 1_000,
     direction = "down",
     timeout = 5,
@@ -347,7 +347,7 @@ Executes the wander logic until the `condition_function` is met or the `maximum_
 
 ```python
 Mouse().wander_until(
-    condition_function = lambda: Keyboard().is_pressed(key = "shift"),
+    condition_function = lambda: Keyboard().is_pressed("shift"),
     region = (250, 250, 500, 500),
     maximum_steps = 3,
     timeout = 5,

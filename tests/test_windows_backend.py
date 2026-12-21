@@ -1,14 +1,14 @@
 import advanced_automation_utilities.backend.windows._windows_input as windows_input_backend
 import advanced_automation_utilities.backend.windows._windows_backend_utilities as windows_backend_utilities
 from pathlib import Path
-from types import SimpleNamespace
-import ctypes
 import os
 import pytest
+import ctypes
 
 def test_windows_backend_platform_guard_rejects_non_windows(monkeypatch):
     modules = (
         ("backend/windows/_windows_input.py", "advanced_automation_utilities.backend.windows"),
+        ("backend/windows/_windows_processes.py", "advanced_automation_utilities.backend.windows"),
         ("backend/windows/mouse/_cursor.py", "advanced_automation_utilities.backend.windows.mouse"),
         ("backend/windows/mouse/_mouse_input.py", "advanced_automation_utilities.backend.windows.mouse"),
         (
@@ -50,6 +50,10 @@ def test_windows_backend_platform_guard_rejects_non_windows(monkeypatch):
             "advanced_automation_utilities.backend.windows.sound"
         ),
         ("backend/windows/sound/_speak.py", "advanced_automation_utilities.backend.windows.sound"),
+        (
+            "backend/windows/sound/_audio_volume.py",
+            "advanced_automation_utilities.backend.windows.sound"
+        ),
         (
             "backend/windows/clipboard/_clipboard.py",
             "advanced_automation_utilities.backend.windows.clipboard"

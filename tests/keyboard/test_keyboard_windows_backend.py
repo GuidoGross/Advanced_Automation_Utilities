@@ -6,8 +6,8 @@ import advanced_automation_utilities.backend.windows.keyboard._keyboard_utilitie
 import advanced_automation_utilities.backend.windows.kill_switch._kill_switch as kill_switch_backend
 from types import SimpleNamespace
 from dataclasses import FrozenInstanceError
-import ctypes
 import pytest
+import ctypes
 import threading
 
 @pytest.fixture(autouse = True)
@@ -416,7 +416,7 @@ def test_keyboard_backend_blocking_kill_switch_and_hook_lifecycle(monkeypatch):
     monkeypatch.setattr(
         keyboard_utilities_backend,
         "_get_virtual_key_code",
-        lambda key: {"a": (65, 0), "ctrl": (17, 0)}[key]
+        lambda key: {"a": (65, 0)}[key]
     )
     keyboard_hook_backend._block_key("a")
     keyboard_hook_backend._unblock_key("a")
@@ -424,12 +424,12 @@ def test_keyboard_backend_blocking_kill_switch_and_hook_lifecycle(monkeypatch):
     assert ensure_calls == ["ensure"]
     assert keyboard_hook_backend._blocked_keys == set()
     monkeypatch.setattr(kill_switch_backend, "_kill_switch_enabled", False)
-    monkeypatch.setattr(kill_switch_backend, "_kill_switch_key", 0)
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_keys", ())
     monkeypatch.setattr(kill_switch_backend, "_kill_switch_modifiers", [])
     kill_switch_backend._enable_kill_switch(("ctrl", "a"))
     assert kill_switch_backend._kill_switch_enabled is True
-    assert kill_switch_backend._kill_switch_key == 65
-    assert kill_switch_backend._kill_switch_modifiers == [17]
+    assert kill_switch_backend._kill_switch_keys == (65,)
+    assert kill_switch_backend._kill_switch_modifiers == [(0xA2, 0xA3)]
     assert ensure_calls == ["ensure", "ensure"]
     kill_switch_backend._disable_kill_switch()
     assert kill_switch_backend._kill_switch_enabled is False
@@ -494,6 +494,26 @@ def test_keyboard_hook_worker_records_error_when_installation_fails(monkeypatch)
     assert keyboard_hook_backend._hook_id == 0
     assert keyboard_hook_backend._hook_error == 1_234
 
+def test_keyboard_backend_matches_generic_keys_on_both_sides_of_the_keyboard(monkeypatch):
+    user32 = _KeyboardUser32()
+    monkeypatch.setattr(keyboard_utilities_backend, "_user32", user32)
+    monkeypatch.setattr(keyboard_hook_backend, "_blocked_keys", set())
+    monkeypatch.setattr(keyboard_hook_backend, "_key_states", {})
+    monkeypatch.setattr(keyboard_hook_backend, "_ensure_hook", lambda: None)
+    monkeypatch.setattr(keyboard_hook_backend, "_unhook_if_idle", lambda: None)
+    keyboard_hook_backend._block_key("SHIFT")
+    assert keyboard_hook_backend._blocked_keys == {0xA0, 0xA1}
+    keyboard_hook_backend._unblock_key("left_shift")
+    assert keyboard_hook_backend._blocked_keys == {0xA1}
+    assert keyboard_hook_backend._is_pressed("shift") is False
+    keyboard_hook_backend._key_states[0xA1] = True
+    assert keyboard_hook_backend._is_pressed("shift") is True
+    assert keyboard_hook_backend._is_pressed("left_shift") is False
+    assert keyboard_hook_backend._is_pressed("right_shift") is True
+    user32.key_states[0x5C] = keyboard_utilities_backend._KEY_PRESSED
+    assert keyboard_hook_backend._is_pressed("windows") is True
+    assert keyboard_hook_backend._is_pressed("left_windows") is False
+
 def test_keyboard_hook_worker_handles_down_up_blocked_and_kill_switch_events(monkeypatch):
     user32 = _KeyboardUser32()
     user32.message_results = [1, 0]
@@ -506,8 +526,8 @@ def test_keyboard_hook_worker_handles_down_up_blocked_and_kill_switch_events(mon
     monkeypatch.setattr(keyboard_hook_backend, "_key_states", {})
     monkeypatch.setattr(keyboard_hook_backend, "_blocked_keys", {8})
     monkeypatch.setattr(kill_switch_backend, "_kill_switch_enabled", False)
-    monkeypatch.setattr(kill_switch_backend, "_kill_switch_key", 9)
-    monkeypatch.setattr(kill_switch_backend, "_kill_switch_modifiers", [17])
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_keys", (9,))
+    monkeypatch.setattr(kill_switch_backend, "_kill_switch_modifiers", [(17,)])
     monkeypatch.setattr(kill_switch_backend, "_trigger_kill_switch", lambda: triggered.append(True))
     keyboard_hook_backend._hook_worker()
     handler = keyboard_hook_backend._hook_function

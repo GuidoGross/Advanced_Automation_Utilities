@@ -29,7 +29,10 @@ def _start_key_repeat(key):
     with _active_key_repeats_lock:
         if key_identity in _active_key_repeats:
             return
-        state = {"stop_event": threading.Event(), "error": None}
+        state = {
+            "stop_event": threading.Event(),
+            "error": None
+        }
         repeat_thread = threading.Thread(
             target = _repeat_key, args = (key, key_identity, state), daemon = True
         )
